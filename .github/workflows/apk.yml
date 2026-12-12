@@ -41,6 +41,6 @@ jobs:
           cp android/app/build/outputs/apk/debug/app-debug.apk "$APK"
           sha256sum "$APK" > "$APK.sha256"
           gh release create "v0.1.${{ github.run_number }}" "$APK" "$APK.sha256" \
-            --target "$GITHUB_SHA" --prerelease \
+            --target "$GITHUB_SHA" --latest \
             --title "Kiva 0.1.${{ github.run_number }}" \
             --notes "${{ github.event.head_commit.message && 'Prototype front. Voir AVANCEMENT.md.' || 'Build manuel.' }}"
