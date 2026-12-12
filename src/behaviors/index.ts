@@ -3,6 +3,7 @@ import { lancement } from './lancement';
 import { saisie } from './saisie';
 import { calendrier } from './calendrier';
 import { accueil } from './accueil';
+import { analyses } from './analyses';
 import { autres, logoDemo } from './autres';
 import { getState } from '../data/store';
 import * as anim from './anim';
@@ -14,7 +15,7 @@ const both = (...bs: Behavior[]): Behavior => (root, ctx) => {
 
 const enreg = saisie.Enregistre;
 export const BEHAVIORS: Record<string, Behavior> = {
-  ...lancement, ...saisie, ...calendrier, ...autres,
+  ...lancement, ...saisie, ...calendrier, ...analyses, ...autres,
   Splash: anim.Splash, Bebe: anim.Bebe,
   Objectif: (root, ctx) => (getState().onboarded ? autres.Objectif2 : lancement.Objectif)(root, ctx),
   Enregistre: both(enreg, anim.Enregistre),

@@ -1,5 +1,9 @@
 import { createRoot } from 'react-dom/client';
 import App from './App';
 import { loadState } from './data/store';
+import { startClock } from './data/clock';
 
-void loadState().then(() => createRoot(document.getElementById('root')!).render(<App />));
+void loadState().then(() => {
+  startClock();
+  createRoot(document.getElementById('root')!).render(<App />);
+});

@@ -58,3 +58,17 @@ Autres défauts trouvés en plus : date lue une seule fois (pas de mise à jour 
 - L'ancien état (Preferences) est repris au premier lancement, sans le faux cycle, puis supprimé.
 - « Supprimer mes données » efface le fichier de la base.
 - Tests : 61 verts. À vérifier sur le téléphone : ouverture de la base chiffrée, données conservées après fermeture de l'app, migration depuis v0.1.11. Limite connue : le plugin n'a pas de fonction pour effacer la phrase secrète (traité à l'étape 4).
+
+### Étape 3 (partie 1 sur 2) : moteur de cycle et écrans reliés
+Fait (tests : 80 verts) :
+- `src/domain/cycle.ts` : cycle = écart entre deux débuts de règles (18 à 60 jours), médiane des 6 derniers, 28 jours par défaut signalé, ovulation = prochaines règles − 14, fertilité de −5 à +1, rien avant 3 cycles ou si l'écart atteint 8 jours (fourchette à la place), retard compté, conseil neutre après 7 jours, question si un écart est proche du double. Tests : 12 cas limites.
+- Le début des règles se déduit des saisies (B4, B5, B6, B12 en partie) : saisir d'anciennes règles ne remplace plus le dernier début ; annuler une saisie rétablit exactement l'état d'avant. Correction d'un vrai défaut : deux saisies dans la même milliseconde avaient le même identifiant.
+- Accueil et Calendrier utilisent le moteur (retard, conseil, « des règles ont-elles été oubliées ? »). Le calendrier ne prévoit que le prochain cycle.
+- Date relue au retour dans l'app et toutes les 30 s (minuit).
+- Règles : « Hier » et jours passés pris en compte (B7), flèches ‹ › [NOUVEAU] pour changer de semaine, jours à venir refusés.
+- Symptômes et Humeur : vides au départ, date propre à chaque saisie (B8).
+- « Je ne m'en souviens pas » ouvre le calendrier sans prévision (B9).
+- Analyses calculées sur les vraies données, message « pas assez de cycles ».
+
+Reste pour l'étape 3 (partie 2) : sélecteur de date « Autre date », texte Rappel/Note [NOUVEAU], toucher un jour du calendrier pour voir/modifier/supprimer, réécriture en composants React des écrans touchés (la recherche par texte dans le DOM existe encore), suppression de `scripts/convert.mjs`.
+À vérifier sur le téléphone : tout ce qui précède.

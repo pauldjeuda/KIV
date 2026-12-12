@@ -1,6 +1,8 @@
 // Données de l'utilisatrice : base SQLite chiffrée (src/data/db), avec un cache en mémoire pour un accès immédiat.
 import { Preferences } from '@capacitor/preferences';
 import { periods, type Flux } from '../domain/periods';
+import { analyse, type Analysis } from '../domain/cycle';
+import { iso, today } from './dates';
 import { openDb, forgetDb, type Entry as DbEntry } from './db';
 
 export type Mode = 'cycle' | 'grossesse' | 'naissance';
@@ -13,14 +15,16 @@ export type State = {
   rappels: Record<string, boolean>;
   code: boolean;
   objectif: string;
+  /** « Je ne m'en souviens pas » : le calendrier s'ouvre sans règles notées. */
+  calendrierOuvert: boolean;
 };
 
 const KEY = 'kiva.state';
-export const DEFAULTS: State = { mode: 'cycle', semaine: 22, onboarded: false, entries: [], rappels: {}, code: false, objectif: 'cycle' };
+export const DEFAULTS: State = { mode: 'cycle', semaine: 22, onboarded: false, entries: [], rappels: {}, code: false, objectif: 'cycle', calendrierOuvert: false };
 let state: State = { ...DEFAULTS };
 const listeners = new Set<() => void>();
 
-const SETTINGS_KEYS = ['mode', 'semaine', 'onboarded', 'rappels', 'code', 'objectif'] as const;
+const SETTINGS_KEYS = ['mode', 'semaine', 'onboarded', 'rappels', 'code', 'objectif', 'calendrierOuvert'] as const;
 type SettingsKey = (typeof SETTINGS_KEYS)[number];
 
 async function persistSettings(p: Partial<State>) {
@@ -98,10 +102,12 @@ export async function resetState() {
 export function subscribe(l: () => void) { listeners.add(l); return () => { listeners.delete(l); }; }
 
 let lastBatch: number[] = [];
+let lastId = 0;
+/** Identifiant unique et croissant (jamais deux fois le même, même dans la même milliseconde). */
+const nextId = () => (lastId = Math.max(lastId + 1, Date.now() * 1000));
 /** Ajoute des saisies ; la dernière série peut être annulée avec undoLast(). */
 export function addEntries(es: Omit<Entry, 'id'>[]) {
-  const base = Date.now();
-  const made = es.map((e, i) => ({ ...e, id: base + i }));
+  const made = es.map((e) => ({ ...e, id: nextId() }));
   lastBatch = made.map((e) => e.id);
   setState({ entries: [...state.entries, ...made] });
 }
@@ -117,9 +123,16 @@ export function fluxOf(e: Entry): Flux {
   const m = /flux (\w+)/i.exec(e.detail);
   return (m && FLUX_WORDS[m[1].toLowerCase()]) || 'moyen';
 }
+/** Estimations du cycle d'après les règles notées et la date d'aujourd'hui. */
+export function getAnalysis(s: State = state): Analysis {
+  return analyse(regles(s).map((p) => p.start), iso(today()));
+}
+const regles = (s: State) => periods(s.entries.filter((e) => e.kind === 'regles').map((e) => ({ date: e.date, flux: fluxOf(e) })));
+/** Avertit les écrans que la date a changé (retour dans l'app, minuit). */
+export function refreshToday() { listeners.forEach((l) => l()); }
 /** Premier jour des dernières règles notées, ou null s'il n'y en a aucune. */
 export function lastPeriodStart(s: State = state): string | null {
-  const ps = periods(s.entries.filter((e) => e.kind === 'regles').map((e) => ({ date: e.date, flux: fluxOf(e) })));
+  const ps = regles(s);
   return ps.length ? ps[ps.length - 1].start : null;
 }
 /** Données d'exemple (page /demo seulement) : deux dernières séries de règles. */

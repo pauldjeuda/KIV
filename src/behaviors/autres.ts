@@ -180,4 +180,11 @@ const Retry: Behavior = (root, { router }) => {
   return a ? intercept(a, () => { showToast('Connexion rétablie'); router.goBack(); }) : undefined;
 };
 
-export const autres: Record<string, Behavior> = { Profil, Rappels, Reglages, Supprimer, MiseAJour, Code, Objectif2, Proche, Semaines, Perte, PerteSoutien, Explorer, HorsLigne: Retry, Erreur: Retry };
+const Vide: Behavior = (root, { router }) => {
+  const a = byText(root, 'a', /^Je ne m.en souviens pas/)[0];
+  if (!a) return;
+  return intercept(a, () => { setState({ calendrierOuvert: true }); router.push('/tabs/calendrier', 'root', 'replace'); });
+};
+
+export const autres: Record<string, Behavior> = {
+  Vide, Profil, Rappels, Reglages, Supprimer, MiseAJour, Code, Objectif2, Proche, Semaines, Perte, PerteSoutien, Explorer, HorsLigne: Retry, Erreur: Retry };

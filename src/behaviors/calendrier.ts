@@ -1,6 +1,6 @@
-import { getState, lastPeriodStart, subscribe } from '../data/store';
-import { addDays, cap, iso, JOURS, longDate, MOIS, parse, today } from '../data/dates';
-import { cycleDay, dayKind } from '../data/cycle';
+import { getAnalysis, getState, subscribe } from '../data/store';
+import { cap, iso, longDate, MOIS, today } from '../data/dates';
+import { cycleDayOf, dayKind } from '../domain/cycle';
 import { all, byText, intercept, type Behavior } from './dom';
 
 const KIND_LABEL: Record<string, string> = { regles: 'Règles', symptomes: 'Symptômes', humeur: 'Humeur', note: 'Note' };
@@ -22,6 +22,7 @@ const Calendrier: Behavior = (root, { router }) => {
   const entriesOn = (key: string) => getState().entries.filter((e) => e.date === key);
   const render = () => {
     const st = getState();
+    const an = getAnalysis(st);
     const noted = new Set(st.entries.filter((e) => e.kind === 'regles').map((e) => e.date));
     title.textContent = `${cap(MOIS[view.getMonth()])} ${view.getFullYear()}`;
     prev.setAttribute('aria-label', 'Mois précédent');
@@ -31,7 +32,7 @@ const Calendrier: Behavior = (root, { router }) => {
     const n = new Date(view.getFullYear(), view.getMonth() + 1, 0).getDate();
     for (let d = 1; d <= n; d++) {
       const date = new Date(view.getFullYear(), view.getMonth(), d), key = iso(date);
-      const k = dayKind(date, lastPeriodStart(st), noted, key);
+      const k = dayKind(an, key, noted, iso(today()));
       const b = document.createElement('button');
       b.textContent = String(d);
       b.setAttribute('aria-label', `${d} ${MOIS[view.getMonth()]}`);
@@ -50,8 +51,8 @@ const Calendrier: Behavior = (root, { router }) => {
     }
     // carte du jour choisi
     if (l1 && l2) {
-      const start = lastPeriodStart(st);
-      l1.textContent = `${longDate(selected)}${start ? ` · Jour ${cycleDay(start, selected)}` : ''}`;
+      const cd = cycleDayOf(an, iso(selected));
+      l1.textContent = `${longDate(selected)}${cd ? ` · Jour ${cd}` : ''}`;
       const es = entriesOn(iso(selected));
       l2.textContent = es.length ? es.map((e) => `${KIND_LABEL[e.kind]} : ${e.detail || e.label}`).join(' · ').slice(0, 90) : 'Aucune saisie ce jour-là';
     }
@@ -60,7 +61,7 @@ const Calendrier: Behavior = (root, { router }) => {
   const offs = [subscribe(render)];
   offs.push(intercept(prev, () => { view = new Date(view.getFullYear(), view.getMonth() - 1, 1); render(); }));
   offs.push(intercept(next, () => { view = new Date(view.getFullYear(), view.getMonth() + 1, 1); render(); }));
-  void router; void addDays; void parse; void JOURS;
+  void router;
   return () => offs.forEach((f) => f());
 };
 
