@@ -1,7 +1,7 @@
-import { getState, subscribe } from '../data/store';
+import { getState, lastPeriodStart, subscribe } from '../data/store';
 import { addDays, diffDays, mondayOf, today } from '../data/dates';
 import { cycleDay, nextPeriod, phase } from '../data/cycle';
-import { all, byText, type Behavior, txt } from './dom';
+import { all, byText, intercept, type Behavior, txt } from './dom';
 
 const KIND: Record<string, string> = { regles: 'Règles', symptomes: 'Symptômes', humeur: 'Humeur', note: 'Note' };
 
@@ -14,6 +14,18 @@ const Accueil: Behavior = (root, { router }) => {
   const mon = mondayOf(today());
   const ti = (today().getDay() + 6) % 7;
 
+  const jour = byText(root, 'span', /^JOUR \d+ DU CYCLE$/i)[0];
+  const box = jour?.parentElement as HTMLElement;
+  const card = box?.parentElement as HTMLElement | undefined;
+
+  // boutons de l'en-tête et raccourcis (cachés dans la maquette) reliés à leur écran
+  const offs: (() => void)[] = [];
+  const link = (el: Element | null | undefined, path: string) => { if (el) offs.push(intercept(el, () => router.push(path, 'forward'))); };
+  link(root.querySelector('button[aria-label="Aide et urgence"]'), '/aide');
+  link(root.querySelector('button[aria-label="Notifications"]'), '/tabs/moi/rappels');
+  const short: Record<string, string> = { Humeur: '/saisie/humeur', Douleur: '/saisie/symptomes', Sommeil: '/saisie/humeur', Énergie: '/saisie/humeur', Autre: '/saisie' };
+  for (const b of all(root, 'button')) if (short[txt(b)]) link(b, short[txt(b)]);
+
   const render = () => {
     const st = getState();
     blocks.forEach((b, i) => {
@@ -21,21 +33,27 @@ const Accueil: Behavior = (root, { router }) => {
       b.style.background = i === ti ? cs.onBg : cs.offBg; b.style.color = i === ti ? cs.onColor : cs.offColor;
       (b.lastElementChild as HTMLElement).style.background = i === ti ? cs.dotOn ?? '#EA6122' : 'transparent';
     });
-    if (st.cycleStart) {
-      const d = cycleDay(st.cycleStart), n = diffDays(nextPeriod(st.cycleStart), today()), ph = phase(d);
-      for (const t of root.querySelectorAll('svg text')) if (/jours?$/.test(t.textContent ?? '')) t.textContent = `${n} ${n > 1 ? 'jours' : 'jour'}`;
-      const jour = byText(root, 'span', /^JOUR \d+ DU CYCLE$/i)[0];
-      if (jour) {
-        jour.textContent = `JOUR ${d} DU CYCLE`;
-        const box = jour.parentElement!;
-        (box.children[1] as HTMLElement).textContent = ph.nom;
-        (box.children[2] as HTMLElement).textContent = ph.texte;
-      }
+    const start = lastPeriodStart(st);
+    const texts = [...root.querySelectorAll('svg text')];
+    const ringLabel = texts.find((t) => /^Règles dans|^Prochaines règles/.test(t.textContent ?? ''));
+    const ringValue = texts.find((t) => /jours?$|^—$/.test(t.textContent ?? ''));
+    const ringNote = texts.find((t) => /^estimation$|^notez vos règles$/.test(t.textContent ?? ''));
+    if (start) {
+      const d = cycleDay(start), n = diffDays(nextPeriod(start), today()), ph = phase(d);
+      if (ringLabel) ringLabel.textContent = 'Règles dans';
+      if (ringValue) ringValue.textContent = `${n} ${n > 1 ? 'jours' : 'jour'}`;
+      if (ringNote) ringNote.textContent = 'estimation';
+      if (jour) { jour.textContent = `JOUR ${d} DU CYCLE`; (box.children[1] as HTMLElement).textContent = ph.nom; (box.children[2] as HTMLElement).textContent = ph.texte; }
+    } else {
+      // aucune règle notée : pas de prévision, pas de chiffre d'exemple
+      if (ringLabel) ringLabel.textContent = 'Prochaines règles';
+      if (ringValue) ringValue.textContent = '—';
+      if (ringNote) ringNote.textContent = 'notez vos règles';
+      if (jour) { jour.textContent = 'VOTRE CYCLE'; (box.children[1] as HTMLElement).textContent = 'Pas encore de prévision'; (box.children[2] as HTMLElement).textContent = 'Notez le premier jour de vos dernières règles.'; }
     }
     // dernière saisie, juste sous le bouton principal
     root.querySelectorAll('[data-saisie]').forEach((e) => e.remove());
     const last = st.entries.at(-1);
-    const card = byText(root, 'span', /^JOUR \d+ DU CYCLE$/i)[0]?.parentElement?.parentElement;
     if (last && card) {
       const c = card.cloneNode(false) as HTMLElement;
       c.setAttribute('data-saisie', '1');
@@ -45,8 +63,8 @@ const Accueil: Behavior = (root, { router }) => {
     }
   };
   render();
-  void router; void txt;
-  return subscribe(render);
+  const un = subscribe(render);
+  return () => { un(); offs.forEach((f) => f()); };
 };
 
 export const accueil: Record<string, Behavior> = { Accueil };

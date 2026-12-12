@@ -25,8 +25,8 @@ function AccueilTab() {
 }
 
 function CalendrierTab() {
-  const { entries, cycleStart } = useKiva();
-  return S(!entries.length && !cycleStart ? 'Vide' : 'Calendrier');
+  const { entries } = useKiva();
+  return S(!entries.length ? 'Vide' : 'Calendrier');
 }
 
 function DemoScreen() {

@@ -41,3 +41,14 @@ https://github.com/pauldjeuda/KIV/releases/tag/v0.1.8 (APK 5,5 Mo, pipeline vert
 
 ## À vérifier sur votre téléphone
 Installation par-dessus l'ancienne version, bouton retour Android, vibration, encoche et barre de gestes, appel des numéros 118/117/113, SMS à un proche, rendu des polices.
+
+## Données réelles (BACKEND.md) : étape 1 sur 8
+
+Fait dans le code (tests : 57 verts, build OK) :
+- B1/B2 : « Aide et urgence » ouvre /aide, la cloche ouvre les rappels, les 5 raccourcis (Humeur, Douleur, Sommeil, Énergie, Autre) sont reliés.
+- B3 : plus de faux cycle au premier lancement ; l'ancien cycle d'exemple est effacé au chargement. L'accueil affiche « notez vos règles » tant qu'il n'y a pas de règles. Les données d'exemple ne servent plus qu'à /demo.
+- B14 : sauvegarde Android désactivée (allowBackup=false, règles d'extraction vides).
+- Début du moteur : `src/domain/periods.ts` (règles = jours séparés de 3 jours au plus, « traces » seules ignorées) + tests.
+
+À vérifier sur le téléphone : boutons de l'accueil, absence de cycle au premier lancement.
+Autres défauts trouvés en plus : date lue une seule fois (pas de mise à jour à minuit), code verrou fixe 1234, texte de grossesse statique, tuile « Eau et repas » menant à Symptômes, « Après une perte » sans parcours.

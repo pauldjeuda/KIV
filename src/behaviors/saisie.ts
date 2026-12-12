@@ -58,7 +58,7 @@ const Saisie: Behavior = (root, { router }) => {
   quick(/^Note$/, 'note', 'Note');
   const go = byText(root, 'a', /^Mes règles ont commencé/)[0];
   if (go) offs.push(intercept(go, () => {
-    addEntries([{ date: chosenDate, kind: 'regles', label: 'Règles', detail: 'Flux moyen' }], chosenDate);
+    addEntries([{ date: chosenDate, kind: 'regles', label: 'Règles', detail: 'Flux moyen', flux: 'moyen' }]);
     router.push('/saisie/enregistre', 'forward');
   }));
   return OFF(offs);
@@ -102,7 +102,7 @@ const Regles: Behavior = (root, { router }) => {
     if (!sel.size) { showToast('Touchez au moins un jour'); return; }
     const detail = `Flux ${txt(flux[f]).toLowerCase()} · ${txt(coul[c]).toLowerCase()} · caillots : ${txt(caill[k]).toLowerCase()}`;
     const dates = [...sel].sort().map((i) => iso(addDays(mon, i)));
-    addEntries(dates.map((date) => ({ date, kind: 'regles' as const, label: 'Règles', detail })), dates[0]);
+    addEntries(dates.map((date) => ({ date, kind: 'regles' as const, label: 'Règles', detail, flux: (['traces', 'leger', 'moyen', 'abondant'] as const)[f] })));
     router.push('/saisie/enregistre', 'forward');
   }));
   return OFF(offs);
