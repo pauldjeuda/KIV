@@ -7,6 +7,8 @@ import { askNotificationPermission, syncNotifications } from '../data/notifs';
 import { flagsOf, KEYS } from '../domain/reminders';
 import { exportData } from '../data/exporter';
 import { askConfirm, askText } from '../components/prompt';
+import { demanderEmpreinte, empreinteDisponible } from '../data/biometrie';
+import { changerIcone } from '../data/icone';
 
 const OFF = (offs: (() => void)[]) => () => offs.forEach((f) => f());
 
@@ -97,6 +99,25 @@ const Rappels: Behavior = (root, { router }) => {
 const Reglages: Behavior = (root, { router }) => {
   const offs = switches(root, 'reglage:', (label, on) => {
     if (/^Suivre l.activité sexuelle/.test(label)) { setState({ intimite: on }); return; }
+    if (/^Icône discrète/.test(label)) {
+      void (async () => {
+        const ok = await changerIcone(on);
+        if (!ok) { setState({ iconeDiscrete: false }); showToast('Ce changement n’est possible que sur le téléphone'); return; }
+        setState({ iconeDiscrete: on });
+        showToast(on ? 'L’application s’appelle maintenant « Notes » sur votre écran d’accueil' : 'L’application s’appelle de nouveau Kiva');
+      })();
+      return;
+    }
+    if (/^Empreinte digitale/.test(label)) {
+      void (async () => {
+        if (!on) { setState({ empreinte: false }); return; }
+        if (!getState().code) { showToast('Activez d’abord le code de verrouillage'); return; }
+        if (!(await empreinteDisponible())) { showToast('Aucune empreinte n’est enregistrée sur ce téléphone'); return; }
+        if (!(await demanderEmpreinte('Confirmez avec votre empreinte'))) return;
+        setState({ empreinte: true }); showToast('Empreinte activée : le code reste possible');
+      })();
+      return;
+    }
     if (!/^Code de verrouillage/.test(label)) return;
     // le code n'est actif qu'une fois choisi : on repasse l'interrupteur à son état réel, puis on ouvre l'écran du code
     const cb = byText(root, 'label', /^Code de verrouillage/)[0]?.querySelector('input');
@@ -106,7 +127,9 @@ const Reglages: Behavior = (root, { router }) => {
   });
   const code = byText(root, 'label', /^Code de verrouillage/)[0]?.querySelector('input');
   const intim = byText(root, 'label', /^Suivre l.activité sexuelle/)[0]?.querySelector('input');
-  const sync = () => { if (code) code.checked = getState().code; if (intim) intim.checked = getState().intimite; };
+  const empr = byText(root, 'label', /^Empreinte digitale/)[0]?.querySelector('input');
+  const icone = byText(root, 'label', /^Icône discrète/)[0]?.querySelector('input');
+  const sync = () => { if (code) code.checked = getState().code; if (intim) intim.checked = getState().intimite; if (empr) empr.checked = getState().empreinte; if (icone) icone.checked = getState().iconeDiscrete; };
   sync(); offs.push(subscribe(sync));
   const change = byText(root, 'a', /^Changer le code/)[0];
   if (change) offs.push(intercept(change, () => {

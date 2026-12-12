@@ -6,6 +6,7 @@ import { formatWait } from '../domain/pin';
 import { showToast } from '../components/toast';
 import { all, byText, intercept, txt, type Behavior } from './dom';
 import { goTo } from './go';
+import { demanderEmpreinte } from '../data/biometrie';
 
 export const lock = { mode: 'unlock' as 'unlock' | 'set' | 'change' | 'disable' };
 
@@ -46,7 +47,7 @@ export const Code: Behavior = (root, { router }) => {
         reset(); return;
       }
       if (mode === 'unlock') { goTo(router, '/tabs/accueil'); return; }
-      if (mode === 'disable') { await removePin(); setState({ code: false }); showToast('Code retiré'); router.goBack(); return; }
+      if (mode === 'disable') { await removePin(); setState({ code: false, empreinte: false }); showToast('Code retiré'); router.goBack(); return; }
       at++; reset(); head(); return;
     }
     if (step === 'new') { first = v; at++; reset(); head(); return; }
@@ -83,6 +84,17 @@ export const Code: Behavior = (root, { router }) => {
     if (!r.ok) { showToast(r.wait > 0 ? `Trop d’essais. Réessayez dans ${formatWait(r.wait)}.` : 'Ce n’est pas la bonne réponse'); return; }
     mode = 'reset'; steps = ['new', 'confirm']; at = 0; first = ''; reset(); head(); forgot.style.display = 'none';
   }));
+  // [NOUVEAU] empreinte : proposée à l'ouverture ; le code reste toujours possible
+  if (mode === 'unlock' && getState().empreinte && forgot?.parentElement) {
+    const essayer = async () => { if (await demanderEmpreinte('Ouvrir Kiva')) goTo(router, '/tabs/accueil'); };
+    const lien = document.createElement('a');
+    lien.href = '#'; lien.textContent = 'Utiliser mon empreinte'; lien.setAttribute('data-nv', '1');
+    lien.style.cssText = forgot.style.cssText; lien.className = forgot.className;
+    forgot.parentElement.insertBefore(lien, forgot);
+    offs.push(intercept(lien, () => { void essayer(); }));
+    offs.push(() => lien.remove());
+    void essayer();
+  }
   // sans code enregistré, l'écran d'ouverture ne bloque pas
   if (mode === 'unlock') void hasPin().then((h) => { if (!h && !getState().code) goTo(router, '/tabs/accueil'); });
   return () => offs.forEach((f) => f());

@@ -4,4 +4,5 @@
     <string name="title_activity_main">Kiva</string>
     <string name="package_name">cm.kiva.app</string>
     <string name="custom_url_scheme">cm.kiva.app</string>
+    <string name="nom_discret">Notes</string>
 </resources>

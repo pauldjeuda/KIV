@@ -1,4 +1,5 @@
 // Données de l'utilisatrice : base SQLite chiffrée (src/data/db), avec un cache en mémoire pour un accès immédiat.
+import { changerIcone } from './icone';
 import { Preferences } from '@capacitor/preferences';
 import { periods, type Flux } from '../domain/periods';
 import { analyse, type Analysis } from '../domain/cycle';
@@ -39,6 +40,8 @@ export type State = {
   prenom: string;
   /** « Suivre l'activité sexuelle » : désactivé par défaut */
   intimite: boolean;
+  empreinte: boolean;
+  iconeDiscrete: boolean;
   onboarded: boolean;
   entries: Entry[];
   rappels: Record<string, boolean>;
@@ -49,11 +52,11 @@ export type State = {
 };
 
 const KEY = 'kiva.state';
-export const DEFAULTS: State = { mode: 'cycle', lmp: null, semaineVue: null, valise: [], rdv: [], questions: [], naissance: null, bebeLog: [], moral: [], ressenti: '', perte: null, masquerBebe: false, cycleDepuis: null, ouvrirPerte: false, contacts: [], prenom: '', intimite: false, onboarded: false, entries: [], rappels: {}, code: false, objectif: 'cycle', calendrierOuvert: false };
+export const DEFAULTS: State = { mode: 'cycle', lmp: null, semaineVue: null, valise: [], rdv: [], questions: [], naissance: null, bebeLog: [], moral: [], ressenti: '', perte: null, masquerBebe: false, cycleDepuis: null, ouvrirPerte: false, contacts: [], prenom: '', intimite: false, empreinte: false, iconeDiscrete: false, onboarded: false, entries: [], rappels: {}, code: false, objectif: 'cycle', calendrierOuvert: false };
 let state: State = { ...DEFAULTS };
 const listeners = new Set<() => void>();
 
-const SETTINGS_KEYS = ['mode', 'lmp', 'semaineVue', 'valise', 'rdv', 'questions', 'naissance', 'bebeLog', 'moral', 'ressenti', 'perte', 'masquerBebe', 'cycleDepuis', 'ouvrirPerte', 'contacts', 'prenom', 'intimite', 'onboarded', 'rappels', 'code', 'objectif', 'calendrierOuvert'] as const;
+const SETTINGS_KEYS = ['mode', 'lmp', 'semaineVue', 'valise', 'rdv', 'questions', 'naissance', 'bebeLog', 'moral', 'ressenti', 'perte', 'masquerBebe', 'cycleDepuis', 'ouvrirPerte', 'contacts', 'prenom', 'intimite', 'empreinte', 'iconeDiscrete', 'onboarded', 'rappels', 'code', 'objectif', 'calendrierOuvert'] as const;
 type SettingsKey = (typeof SETTINGS_KEYS)[number];
 
 async function persistSettings(p: Partial<State>) {
@@ -119,6 +122,7 @@ export async function wipeState() {
   await Preferences.clear();
   await removeExportFiles();
   await cancelAllNotifications();
+  await changerIcone(false);
   state = { ...DEFAULTS };
   listeners.forEach((l) => l());
 }
