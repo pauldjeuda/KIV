@@ -1,11 +1,24 @@
-import '@fontsource/baloo-2/700.css';
-import '@fontsource/nunito/500.css';
-import '@fontsource/nunito/800.css';
+import { IonApp, setupIonicReact } from '@ionic/react';
+import { IonReactRouter } from '@ionic/react-router';
+import '@ionic/react/css/core.css';
+import '@fontsource/baloo-2/latin-700.css';
+import '@fontsource/baloo-2/latin-800.css';
+import '@fontsource/nunito/latin-500.css';
+import '@fontsource/nunito/latin-700.css';
+import '@fontsource/nunito/latin-800.css';
+import './theme/kiva.css';
+import AppRoutes from './AppRoutes';
+import ToastHost from './components/ToastHost';
+
+setupIonicReact({ mode: 'md', animated: true, hardwareBackButton: false });
 
 export default function App() {
   return (
-    <main style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', background: '#FEFAEF', color: '#121F49', fontFamily: 'Nunito, sans-serif' }}>
-      <h1 style={{ fontFamily: '"Baloo 2", sans-serif', color: '#EA6122' }}>Kiva</h1>
-    </main>
+    <IonApp>
+      <IonReactRouter>
+        <AppRoutes />
+      </IonReactRouter>
+      <ToastHost />
+    </IonApp>
   );
 }

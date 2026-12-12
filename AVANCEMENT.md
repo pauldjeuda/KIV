@@ -1,19 +1,23 @@
 # Avancement
 
+## Méthode
+Les maquettes (`design/ecrans/*.html`) sont converties automatiquement en composants React par `scripts/convert.mjs` (`node scripts/convert.mjs`) : styles, SVG, textes identiques. Les gros SVG sont extraits dans `src/assets/`. Les liens des maquettes deviennent de vraies routes (`src/data/routes.ts`) ; un lien vers soi-même affiche le toast « Bientôt disponible ». La barre du bas est un composant à part (`src/components/TabBar.tsx`). Captures comparatives : `node scripts/shots.mjs <dossier> <largeur> <hauteur> <Noms...>` (serveur `npx vite` lancé).
+
 ## Fait
-- Étape 1 (pipeline) : projet Ionic React (Vite, TypeScript), Capacitor 8.7 + Android committé, clé de test `android/debug.keystore`, `versionCode` lu depuis `-PversionCode`, icône et écran de démarrage générés depuis `design/ecrans/Icons.html`, workflow `.github/workflows/apk.yml`.
-  - Vérifié par la pipeline : tests, build, APK construit, releases avec l'APK et son `.sha256` (dernière vérifiée : v0.1.4, « Latest »).
-  - Premier essai en échec (lecture de `versionCode` dans build.gradle), corrigé.
-  - Les releases v0.1.2 et v0.1.3 étaient en « pré-version » (invisibles comme « Latest ») : workflow corrigé (`--latest`), v0.1.2/v0.1.3 restent en pré-version (modification impossible depuis la session).
-  - Audit : APK = somme sha256 correcte, signé avec la clé de test (même certificat que v0.1.2), package cm.kiva.app, minSdk 24, versionCode croissant, icône et écran de démarrage contrôlés visuellement. `npm audit` : alertes modérées dans des outils de développement seulement.
+- Étape 1 : pipeline (projet Ionic, Capacitor Android, clé de test, icône, workflow, releases). Vérifié par la pipeline.
+- Étape 2 (socle) : thème et polices embarquées (Baloo 2, Nunito), `Screen`, `A` (lien), `TabBar`, toast, transitions (glissement, montée des feuilles, fondu des onglets), retour Android, stockage `@capacitor/preferences` (`src/data/store.ts`).
+- Étape 3 (navigation) : toutes les routes de `docs/ECRANS.md`, page `/demo` (liste de tous les écrans) et `/demo/<Nom>` pour ouvrir n'importe quelle maquette.
+- 55 écrans convertis (sur 55 écrans + 4 animations) et accessibles. Vérifié dans le navigateur (390 x 844) : Accueil, Saisie, Profil, navigation par onglets ; tests de routes (47) verts.
 
 ## Reste à faire
-2. Socle (thème, composants, SVG dans src/assets)
-3. Navigation complète + /demo
-4. Écrans par lots
-5. Animations et finitions
+- Comportements : saisie qui alimente calendrier et accueil, code SMS (4921) et erreur, verrouillage (1234), « Supprimer », choix du mode et de la semaine, feuilles Quitter / Toast.
+- Captures 390 x 844 et 360 x 640 de chaque écran, liste des écarts.
+- Animations (ouverture, succès, attente, bébé), finitions.
+
+## Écarts connus
+- (à compléter après les captures)
 
 ## Décisions
-- Zip déjà présent à la racine (identique) : rien à écraser. Aucun code Flutter dans le dépôt.
-- Page d'accueil minimale pour valider la pipeline ; sera remplacée à l'étape 2/3.
-- À vérifier sur le téléphone : installation de l'APK, icône, écran de démarrage orange.
+- Écrans générés plutôt que réécrits à la main : fidélité maximale aux maquettes.
+- Le « + » de la barre du bas est posé par-dessus la barre (la barre Ionic n'accepte que des onglets).
+- Dernière release : voir ci-dessous.

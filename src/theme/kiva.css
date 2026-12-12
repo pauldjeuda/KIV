@@ -1,0 +1,60 @@
+:root {
+  --ion-font-family: Nunito, sans-serif;
+  --ion-background-color: #FEFAEF;
+  --ion-text-color: #121F49;
+  --ion-color-primary: #EA6122;
+  --kiva-rose: #FFDAD9; --kiva-creme: #FEFAEF; --kiva-orange: #EA6122; --kiva-marine: #121F49;
+  --kiva-ciel: #D6EBFC; --kiva-sauge: #CDD9CE; --kiva-sapin: #365766; --kiva-corail: #E17F7E; --kiva-alerte: #A32D1D;
+}
+html, body, #root { height: 100%; margin: 0; background: #FEFAEF; }
+body { font-family: Nunito, sans-serif; color: #121F49; -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
+ion-app, ion-page { background: #FEFAEF; }
+a { color: #121F49; text-decoration: none; }
+button { font-family: inherit; color: inherit; cursor: pointer; }
+
+/* Écran : contenu des maquettes */
+.kiva-screen { display: flex; flex-direction: column; height: 100%; width: 100%; overflow: hidden; }
+.kiva-top { flex: 0 0 auto; height: env(safe-area-inset-top, 0px); }
+.kiva-body { flex: 1 1 auto; min-height: 0; position: relative; }
+.kiva-body > div, .kiva-body > .kiva-fill { height: 100%; }
+.kiva-body * { box-sizing: content-box; }
+.kiva-body svg, .kiva-body img { max-width: none; }
+.kiva-bottom { flex: 0 0 auto; height: env(safe-area-inset-bottom, 0px); }
+.has-tabs .kiva-bottom { display: none; }
+
+/* Appui : léger enfoncement des boutons et cartes */
+.kiva-body a, .kiva-body button, .kiva-body label { transition: transform .12s ease-out, opacity .12s; -webkit-user-select: none; user-select: none; }
+.kiva-body a:active, .kiva-body button:active { transform: scale(.97); opacity: .92; }
+.kiva-body [style*="overflow-y:auto"], .kiva-body [style*="overflow:auto"], .kiva-body [style*="overflow-y: auto"] { overscroll-behavior: contain; }
+.kiva-body input, .kiva-body textarea { font-family: inherit; }
+
+/* Barre du bas */
+ion-tab-bar.kiva-tabs {
+  --background: #FFFFFF; --border: none; --color: #365766; --color-selected: #EA6122;
+  background: #FFFFFF; border-radius: 28px 28px 0 0; box-shadow: 0 -6px 20px rgba(18,31,73,.1);
+  padding: 4px 8px calc(8px + env(safe-area-inset-bottom, 0px)); height: auto; contain: none; overflow: visible; align-items: center;
+}
+ion-tab-bar.kiva-tabs ion-tab-button { --padding-top: 0; --padding-bottom: 0; --ripple-color: transparent; flex: 1; height: 60px; max-width: none; font-size: 11px; font-weight: 500; color: #365766; gap: 3px; overflow: visible; }
+ion-tab-bar.kiva-tabs ion-tab-button::part(native) { flex-direction: column; justify-content: center; gap: 3px; padding: 0; overflow: visible; }
+ion-tab-bar.kiva-tabs ion-tab-button.tab-selected { font-weight: 800; color: #121F49; }
+ion-tab-bar.kiva-tabs ion-tab-button.tab-selected svg path { stroke: #EA6122; }
+ion-tab-bar.kiva-tabs ion-tab-button .dot { width: 5px; height: 5px; border-radius: 3px; background: transparent; }
+ion-tab-bar.kiva-tabs ion-tab-button.tab-selected .dot { background: #EA6122; }
+.kiva-plus { position: fixed; left: 50%; margin-left: -30px; bottom: calc(22px + env(safe-area-inset-bottom, 0px)); z-index: 10; width: 60px; height: 60px; box-sizing: border-box; border-radius: 30px; border: 5px solid #FEFAEF; background: #EA6122; display: flex; align-items: center; justify-content: center; flex: 0 0 60px; padding: 0; }
+.kiva-plus:active { transform: scale(.94); }
+ion-tab-bar.kiva-tabs.hidden { display: none; }
+
+/* Toast */
+.kiva-toast-host { position: fixed; left: 0; right: 0; z-index: 99999; pointer-events: none; display: flex; justify-content: center; bottom: calc(86px + env(safe-area-inset-bottom, 0px)); padding: 0 18px; }
+.kiva-toast { pointer-events: auto; width: 100%; max-width: 420px; display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 18px; border-radius: 30px; background: #121F49; color: #fff; animation: kiva-up .35s ease-out both; font-weight: 800; min-height: 48px; box-sizing: border-box; }
+.kiva-toast button { border: 0; background: #FEFAEF; color: #121F49; border-radius: 22px; min-height: 48px; padding: 0 16px; font-weight: 800; font-family: inherit; }
+@keyframes kiva-up { from { transform: translateY(30px); opacity: 0; } }
+
+/* Transitions : fondu entre onglets */
+ion-tab { animation: kiva-fade .18s ease-out both; }
+@keyframes kiva-fade { from { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; } }
+
+ion-tab-bar.kiva-tabs ion-tab-button:nth-of-type(2) { margin-right: 30px; }
+ion-tab-bar.kiva-tabs ion-tab-button:nth-of-type(3) { margin-left: 30px; }
