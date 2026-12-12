@@ -52,3 +52,9 @@ Fait dans le code (tests : 57 verts, build OK) :
 
 À vérifier sur le téléphone : boutons de l'accueil, absence de cycle au premier lancement.
 Autres défauts trouvés en plus : date lue une seule fois (pas de mise à jour à minuit), code verrou fixe 1234, texte de grossesse statique, tuile « Eau et repas » menant à Symptômes, « Après une perte » sans parcours.
+
+### Étape 2 : base de données
+- `src/data/db/` : une interface (ajout, liste, modification, suppression, réglages, effacement) avec deux réalisations : SQLite chiffré (`@capacitor-community/sqlite` 8.1.1, phrase secrète aléatoire rangée par le plugin dans le coffre Android, migrations par `user_version`) et une version en mémoire (navigateur, tests).
+- L'ancien état (Preferences) est repris au premier lancement, sans le faux cycle, puis supprimé.
+- « Supprimer mes données » efface le fichier de la base.
+- Tests : 61 verts. À vérifier sur le téléphone : ouverture de la base chiffrée, données conservées après fermeture de l'app, migration depuis v0.1.11. Limite connue : le plugin n'a pas de fonction pour effacer la phrase secrète (traité à l'étape 4).

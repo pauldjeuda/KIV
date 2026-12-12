@@ -1,9 +1,10 @@
-// Choix de l'utilisatrice, gardés avec @capacitor/preferences (cache en mémoire pour un accès immédiat).
+// Données de l'utilisatrice : base SQLite chiffrée (src/data/db), avec un cache en mémoire pour un accès immédiat.
 import { Preferences } from '@capacitor/preferences';
 import { periods, type Flux } from '../domain/periods';
+import { openDb, forgetDb, type Entry as DbEntry } from './db';
 
 export type Mode = 'cycle' | 'grossesse' | 'naissance';
-export type Entry = { id: number; date: string; kind: 'regles' | 'symptomes' | 'humeur' | 'note'; label: string; detail: string; flux?: Flux };
+export type Entry = DbEntry;
 export type State = {
   mode: Mode;
   semaine: number;
@@ -19,33 +20,79 @@ export const DEFAULTS: State = { mode: 'cycle', semaine: 22, onboarded: false, e
 let state: State = { ...DEFAULTS };
 const listeners = new Set<() => void>();
 
-export async function loadState() {
+const SETTINGS_KEYS = ['mode', 'semaine', 'onboarded', 'rappels', 'code', 'objectif'] as const;
+type SettingsKey = (typeof SETTINGS_KEYS)[number];
+
+async function persistSettings(p: Partial<State>) {
+  const db = await openDb();
+  for (const k of SETTINGS_KEYS) if (k in p) await db.setSetting(k, JSON.stringify(p[k as SettingsKey]));
+}
+
+/** Premier lancement après la mise à jour : reprend l'ancien état (Preferences), sans le faux cycle. */
+async function migrateLegacy() {
+  const db = await openDb();
+  if ((await db.getSetting('migrated')) !== null) return;
   try {
     const { value } = await Preferences.get({ key: KEY });
     if (value) {
-      const saved = JSON.parse(value);
-      delete saved.cycleStart; // ancien cycle fictif : le début du cycle se déduit désormais des règles notées
-      state = { ...DEFAULTS, ...saved };
+      const old = JSON.parse(value) as Partial<State> & { cycleStart?: string };
+      delete old.cycleStart; // ancien cycle fictif : le début du cycle se déduit des règles notées
+      await db.addEntries(old.entries ?? []);
+      const { entries: _e, ...rest } = old; void _e;
+      await persistSettings(rest);
     }
+    await Preferences.remove({ key: KEY });
+  } catch { /* rien à reprendre */ }
+  await db.setSetting('migrated', '1');
+}
+
+export async function loadState() {
+  try {
+    await migrateLegacy();
+    const db = await openDb();
+    const next: Record<string, unknown> = { ...DEFAULTS, entries: await db.listEntries() };
+    for (const k of SETTINGS_KEYS) { const v = await db.getSetting(k); if (v !== null) next[k] = JSON.parse(v); }
+    state = next as State;
   } catch { /* démarre avec les valeurs par défaut */ }
 }
 export const getState = () => state;
 export function setState(p: Partial<State>) {
+  const before = state.entries;
   state = { ...state, ...p };
-  void Preferences.set({ key: KEY, value: JSON.stringify(state) });
+  if (p.entries) {
+    const gone = before.filter((e) => !p.entries!.some((n) => n.id === e.id)).map((e) => e.id);
+    const added = p.entries.filter((n) => !before.some((e) => e.id === n.id));
+    void openDb().then(async (db) => { await db.removeEntries(gone); await db.addEntries(added); });
+  }
+  void persistSettings(p);
   listeners.forEach((l) => l());
 }
-/** « Supprimer » : efface tout (calendrier vide, retour à l'introduction). */
+/** Modifie une saisie existante. */
+export function editEntry(id: number, patch: Partial<Omit<Entry, 'id'>>) {
+  state = { ...state, entries: state.entries.map((e) => (e.id === id ? { ...e, ...patch } : e)) };
+  void openDb().then((db) => db.updateEntry(id, patch));
+  listeners.forEach((l) => l());
+}
+/** Supprime une saisie. */
+export function removeEntry(id: number) { setState({ entries: state.entries.filter((e) => e.id !== id) }); }
+
+/** « Supprimer » : efface vraiment la base, puis retour à l'introduction. */
 export async function wipeState() {
+  const db = await openDb();
+  await db.wipe();
+  forgetDb();
+  await Preferences.clear();
   state = { ...DEFAULTS };
-  await Preferences.remove({ key: KEY });
   listeners.forEach((l) => l());
 }
 
-/** Remet les données d'exemple. */
+/** Remet les données d'exemple (page /demo seulement). */
 export async function resetState() {
-  state = { ...DEFAULTS, entries: exampleEntries() };
-  await Preferences.remove({ key: KEY });
+  await wipeState();
+  const ex = exampleEntries();
+  const db = await openDb();
+  await db.addEntries(ex);
+  state = { ...DEFAULTS, entries: ex };
   listeners.forEach((l) => l());
 }
 export function subscribe(l: () => void) { listeners.add(l); return () => { listeners.delete(l); }; }

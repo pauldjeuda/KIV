@@ -5,6 +5,9 @@ const config: CapacitorConfig = {
   appName: 'Kiva',
   webDir: 'dist',
   android: { backgroundColor: '#FEFAEF' },
-  plugins: { SplashScreen: { launchShowDuration: 0, backgroundColor: '#EA6122' } },
+  plugins: {
+    SplashScreen: { launchShowDuration: 0, backgroundColor: '#EA6122' },
+    CapacitorSQLite: { androidIsEncryption: true },
+  },
 };
 export default config;
