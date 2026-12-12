@@ -1,0 +1,46 @@
+name: APK
+on:
+  push:
+    branches: [main, 'claude/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: npx cap sync android
+      - name: Construire l'APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug -PversionCode=${{ github.run_number }}
+      - name: Publier dans les releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          APK="Kiva-v0.1.${{ github.run_number }}.apk"
+          cp android/app/build/outputs/apk/debug/app-debug.apk "$APK"
+          sha256sum "$APK" > "$APK.sha256"
+          gh release create "v0.1.${{ github.run_number }}" "$APK" "$APK.sha256" \
+            --target "$GITHUB_SHA" --prerelease \
+            --title "Kiva 0.1.${{ github.run_number }}" \
+            --notes "${{ github.event.head_commit.message && 'Prototype front. Voir AVANCEMENT.md.' || 'Build manuel.' }}"
