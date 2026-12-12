@@ -5,7 +5,7 @@ import { askDate, askText } from '../components/prompt';
 import { babyIsBorn } from './naissance';
 import { showToast } from '../components/toast';
 import { iso, today, MOIS, parse } from '../data/dates';
-import { all, byText, intercept, txt, type Behavior } from './dom';
+import { all, byText, intercept, setShown, txt, type Behavior } from './dom';
 
 const OFF = (offs: (() => void)[]) => () => offs.forEach((f) => f());
 const TRIM = ['', '1er', '2e', '3e'];
@@ -55,21 +55,21 @@ const Grossesse: Behavior = (root, { router }) => {
     const p = getPregnancy(st);
     const sizeEl = sizeLine?.parentElement as HTMLElement | undefined;
     if (!p) {
-      h1.firstChild!.textContent = 'Votre grossesse '; if (sa) sa.style.display = 'none';
+      h1.firstChild!.textContent = 'Votre grossesse '; if (sa) setShown(sa, false);
       sub.textContent = 'Indiquez la date pour voir les semaines';
       btn.textContent = 'Indiquer mes dates';
       sp.forEach((c) => { c.textContent = '–'; c.style.cssText = css.off; });
-      if (sizeEl) sizeEl.style.display = 'none';
+      if (sizeEl) setShown(sizeEl, false);
       return;
     }
     const w = p.weeks, s = semaine(w);
-    if (sa) sa.style.display = '';
+    if (sa) setShown(sa, true);
     h1.firstChild!.textContent = `${w} semaines `;
     sub.textContent = `${TRIM[p.trimester]} trimestre · terme estimé : ${monthYear(p.dueDate)}${p.outOfRange ? ' (à vérifier)' : ''}`;
     btn.textContent = 'Changer mes dates';
     const start = Math.min(36, Math.max(4, w - 3));
     sp.forEach((c, i) => { c.textContent = String(start + i); c.style.cssText = start + i === w ? css.on : css.off; });
-    if (sizeEl) sizeEl.style.display = '';
+    if (sizeEl) setShown(sizeEl, true);
     if (sizeLine) sizeLine.innerHTML = `Environ <b>${s.taille}</b>, comme ${s.comme}<br>Poids : <b>${s.poids}</b>`;
     // carte 1 : prochain rendez-vous noté, sinon suggestion de la semaine (3e trimestre : la valise, avec son vrai compteur)
     const next = st.rdv.filter((r) => !r.fait && r.date >= iso(today())).sort((a, b) => a.date.localeCompare(b.date))[0];

@@ -119,3 +119,11 @@ Reste pour l'étape 3 (partie 2) : sélecteur de date « Autre date », texte Ra
 - Signes (« Que ressentez-vous ? ») : cases vides à chaque ouverture ; un seul signe coché met l'appel au 118 en avant ; aucun diagnostic.
 - « Après une perte » (choix d'objectif) ouvre le parcours perte.
 - Tests : 129 verts. À vérifier sur le téléphone : tout ce parcours, après fermeture de l'app.
+
+### Étape 8 : proches, explorer, rapport médecin, Moi
+- Prévenir un proche : contacts à vous (ajouter, choisir, supprimer ; numéro camerounais mis en forme +237), message modifiable, « Joindre ma position » (GPS demandé seulement si coché ; sans position, le message part quand même), « Indiquer que je suis enceinte » ajoute une phrase. L'envoi ouvre l'application SMS du téléphone avec le message prêt : c'est vous qui appuyez sur Envoyer. Permissions de localisation ajoutées.
+- Explorer : 13 articles embarqués, recherche (sans accents ni majuscules) et filtres par catégorie ; la page Article affiche le vrai texte ; Nutrition : onglets Fer, Calcium, Hydratation avec leurs listes. Après une perte, les contenus grossesse et bébé sont cachés. **Textes d'exemple, en attente de relecture médicale** (mention gardée sur chaque article).
+- Rapport pour mon médecin : PDF fabriqué sur le téléphone (jsPDF), avec avertissement « non chiffré » avant la création, puis partage Android ; le fichier est supprimé du cache ensuite. Contenu : cycle, règles notées, symptômes, humeur, grossesse si en cours ; aucun diagnostic.
+- Moi : compteurs réels (proches, rappels actifs) ; [NOUVEAU] prénom choisi par vous (« Bonjour » seul tant qu'il n'est pas donné ; plus d'« Amina »).
+- Correction : les éléments cachés puis remontrés gardent leur affichage d'origine (analyses, explorer, grossesse).
+- Tests : 149 verts. À vérifier sur le téléphone : SMS prêt à l'envoi, demande de localisation, PDF partagé, recherche.

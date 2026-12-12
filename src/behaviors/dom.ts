@@ -64,3 +64,9 @@ export function autoToggle(root: HTMLElement) {
   }
   return () => offs.forEach((f) => f());
 }
+
+/** Montre ou cache un élément en gardant son affichage d'origine (par exemple flex). */
+export function setShown(el: HTMLElement, shown: boolean) {
+  if (el.dataset.disp === undefined) el.dataset.disp = el.style.display;
+  el.style.display = shown ? el.dataset.disp : 'none';
+}

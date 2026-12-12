@@ -1,9 +1,14 @@
-import { getAnalysis, getState, fluxOf, subscribe } from '../data/store';
+import { getAnalysis, getPregnancy, getState, fluxOf, subscribe } from '../data/store';
+import { shareReport } from '../data/report';
+import { askConfirm } from '../components/prompt';
+import { showToast } from '../components/toast';
+import { iso, today } from '../data/dates';
 import { periods } from '../domain/periods';
-import { MOIS, parse } from '../data/dates';
+import { parse } from '../data/dates';
 import { gap } from '../domain/periods';
-import { byText, type Behavior } from './dom';
+import { byText, intercept, setShown, type Behavior } from './dom';
 
+const ABR = ['Janv.', 'Févr.', 'Mars', 'Avr.', 'Mai', 'Juin', 'Juil.', 'Août', 'Sept.', 'Oct.', 'Nov.', 'Déc.'];
 const median = (a: number[]) => { const s = [...a].sort((x, y) => x - y); const m = s.length >> 1; return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2); };
 
 /** Tendances calculées sur les règles et symptômes notés. Moins de 2 cycles : message « pas assez de cycles ». */
@@ -31,7 +36,7 @@ const Analyses: Behavior = (root) => {
     const rows = ps.slice(1).map((p, i) => ({ start: ps[i].start, len: gap(p.start, ps[i].start), per: gap(ps[i].end, ps[i].start) + 1 })).filter((r) => r.len >= 18 && r.len <= 60).slice(-5);
     const enough = rows.length >= 2;
     note.style.display = enough ? 'none' : 'block';
-    for (const el of [bars, legend, hSym, chips]) el.style.display = enough ? '' : 'none';
+    for (const el of [bars, legend, hSym, chips]) setShown(el, enough);
     if (!enough) {
       if (sub) sub.textContent = 'Pas encore assez de cycles.';
       vals[0].textContent = '—'; vals[1].textContent = '—'; vals[2].textContent = '—';
@@ -48,8 +53,7 @@ const Analyses: Behavior = (root) => {
     for (const r of rows) {
       const row = rowTpl.cloneNode(true) as HTMLElement;
       const sp = row.children;
-      const mois = MOIS[parse(r.start).getMonth()];
-      sp[0].textContent = mois.length > 5 ? `${mois.slice(0, 4)}.` : mois;
+      sp[0].textContent = ABR[parse(r.start).getMonth()];
       const [a, b] = (sp[1] as HTMLElement).children as unknown as HTMLElement[];
       a.style.width = `${(r.per / max) * 94}%`; b.style.width = `${((r.len - r.per) / max) * 94}%`;
       sp[2].textContent = `${r.len} j`;
@@ -62,7 +66,7 @@ const Analyses: Behavior = (root) => {
       if (d >= 1 && d <= 5) for (const n of e.detail.split('·')[0].split(',')) { const k = n.trim(); if (k) count.set(k, (count.get(k) ?? 0) + 1); }
     }
     const top = [...count.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3);
-    hSym.style.display = chips.style.display = top.length ? '' : 'none';
+    setShown(hSym, top.length > 0); setShown(chips, top.length > 0);
     chips.innerHTML = '';
     top.forEach(([name], i) => {
       const c = chipTpl[i].cloneNode(true) as HTMLElement;
@@ -70,8 +74,19 @@ const Analyses: Behavior = (root) => {
       chips.appendChild(c);
     });
   };
+  // rapport pour le médecin : PDF fabriqué sur le téléphone, partagé par vous
+  const rep = byText(root, 'a', /^Rapport pour mon médecin/)[0];
+  const off = rep ? intercept(rep, async () => {
+    const ok = await askConfirm({ title: 'Créer le rapport ?', text: 'Le PDF n’est pas chiffré : toute personne qui l’ouvre peut lire ces informations. Vous choisissez à qui l’envoyer.', ok: 'Créer le PDF' });
+    if (!ok) return;
+    const st = getState();
+    const ps = periods(st.entries.filter((e) => e.kind === 'regles').map((e) => ({ date: e.date, flux: fluxOf(e) })));
+    const of = (k: string) => st.entries.filter((e) => e.kind === k).map((e) => ({ date: e.date, detail: e.detail }));
+    try { await shareReport({ today: iso(today()), analysis: getAnalysis(st), periods: ps, symptoms: of('symptomes'), moods: of('humeur'), pregnancyWeek: getPregnancy(st)?.weeks ?? null }); showToast('Rapport prêt'); } catch { showToast('Le rapport n’a pas pu être créé'); }
+  }) : undefined;
   render();
-  return subscribe(render);
+  const un = subscribe(render);
+  return () => { un(); off?.(); };
 };
 
 export const analyses: Record<string, Behavior> = { Analyses };

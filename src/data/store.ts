@@ -9,6 +9,7 @@ import { removeExportFiles } from './exporter';
 import { cancelAllNotifications } from './notifs';
 import { openDb, forgetDb, type Entry as DbEntry } from './db';
 
+export type Contact = { id: number; nom: string; tel: string };
 export type Rdv = { id: number; titre: string; date: string; fait: boolean };
 export type Mode = 'cycle' | 'grossesse' | 'naissance';
 export type Entry = DbEntry;
@@ -34,6 +35,8 @@ export type State = {
   cycleDepuis: string | null;
   /** ouvrir le parcours « perte » au prochain accueil (choix « Après une perte ») */
   ouvrirPerte: boolean;
+  contacts: Contact[];
+  prenom: string;
   onboarded: boolean;
   entries: Entry[];
   rappels: Record<string, boolean>;
@@ -44,11 +47,11 @@ export type State = {
 };
 
 const KEY = 'kiva.state';
-export const DEFAULTS: State = { mode: 'cycle', lmp: null, semaineVue: null, valise: [], rdv: [], questions: [], naissance: null, bebeLog: [], moral: [], ressenti: '', perte: null, masquerBebe: false, cycleDepuis: null, ouvrirPerte: false, onboarded: false, entries: [], rappels: {}, code: false, objectif: 'cycle', calendrierOuvert: false };
+export const DEFAULTS: State = { mode: 'cycle', lmp: null, semaineVue: null, valise: [], rdv: [], questions: [], naissance: null, bebeLog: [], moral: [], ressenti: '', perte: null, masquerBebe: false, cycleDepuis: null, ouvrirPerte: false, contacts: [], prenom: '', onboarded: false, entries: [], rappels: {}, code: false, objectif: 'cycle', calendrierOuvert: false };
 let state: State = { ...DEFAULTS };
 const listeners = new Set<() => void>();
 
-const SETTINGS_KEYS = ['mode', 'lmp', 'semaineVue', 'valise', 'rdv', 'questions', 'naissance', 'bebeLog', 'moral', 'ressenti', 'perte', 'masquerBebe', 'cycleDepuis', 'ouvrirPerte', 'onboarded', 'rappels', 'code', 'objectif', 'calendrierOuvert'] as const;
+const SETTINGS_KEYS = ['mode', 'lmp', 'semaineVue', 'valise', 'rdv', 'questions', 'naissance', 'bebeLog', 'moral', 'ressenti', 'perte', 'masquerBebe', 'cycleDepuis', 'ouvrirPerte', 'contacts', 'prenom', 'onboarded', 'rappels', 'code', 'objectif', 'calendrierOuvert'] as const;
 type SettingsKey = (typeof SETTINGS_KEYS)[number];
 
 async function persistSettings(p: Partial<State>) {

@@ -6,7 +6,7 @@ import { lock, Code } from './verrou';
 import { askNotificationPermission, syncNotifications } from '../data/notifs';
 import { flagsOf, KEYS } from '../domain/reminders';
 import { exportData } from '../data/exporter';
-import { askConfirm } from '../components/prompt';
+import { askConfirm, askText } from '../components/prompt';
 
 const OFF = (offs: (() => void)[]) => () => offs.forEach((f) => f());
 
@@ -27,10 +27,23 @@ export const logoDemo: Behavior = (root, { router }) => {
 
 const Profil: Behavior = (root, { router }) => {
   const offs: (() => void)[] = [];
+  // [NOUVEAU] prénom : choisi par vous, jamais inventé
+  const nameBtn = document.createElement('button'); nameBtn.type = 'button'; nameBtn.dataset.nv = '1';
+  nameBtn.style.cssText = 'border:0;background:#FFFFFF;border-radius:20px;min-height:44px;padding:0 16px;font-family:inherit;font-weight:800;font-size:14px;color:#121F49;align-self:flex-start;margin-top:6px';
+  root.querySelector('h1')?.parentElement?.appendChild(nameBtn);
+  offs.push(() => nameBtn.remove());
+  offs.push(intercept(nameBtn, async () => { const v = await askText({ title: 'Votre prénom', placeholder: 'Comment voulez-vous qu’on vous appelle ?', initial: getState().prenom, ok: 'Enregistrer' }); if (v !== null) setState({ prenom: v.slice(0, 30) }); }));
   const render = () => {
     const obj = byText(root, 'a', /^Mon objectif/)[0];
     const sub = obj?.querySelectorAll('span span')[1] as HTMLElement | undefined;
     if (sub) sub.textContent = MODE_LABEL[getState().mode];
+    const st = getState();
+    const row = (re: RegExp) => byText(root, 'a', re)[0]?.querySelectorAll('span span')[1] as HTMLElement | undefined;
+    const proches = row(/^Mes proches/); if (proches) proches.textContent = st.contacts.length ? `${st.contacts.length} personne${st.contacts.length > 1 ? 's' : ''} de confiance` : 'Aucun proche ajouté';
+    const n = Object.values(flagsOf(st.rappels)).filter(Boolean).length;
+    const rap = row(/^Mes rappels/); if (rap) rap.textContent = n ? `${n} rappel${n > 1 ? 's' : ''} actif${n > 1 ? 's' : ''}` : 'Aucun rappel actif';
+    const h1 = root.querySelector('h1'); if (h1) h1.textContent = st.prenom ? `Bonjour, ${st.prenom}` : 'Bonjour';
+    if (nameBtn) nameBtn.textContent = st.prenom ? 'Changer mon prénom' : 'Indiquer mon prénom';
   };
   render(); offs.push(subscribe(render));
   // accès à la page démo depuis Moi
@@ -140,27 +153,7 @@ const Objectif2: Behavior = (root, ctx) => {
   return off;
 };
 
-const Proche: Behavior = (root, { router }) => {
-  const offs: (() => void)[] = [];
-  const send = byText(root, 'a', /^Envoyer par SMS/)[0];
-  const ta = root.querySelector('textarea');
-  if (send) offs.push(intercept(send, () => { window.location.href = `sms:?body=${encodeURIComponent(ta?.value ?? '')}`; }));
-  for (const a of byText(root, 'a', /^(Maman|Ajouter un contact)/)) offs.push(intercept(a, () => showToast('Bientôt disponible')));
-  void router;
-  return OFF(offs);
-};
 
-const Explorer: Behavior = (root) => {
-  const input = root.querySelector<HTMLInputElement>('input[type=search], input');
-  const items = all(root, 'a').filter((a) => !a.getAttribute('aria-label') && txt(a).length > 2 && /Article|Nutrition/.test(a.getAttribute('href') ?? '') );
-  if (!input) return;
-  // « Ne plus voir de conseils sur le bébé » (parcours perte) : ces contenus sont cachés
-  const BEBE = /bébé|grossesse|enceinte|naissance|allait|accouch/i;
-  const h = () => { const q = input.value.trim().toLowerCase(); items.forEach((a) => { const hide = getState().masquerBebe && BEBE.test(txt(a)); a.style.display = hide || (q && !txt(a).toLowerCase().includes(q)) ? 'none' : ''; }); };
-  input.addEventListener('input', h);
-  h();
-  return () => input.removeEventListener('input', h);
-};
 
 const Retry: Behavior = (root, { router }) => {
   const a = byText(root, 'a', /Réessayer/)[0];
@@ -174,4 +167,4 @@ const Vide: Behavior = (root, { router }) => {
 };
 
 export const autres: Record<string, Behavior> = {
-  Vide, Profil, Rappels, Reglages, Supprimer, MiseAJour, Code, Objectif2, Proche, Explorer, HorsLigne: Retry, Erreur: Retry };
+  Vide, Profil, Rappels, Reglages, Supprimer, MiseAJour, Code, Objectif2, HorsLigne: Retry, Erreur: Retry };
