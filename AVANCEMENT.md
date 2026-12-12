@@ -108,3 +108,14 @@ Reste pour l'étape 3 (partie 2) : sélecteur de date « Autre date », texte Ra
 - Valise : cases gardées, compteur réel (accueil du 3e trimestre compris).
 - Pas encore fait : « Mon bébé est né » → date de naissance (étape 7) ; « Ma grossesse s'est arrêtée » (étape 7).
 - Tests : 114 verts. À vérifier sur le téléphone : saisie des dates, rendez-vous, valise après fermeture de l'app.
+
+### Étape 7 : après la naissance et perte de grossesse
+- `src/domain/baby.ts` : jour de vie, résumé du jour, « il y a… », alerte moral (3 dernières réponses sur 14 jours toutes tristes/inquiètes). Tests : 6 cas.
+- « Mon bébé est né » (valise) : demande la date de naissance, termine la grossesse, ouvre le suivi après la naissance. Accueil : « Jour N » calculé ; [NOUVEAU] « Indiquer / Changer la date de naissance ». Sans date, aucun jour inventé.
+- Tétées et couches : compteurs du jour réels, historique horodaté, suppression ; [NOUVEAU] « Ajouter une couche » et « Ajouter un sommeil » (durée en minutes).
+- Moral : rien de précoché, réponse enregistrée (B11) ; après 3 réponses tristes ou inquiètes de suite, l'aide est proposée.
+- Perte (B11, B12) : seules les cases cochées sont appliquées. « Arrêter le suivi » ferme la grossesse (mode cycle) et les règles d'avant ne servent plus aux prévisions ; « Ne plus voir… » cache les contenus bébé dans Explorer ; « Suspendre les rappels » les coupe. Sans case cochée, rien ne change. Aucune image de bébé, aucune célébration.
+- Ressenti (B10) : texte vraiment gardé sur le téléphone (base chiffrée), modifiable ; [NOUVEAU] « Effacer mon texte ». Il n'est jamais inclus dans l'export.
+- Signes (« Que ressentez-vous ? ») : cases vides à chaque ouverture ; un seul signe coché met l'appel au 118 en avant ; aucun diagnostic.
+- « Après une perte » (choix d'objectif) ouvre le parcours perte.
+- Tests : 129 verts. À vérifier sur le téléphone : tout ce parcours, après fermeture de l'app.

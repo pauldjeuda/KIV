@@ -134,6 +134,7 @@ const Objectif2: Behavior = (root, ctx) => {
     const label = sel ? txt(sel) : '';
     const mode: Mode = /grossesse/.test(label) ? 'grossesse' : /accouchement/.test(label) ? 'naissance' : 'cycle';
     setState({ mode, objectif: label });
+    if (/perte/.test(label)) { ctx.router.push('/perte', 'forward'); return; }
     showToast('Objectif mis à jour'); ctx.router.goBack();
   });
   return off;
@@ -149,24 +150,15 @@ const Proche: Behavior = (root, { router }) => {
   return OFF(offs);
 };
 
-const Perte: Behavior = (root, { router }) => {
-  const offs: (() => void)[] = [];
-  const ok = byText(root, 'a', /^Confirmer mes choix/)[0];
-  if (ok) offs.push(intercept(ok, () => { setState({ mode: 'cycle' }); showToast('Vos choix sont enregistrés'); router.push('/perte/corps', 'forward'); }));
-  return OFF(offs);
-};
-
-const PerteSoutien: Behavior = (root, { router }) => {
-  const keep = byText(root, 'a', /^Garder pour moi/)[0];
-  return keep ? intercept(keep, () => { showToast('Vos mots restent sur ce téléphone'); router.goBack(); }) : undefined;
-};
-
 const Explorer: Behavior = (root) => {
   const input = root.querySelector<HTMLInputElement>('input[type=search], input');
   const items = all(root, 'a').filter((a) => !a.getAttribute('aria-label') && txt(a).length > 2 && /Article|Nutrition/.test(a.getAttribute('href') ?? '') );
   if (!input) return;
-  const h = () => { const q = input.value.trim().toLowerCase(); items.forEach((a) => { a.style.display = !q || txt(a).toLowerCase().includes(q) ? '' : 'none'; }); };
+  // « Ne plus voir de conseils sur le bébé » (parcours perte) : ces contenus sont cachés
+  const BEBE = /bébé|grossesse|enceinte|naissance|allait|accouch/i;
+  const h = () => { const q = input.value.trim().toLowerCase(); items.forEach((a) => { const hide = getState().masquerBebe && BEBE.test(txt(a)); a.style.display = hide || (q && !txt(a).toLowerCase().includes(q)) ? 'none' : ''; }); };
   input.addEventListener('input', h);
+  h();
   return () => input.removeEventListener('input', h);
 };
 
@@ -182,4 +174,4 @@ const Vide: Behavior = (root, { router }) => {
 };
 
 export const autres: Record<string, Behavior> = {
-  Vide, Profil, Rappels, Reglages, Supprimer, MiseAJour, Code, Objectif2, Proche, Perte, PerteSoutien, Explorer, HorsLigne: Retry, Erreur: Retry };
+  Vide, Profil, Rappels, Reglages, Supprimer, MiseAJour, Code, Objectif2, Proche, Explorer, HorsLigne: Retry, Erreur: Retry };

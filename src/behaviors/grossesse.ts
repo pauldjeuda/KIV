@@ -2,6 +2,7 @@ import { getPregnancy, getState, setState, subscribe, weekShown, type Rdv } from
 import { semaine } from '../content/semaines';
 import { monthYear, validDue, validLmp, lmpFromDue } from '../domain/pregnancy';
 import { askDate, askText } from '../components/prompt';
+import { babyIsBorn } from './naissance';
 import { showToast } from '../components/toast';
 import { iso, today, MOIS, parse } from '../data/dates';
 import { all, byText, intercept, txt, type Behavior } from './dom';
@@ -183,7 +184,7 @@ const Suivi: Behavior = (root) => {
 };
 
 /** Valise : cases gardées, compteur réel. */
-const Valise: Behavior = (root) => {
+const Valise: Behavior = (root, { router }) => {
   const labels = all(root, 'label').filter((l) => l.querySelector('input[type=checkbox]'));
   const p = root.querySelector('h1')?.nextElementSibling;
   const bar = root.querySelector<HTMLElement>('[role=progressbar]');
@@ -201,6 +202,8 @@ const Valise: Behavior = (root) => {
     const h = () => { const cur = getState().valise.filter((x) => x !== name); setState({ valise: input.checked ? [...cur, name] : cur }); };
     input.addEventListener('change', h); offs.push(() => input.removeEventListener('change', h));
   }
+  const born = byText(root, 'a', /^Mon bébé est né/)[0];
+  if (born) offs.push(intercept(born, async () => { if (await babyIsBorn()) router.push('/tabs/accueil', 'root', 'replace'); }));
   paint(); offs.push(subscribe(paint));
   return OFF(offs);
 };

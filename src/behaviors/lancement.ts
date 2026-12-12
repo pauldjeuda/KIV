@@ -13,7 +13,7 @@ const Objectif: Behavior = (root, { router }) => {
   let sel = Math.max(0, MODES.indexOf(getState().mode));
   const offs = [choice(btns, sel, (i) => { sel = i; })];
   const go = byText(root, 'a', /^Continuer/)[0];
-  if (go) offs.push(intercept(go, () => { setState({ mode: MODES[sel] }); router.push('/compte', 'forward'); }));
+  if (go) offs.push(intercept(go, () => { setState({ mode: MODES[sel], ouvrirPerte: sel === 4 }); router.push('/compte', 'forward'); }));
   return () => offs.forEach((f) => f());
 };
 

@@ -1,0 +1,181 @@
+import { endPregnancy, getState, setState, subscribe } from '../data/store';
+import { syncNotifications } from '../data/notifs';
+import { askConfirm, askDate, askText } from '../components/prompt';
+import { showToast } from '../components/toast';
+import { iso, today } from '../data/dates';
+import { ago, dayOfLife, fmtDuration, lastOf, moralAlert, summary, type BabyLog, type LogKind, type Mood } from '../domain/baby';
+import { all, byText, intercept, txt, type Behavior } from './dom';
+
+const OFF = (offs: (() => void)[]) => () => offs.forEach((f) => f());
+const pad = (n: number) => String(n).padStart(2, '0');
+const nowIso = () => { const d = new Date(); return `${iso(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const cards = (root: HTMLElement) => all(root, 'a').filter((a) => a.querySelectorAll('span span').length >= 2);
+const nv = (label: string) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.nv = '1'; b.textContent = label; b.style.cssText = 'border:0;background:#FFFFFF;border-radius:20px;min-height:44px;padding:0 16px;font-family:inherit;font-weight:800;font-size:14px;color:#121F49;align-self:flex-start;margin-top:6px'; return b; };
+
+/** Date de naissance (jamais dans le futur). */
+export async function askBirth(): Promise<string | null> {
+  const d = await askDate({ title: 'Date de naissance du bébé', max: iso(today()), ok: 'Enregistrer' });
+  return d === null || d === 'alt' ? null : d.value;
+}
+/** « Mon bébé est né » : la grossesse se termine, le suivi après la naissance commence. */
+export async function babyIsBorn(): Promise<boolean> {
+  const d = await askBirth(); if (!d) return false;
+  endPregnancy(d); setState({ mode: 'naissance', naissance: d });
+  return true;
+}
+
+const PostAccueil: Behavior = (root) => {
+  const h1 = root.querySelector('h1')!;
+  const btn = nv('Indiquer la date de naissance'); h1.parentElement!.after(btn);
+  const tc = cards(root).find((a) => /^Tétées et couches/.test(txt(a)));
+  const offs = [intercept(btn, async () => { const d = await askBirth(); if (d) setState({ naissance: d }); })];
+  const render = () => {
+    const st = getState();
+    h1.textContent = st.naissance ? `Jour ${dayOfLife(st.naissance, iso(today()))} avec votre bébé` : 'Votre bébé';
+    btn.textContent = st.naissance ? 'Changer la date de naissance' : 'Indiquer la date de naissance';
+    const sub = tc?.querySelectorAll('span span')[1];
+    const t = lastOf(st.bebeLog, 'tetee');
+    if (sub) sub.textContent = t ? `Dernière tétée ${ago(t.at, nowIso())}` : 'Aucune tétée notée';
+  };
+  render(); offs.push(subscribe(render));
+  return OFF(offs);
+};
+
+const TITLE: Record<LogKind, string> = { tetee: 'Tétée', couche: 'Couche', sommeil: 'Sommeil' };
+const dayLabel = (at: string) => { const d = at.slice(0, 10), t = iso(today()); const y = iso(new Date(today().getTime() - 86400000)); const h = `${at.slice(11, 13)} h ${at.slice(14, 16)}`; return d === t ? h : d === y ? `Hier, ${h}` : `${d.slice(8, 10)}/${d.slice(5, 7)}, ${h}`; };
+
+/** Tétées, couches, sommeil : ajout horodaté et historique. */
+const PostBebe: Behavior = (root) => {
+  const rows = cards(root);
+  const tpl = rows[0].cloneNode(true) as HTMLElement;
+  const host = rows[0].parentElement!;
+  const addA = byText(root, 'a', /^Ajouter une tétée/)[0];
+  const stats = all(root, 'span').filter((s) => !s.children.length);
+  const [vT, vC, vS] = ['Tétées', 'Couches', 'Sommeil'].map((l) => stats.find((s) => txt(s) === l)!.previousElementSibling as HTMLElement);
+  const list = document.createElement('div'); list.style.cssText = 'display:flex;flex-direction:column;gap:10px';
+  rows[0].before(list); rows.forEach((r) => r.remove());
+  const adds = [addA, addA.cloneNode(true) as HTMLElement, addA.cloneNode(true) as HTMLElement];
+  addA.after(adds[1]); adds[1].after(adds[2]);
+  const setLabel = (a: HTMLElement, label: string) => { const n = [...a.childNodes].find((c) => c.nodeType === 3); if (n) n.textContent = label; };
+  setLabel(adds[0], 'Ajouter une tétée'); setLabel(adds[1], 'Ajouter une couche'); setLabel(adds[2], 'Ajouter un sommeil');
+  const offs: (() => void)[] = [];
+  const add = async (kind: LogKind) => {
+    const log: BabyLog = { id: Date.now(), kind, at: nowIso() };
+    if (kind === 'sommeil') {
+      const m = await askText({ title: 'Durée du sommeil', placeholder: 'En minutes, par exemple 90', ok: 'Enregistrer' });
+      if (m === null) return;
+      const n = parseInt(m, 10);
+      if (!(n > 0 && n <= 1440)) { showToast('Entrez une durée en minutes (entre 1 et 1440)'); return; }
+      log.min = n;
+    } else {
+      const note = await askText({ title: kind === 'tetee' ? 'Tétée' : 'Couche', placeholder: kind === 'tetee' ? 'Sein gauche, droit, durée… (facultatif)' : 'Mouillée, sale… (facultatif)', ok: 'Enregistrer' });
+      if (note === null) return;
+      if (note) log.note = note;
+    }
+    setState({ bebeLog: [...getState().bebeLog, log] });
+  };
+  adds.forEach((a, i) => offs.push(intercept(a, () => { void add((['tetee', 'couche', 'sommeil'] as const)[i]); })));
+  const render = () => {
+    const st = getState(), s = summary(st.bebeLog, iso(today()));
+    vT.textContent = String(s.tetees); vC.textContent = String(s.couches); vS.textContent = s.sommeilMin ? fmtDuration(s.sommeilMin) : '0 h';
+    list.innerHTML = '';
+    const rowsData = [...st.bebeLog].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 15);
+    if (!rowsData.length) { const p = document.createElement('p'); p.style.cssText = 'margin:0;font-size:14px;line-height:1.5'; p.textContent = 'Rien de noté pour l’instant.'; list.appendChild(p); }
+    for (const l of rowsData) {
+      const r = tpl.cloneNode(true) as HTMLElement; r.removeAttribute('href');
+      const [t, d] = r.querySelectorAll('span span') as unknown as HTMLElement[];
+      t.textContent = TITLE[l.kind]; d.textContent = `${dayLabel(l.at)}${l.min ? ` · ${fmtDuration(l.min)}` : ''}${l.note ? ` · ${l.note}` : ''}`;
+      r.querySelectorAll(':scope > svg').forEach((x) => x.remove());
+      const del = document.createElement('button'); del.type = 'button'; del.textContent = 'Supprimer'; del.dataset.nv = '1';
+      del.style.cssText = 'border:0;background:#FFFFFF;border-radius:14px;min-height:44px;padding:0 12px;font-weight:800;font-size:13px;color:#121F49;margin-left:auto';
+      del.onclick = (e) => { e.preventDefault(); e.stopPropagation(); setState({ bebeLog: getState().bebeLog.filter((x) => x.id !== l.id) }); };
+      r.appendChild(del); list.appendChild(r);
+    }
+  };
+  void host; render(); offs.push(subscribe(render));
+  return OFF(offs);
+};
+
+const MOODS: Mood[] = ['sereine', 'fatiguee', 'triste', 'inquiete'];
+const MOOD_CARD: Record<Mood, [string, string]> = {
+  sereine: ['Prenez soin de ce moment', 'Un temps de repos vous aide à tenir'],
+  fatiguee: ['La fatigue est fréquente', 'Demandez un relais pour dormir'],
+  triste: ['Vous n’êtes pas seule', 'Parlez-en à une personne de confiance'],
+  inquiete: ['L’inquiétude est fréquente', 'Notez vos questions pour votre sage-femme'],
+};
+/** Moral : rien n'est précoché ; Enregistrer garde la réponse ; l'aide est proposée si les réponses tristes ou inquiètes se répètent. */
+const Moral: Behavior = (root, { router }) => {
+  const btns = all(root, 'button[aria-pressed]');
+  const on = btns.find((b) => b.getAttribute('aria-pressed') === 'true')!, off = btns.find((b) => b !== on)!;
+  const css = { on: on.style.cssText, off: off.style.cssText };
+  const card = cards(root).find((a) => /fatigue|seule|inquiétude|moment/i.test(txt(a)));
+  const [t1, t2] = [...(card?.querySelectorAll('span span') ?? [])] as HTMLElement[];
+  let sel = -1;
+  const paint = () => {
+    btns.forEach((b, i) => { b.setAttribute('aria-pressed', String(i === sel)); b.style.cssText = i === sel ? css.on : css.off; });
+    if (sel >= 0 && t1 && t2) { [t1.textContent, t2.textContent] = MOOD_CARD[MOODS[sel]]; }
+  };
+  paint();
+  const offs = btns.map((b, i) => intercept(b, () => { sel = i; paint(); }));
+  const save = byText(root, 'a', /^Enregistrer/)[0];
+  if (save) offs.push(intercept(save, async () => {
+    if (sel < 0) { showToast('Choisissez comment vous vous sentez'); return; }
+    setState({ moral: [...getState().moral, { date: iso(today()), mood: MOODS[sel] }] });
+    if (moralAlert(getState().moral, iso(today()))) {
+      const ok = await askConfirm({ title: 'Plusieurs jours difficiles', text: 'Vous avez noté plusieurs fois de la tristesse ou de l’inquiétude. Vous n’avez pas à rester seule : voulez-vous voir de l’aide ?', ok: 'Voir l’aide' });
+      if (ok) { router.push('/aide/soutien', 'forward'); return; }
+    } else showToast('Merci d’avoir pris ce moment');
+    router.goBack();
+  }));
+  return OFF(offs);
+};
+
+/** Perte de grossesse : les choix cochés sont appliqués (aucune image de bébé, aucune célébration). */
+const Perte: Behavior = (root, { router }) => {
+  const [stop, hide, pause] = all(root, 'label input[type=checkbox]') as HTMLInputElement[];
+  const st0 = getState();
+  stop.checked = !!st0.perte; hide.checked = st0.masquerBebe; pause.checked = false;
+  const ok = byText(root, 'a', /^Confirmer mes choix/)[0];
+  return ok ? intercept(ok, () => {
+    const d = iso(today());
+    if (stop.checked) { endPregnancy(d); setState({ mode: 'cycle', perte: { date: d }, naissance: null }); }
+    if (hide.checked) setState({ masquerBebe: true });
+    if (pause.checked) { setState({ rappels: Object.fromEntries(Object.keys(getState().rappels).map((k) => [k, false])) }); void syncNotifications(); }
+    showToast(stop.checked || hide.checked || pause.checked ? 'Vos choix sont enregistrés' : 'Aucun changement');
+    router.push('/perte/corps', 'forward');
+  }) : undefined;
+};
+
+/** Ressenti : texte privé, gardé sur le téléphone, modifiable et effaçable. */
+const PerteSoutien: Behavior = (root, { router }) => {
+  const ta = root.querySelector('textarea')!;
+  ta.value = getState().ressenti;
+  const keep = byText(root, 'a', /^Garder pour moi/)[0];
+  const erase = nv('Effacer mon texte'); ta.closest('label')!.after(erase);
+  const sync = () => { erase.style.display = getState().ressenti ? '' : 'none'; };
+  sync();
+  const offs = [subscribe(sync)];
+  offs.push(intercept(erase, async () => { if (await askConfirm({ title: 'Effacer ce texte ?', text: 'Il sera supprimé de ce téléphone.', ok: 'Effacer' })) { setState({ ressenti: '' }); ta.value = ''; showToast('Texte effacé'); } }));
+  if (keep) offs.push(intercept(keep, () => { setState({ ressenti: ta.value.trim() }); showToast(ta.value.trim() ? 'Vos mots sont gardés sur ce téléphone' : 'Rien à garder'); router.goBack(); }));
+  return OFF(offs);
+};
+
+/** « Que ressentez-vous ? » : cases vides à chaque ouverture ; un seul signe met l'appel au 118 en avant. Aucun diagnostic. */
+const Signes: Behavior = (root) => {
+  const boxes = all(root, 'label input[type=checkbox]') as HTMLInputElement[];
+  boxes.forEach((b) => { b.checked = false; });
+  const call = root.querySelector<HTMLElement>('a[href="tel:118"]')!;
+  const banner = document.createElement('div');
+  banner.dataset.nv = '1'; banner.setAttribute('role', 'alert');
+  banner.style.cssText = 'display:none;flex-direction:column;gap:10px;background:#FFFFFF;border:2px solid #A32D1D;border-radius:20px;padding:14px;color:#A32D1D;font-weight:800;font-size:15px;line-height:1.4';
+  const msg = document.createElement('span'); msg.textContent = 'Un seul de ces signes suffit : appelez le 118 maintenant.';
+  const big = call.cloneNode(true) as HTMLElement;
+  banner.append(msg, big);
+  boxes[0].closest('label')!.before(banner);
+  const upd = () => { banner.style.display = boxes.some((b) => b.checked) ? 'flex' : 'none'; };
+  boxes.forEach((b) => b.addEventListener('change', upd));
+  upd();
+  return () => boxes.forEach((b) => b.removeEventListener('change', upd));
+};
+
+export const naissance: Record<string, Behavior> = { PostAccueil, PostBebe, Moral, Perte, PerteSoutien, Signes };

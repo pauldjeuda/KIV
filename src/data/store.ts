@@ -4,6 +4,7 @@ import { periods, type Flux } from '../domain/periods';
 import { analyse, type Analysis } from '../domain/cycle';
 import { iso, today } from './dates';
 import { pregnancy, type Pregnancy } from '../domain/pregnancy';
+import type { BabyLog, MoodLog } from '../domain/baby';
 import { removeExportFiles } from './exporter';
 import { cancelAllNotifications } from './notifs';
 import { openDb, forgetDb, type Entry as DbEntry } from './db';
@@ -20,6 +21,19 @@ export type State = {
   valise: string[];
   rdv: Rdv[];
   questions: string[];
+  /** date de naissance du bébé */
+  naissance: string | null;
+  bebeLog: BabyLog[];
+  moral: MoodLog[];
+  /** texte privé « Votre ressenti » */
+  ressenti: string;
+  perte: { date: string } | null;
+  /** « Ne plus voir d'images ni de conseils sur le bébé » */
+  masquerBebe: boolean;
+  /** les règles notées avant cette date ne servent plus aux prévisions (fin de grossesse) */
+  cycleDepuis: string | null;
+  /** ouvrir le parcours « perte » au prochain accueil (choix « Après une perte ») */
+  ouvrirPerte: boolean;
   onboarded: boolean;
   entries: Entry[];
   rappels: Record<string, boolean>;
@@ -30,11 +44,11 @@ export type State = {
 };
 
 const KEY = 'kiva.state';
-export const DEFAULTS: State = { mode: 'cycle', lmp: null, semaineVue: null, valise: [], rdv: [], questions: [], onboarded: false, entries: [], rappels: {}, code: false, objectif: 'cycle', calendrierOuvert: false };
+export const DEFAULTS: State = { mode: 'cycle', lmp: null, semaineVue: null, valise: [], rdv: [], questions: [], naissance: null, bebeLog: [], moral: [], ressenti: '', perte: null, masquerBebe: false, cycleDepuis: null, ouvrirPerte: false, onboarded: false, entries: [], rappels: {}, code: false, objectif: 'cycle', calendrierOuvert: false };
 let state: State = { ...DEFAULTS };
 const listeners = new Set<() => void>();
 
-const SETTINGS_KEYS = ['mode', 'lmp', 'semaineVue', 'valise', 'rdv', 'questions', 'onboarded', 'rappels', 'code', 'objectif', 'calendrierOuvert'] as const;
+const SETTINGS_KEYS = ['mode', 'lmp', 'semaineVue', 'valise', 'rdv', 'questions', 'naissance', 'bebeLog', 'moral', 'ressenti', 'perte', 'masquerBebe', 'cycleDepuis', 'ouvrirPerte', 'onboarded', 'rappels', 'code', 'objectif', 'calendrierOuvert'] as const;
 type SettingsKey = (typeof SETTINGS_KEYS)[number];
 
 async function persistSettings(p: Partial<State>) {
@@ -137,6 +151,8 @@ export function fluxOf(e: Entry): Flux {
   const m = /flux (\w+)/i.exec(e.detail);
   return (m && FLUX_WORDS[m[1].toLowerCase()]) || 'moyen';
 }
+/** Fin de grossesse (naissance ou perte) : les anciennes règles ne servent plus aux prévisions. */
+export function endPregnancy(date: string) { setState({ lmp: null, semaineVue: null, valise: [], cycleDepuis: date }); }
 /** Grossesse en cours d'après les dernières règles, ou null. */
 export function getPregnancy(s: State = state): Pregnancy | null { return s.lmp ? pregnancy(s.lmp, iso(today())) : null; }
 /** Semaine à afficher : celle choisie, sinon la semaine en cours (entre 4 et 42). */
@@ -148,7 +164,7 @@ export function weekShown(s: State = state): number {
 export function getAnalysis(s: State = state): Analysis {
   return analyse(regles(s).map((p) => p.start), iso(today()));
 }
-const regles = (s: State) => periods(s.entries.filter((e) => e.kind === 'regles').map((e) => ({ date: e.date, flux: fluxOf(e) })));
+const regles = (s: State) => periods(s.entries.filter((e) => e.kind === 'regles' && (!s.cycleDepuis || e.date >= s.cycleDepuis)).map((e) => ({ date: e.date, flux: fluxOf(e) })));
 /** Avertit les écrans que la date a changé (retour dans l'app, minuit). */
 export function refreshToday() { state = { ...state }; listeners.forEach((l) => l()); }
 /** Premier jour des dernières règles notées, ou null s'il n'y en a aucune. */

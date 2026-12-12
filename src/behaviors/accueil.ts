@@ -1,4 +1,4 @@
-import { getAnalysis, getState, subscribe } from '../data/store';
+import { getAnalysis, getState, setState, subscribe } from '../data/store';
 import { addDays, iso, mondayOf, today } from '../data/dates';
 import { cycleDayOf, phaseOf } from '../domain/cycle';
 import { resetChosenDate } from './saisie';
@@ -25,6 +25,8 @@ const Accueil: Behavior = (root, { router }) => {
   const short: Record<string, string> = { Humeur: '/saisie/humeur', Douleur: '/saisie/symptomes', Sommeil: '/saisie/humeur', Énergie: '/saisie/humeur', Autre: '/saisie' };
   for (const b of all(root, 'button')) if (short[txt(b)]) link(b, short[txt(b)]);
 
+  // choix « Après une perte » à l'introduction : le parcours s'ouvre au premier accueil
+  if (getState().ouvrirPerte) { setState({ ouvrirPerte: false }); window.setTimeout(() => router.push('/perte', 'forward'), 300); }
   const render = () => {
     const st = getState();
     const mon = mondayOf(today());
