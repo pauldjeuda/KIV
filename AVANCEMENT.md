@@ -35,3 +35,9 @@ Les maquettes (`design/ecrans/*.html`) sont converties automatiquement en compos
 - Écrans générés plutôt que réécrits à la main : fidélité maximale aux maquettes (`scripts/convert.mjs`).
 - Le « + » de la barre du bas est posé par-dessus la barre.
 - Dates : le calendrier part d'un cycle d'exemple de 28 jours (jour 21 aujourd'hui).
+
+## Dernière release vérifiée
+https://github.com/pauldjeuda/KIV/releases/tag/v0.1.8 (APK 5,5 Mo, pipeline verte). Chaque push produit une nouvelle release : prenez la plus récente (« Latest »).
+
+## À vérifier sur votre téléphone
+Installation par-dessus l'ancienne version, bouton retour Android, vibration, encoche et barre de gestes, appel des numéros 118/117/113, SMS à un proche, rendu des polices.
