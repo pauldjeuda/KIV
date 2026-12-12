@@ -1,0 +1,190 @@
+import { addEntries, undoLast } from '../data/store';
+import { addDays, iso, mondayOf, MOIS, today, cap } from '../data/dates';
+import { showToast } from '../components/toast';
+import { all, byText, choice, intercept, type Behavior, type Router, txt } from './dom';
+
+let dirty = false;
+let chosenDate = iso(today());
+const OFF = (offs: (() => void)[]) => () => offs.forEach((f) => f());
+
+/** Retour / Fermer : si des changements sont en cours, l'alerte « Quitter sans enregistrer ? » s'ouvre. */
+function closers(root: HTMLElement, router: Router, offs: (() => void)[]) {
+  const close = () => { if (dirty) router.push('/saisie/quitter', 'forward'); else router.goBack(); };
+  for (const a of all(root, 'a[aria-label=Fermer],a[aria-label=Retour]')) offs.push(intercept(a, close));
+  const h = (e: Event) => { if (dirty) { e.preventDefault(); router.push('/saisie/quitter', 'forward'); } };
+  window.addEventListener('kiva:back', h);
+  offs.push(() => window.removeEventListener('kiva:back', h));
+}
+
+/** Puces à choix unique avec coche (comme « Aujourd'hui » dans la maquette). */
+function checkChips(buttons: HTMLElement[], onPick: (i: number) => boolean | void) {
+  const on = buttons.find((b) => b.getAttribute('aria-pressed') === 'true') ?? buttons[0];
+  const check = on.querySelector('svg')!.outerHTML;
+  const onBorder = on.style.borderColor;
+  const paint = (sel: number) => buttons.forEach((b, i) => {
+    b.setAttribute('aria-pressed', String(i === sel));
+    b.style.borderColor = i === sel ? onBorder : 'transparent';
+    b.querySelector('svg')?.remove();
+    if (i === sel) b.insertAdjacentHTML('afterbegin', check);
+  });
+  return buttons.map((b, i) => intercept(b, () => { if (onPick(i) !== false) paint(i); }));
+}
+
+/** Tuiles à choix multiple : bord foncé + fond teinté quand choisies. */
+function multiTiles(buttons: HTMLElement[], onChange: () => void) {
+  const state = buttons.map((b) => b.getAttribute('aria-pressed') === 'true');
+  const tint = buttons.map((b, i) => {
+    const circle = b.firstElementChild as HTMLElement | null;
+    return state[i] ? b.style.background : (circle?.tagName === 'SPAN' ? circle.style.background : b.style.background);
+  });
+  const selBorder = buttons.find((b, i) => state[i])?.style.borderColor ?? '#121F49';
+  const paint = (i: number) => { buttons[i].setAttribute('aria-pressed', String(state[i])); buttons[i].style.borderColor = state[i] ? selBorder : 'transparent'; buttons[i].style.background = state[i] ? tint[i] : '#FFFFFF'; };
+  return buttons.map((b, i) => intercept(b, () => { state[i] = !state[i]; paint(i); dirty = true; onChange(); }));
+}
+
+const Saisie: Behavior = (root, { router }) => {
+  dirty = false; chosenDate = iso(today());
+  const offs: (() => void)[] = [];
+  for (const a of all(root, 'a[aria-label=Fermer]')) offs.push(intercept(a, () => router.goBack()));
+  const chips = all(root, 'button[aria-pressed]');
+  offs.push(...checkChips(chips, (i) => {
+    if (i === 2) { showToast('Bientôt disponible'); return false; }
+    chosenDate = iso(addDays(today(), i === 1 ? -1 : 0));
+  }));
+  const quick = (label: RegExp, kind: 'note', title: string) => {
+    for (const a of byText(root, 'a', label)) offs.push(intercept(a, () => { addEntries([{ date: chosenDate, kind, label: title, detail: '' }]); router.push('/saisie/enregistre', 'forward'); }));
+  };
+  quick(/^Rappel$/, 'note', 'Rappel');
+  quick(/^Note$/, 'note', 'Note');
+  const go = byText(root, 'a', /^Mes règles ont commencé/)[0];
+  if (go) offs.push(intercept(go, () => {
+    addEntries([{ date: chosenDate, kind: 'regles', label: 'Règles', detail: 'Flux moyen' }], chosenDate);
+    router.push('/saisie/enregistre', 'forward');
+  }));
+  return OFF(offs);
+};
+
+const Regles: Behavior = (root, { router }) => {
+  dirty = false;
+  const offs: (() => void)[] = [];
+  closers(root, router, offs);
+  const btns = all(root, 'button');
+  const days = btns.slice(0, 7), flux = btns.slice(7, 11), coul = btns.slice(11, 15), caill = btns.slice(15, 18);
+  // semaine en cours à la place de celle de la maquette
+  const mon = mondayOf(today());
+  const sel = new Set<number>([(today().getDay() + 6) % 7]);
+  days.forEach((b, i) => { const sp = b.querySelectorAll('span'); sp[1].textContent = String(addDays(mon, i).getDate()); });
+  const mois = byText(root, 'h2,h3,div,span', /^(janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre) \d{4}$/i)[0];
+  if (mois) mois.textContent = `${cap(MOIS[today().getMonth()])} ${today().getFullYear()}`;
+  const onSt = days.find((b) => b.getAttribute('aria-pressed') === 'true')!;
+  const offSt = days.find((b) => b !== onSt)!;
+  const paintDays = () => days.forEach((b, i) => {
+    const s = sel.has(i); const src = s ? onSt : offSt;
+    b.setAttribute('aria-pressed', String(s)); b.style.background = src.style.background; b.style.color = src.style.color;
+  });
+  const dayCss = { on: [onSt.style.background, onSt.style.color], off: [offSt.style.background, offSt.style.color] };
+  const paint2 = () => days.forEach((b, i) => { const s = sel.has(i); b.setAttribute('aria-pressed', String(s)); b.style.background = dayCss[s ? 'on' : 'off'][0]; b.style.color = dayCss[s ? 'on' : 'off'][1]; });
+  void paintDays; paint2();
+  days.forEach((b, i) => offs.push(intercept(b, () => { sel.has(i) ? sel.delete(i) : sel.add(i); dirty = true; paint2(); })));
+  let f = Math.max(0, flux.findIndex((b) => b.getAttribute('aria-pressed') === 'true'));
+  offs.push(choice(flux, f, (i) => { f = i; dirty = true; }));
+  // couleurs : anneau autour de la pastille choisie
+  let c = Math.max(0, coul.findIndex((b) => b.getAttribute('aria-pressed') === 'true'));
+  const ring = coul[c].querySelector('span')!.style.boxShadow;
+  const noRing = coul.find((_, i) => i !== c)!.querySelector('span')!.style.boxShadow;
+  const onW = coul[c].style.fontWeight, offW = coul.find((_, i) => i !== c)!.style.fontWeight;
+  const paintC = () => coul.forEach((b, i) => { b.setAttribute('aria-pressed', String(i === c)); b.style.fontWeight = i === c ? onW : offW; (b.querySelector('span') as HTMLElement).style.boxShadow = i === c ? ring : noRing; });
+  coul.forEach((b, i) => offs.push(intercept(b, () => { c = i; dirty = true; paintC(); })));
+  let k = Math.max(0, caill.findIndex((b) => b.getAttribute('aria-pressed') === 'true'));
+  offs.push(...checkChips(caill, (i) => { k = i; dirty = true; }));
+  const save = byText(root, 'a', /^Enregistrer/)[0];
+  if (save) offs.push(intercept(save, () => {
+    if (!sel.size) { showToast('Touchez au moins un jour'); return; }
+    const detail = `Flux ${txt(flux[f]).toLowerCase()} · ${txt(coul[c]).toLowerCase()} · caillots : ${txt(caill[k]).toLowerCase()}`;
+    const dates = [...sel].sort().map((i) => iso(addDays(mon, i)));
+    addEntries(dates.map((date) => ({ date, kind: 'regles' as const, label: 'Règles', detail })), dates[0]);
+    router.push('/saisie/enregistre', 'forward');
+  }));
+  return OFF(offs);
+};
+
+const Symptomes: Behavior = (root, { router }) => {
+  dirty = false;
+  const offs: (() => void)[] = [];
+  closers(root, router, offs);
+  const tiles = all(root, 'button');
+  offs.push(...multiTiles(tiles, () => {}));
+  const range = root.querySelector<HTMLInputElement>('input[type=range]');
+  const out = byText(root, 'span', /^\d+ sur \d+$/)[0];
+  if (range && out) { const h = () => { out.textContent = `${range.value} sur ${range.max || 10}`; dirty = true; }; range.addEventListener('input', h); offs.push(() => range.removeEventListener('input', h)); }
+  const save = byText(root, 'a', /^Enregistrer/)[0];
+  if (save) offs.push(intercept(save, () => {
+    const names = tiles.filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => txt(b));
+    if (!names.length) { showToast('Choisissez au moins un symptôme'); return; }
+    addEntries([{ date: chosenDate, kind: 'symptomes', label: 'Symptômes', detail: `${names.join(', ')} · douleur ${range?.value ?? 4}/10` }]);
+    router.push('/saisie/enregistre', 'forward');
+  }));
+  return OFF(offs);
+};
+
+const Humeur: Behavior = (root, { router }) => {
+  dirty = false;
+  const offs: (() => void)[] = [];
+  closers(root, router, offs);
+  const btns = all(root, 'button');
+  const moods = btns.slice(0, 6), energy = btns.slice(6, 11), minus = btns[11], plus = btns[12];
+  let m = Math.max(0, moods.findIndex((b) => b.getAttribute('aria-pressed') === 'true'));
+  offs.push(choice2(moods, m, (i) => { m = i; dirty = true; }));
+  const onBg = energy[0].style.background, offBg = energy[energy.length - 1].style.background;
+  let e = energy.filter((b) => b.style.background === onBg).length || 3;
+  const paintE = () => energy.forEach((b, i) => { b.style.background = i < e ? onBg : offBg; b.setAttribute('aria-pressed', String(i === e - 1)); });
+  paintE();
+  energy.forEach((b, i) => offs.push(intercept(b, () => { e = i + 1; dirty = true; paintE(); })));
+  const out = byText(root, 'span', /^\d+ h( \d+)?$/)[0];
+  let min = 450;
+  const fmt = () => { const h = Math.floor(min / 60), r = min % 60; return r ? `${h} h ${String(r).padStart(2, '0')}` : `${h} h`; };
+  if (out) out.textContent = fmt();
+  offs.push(intercept(minus, () => { min = Math.max(0, min - 30); dirty = true; if (out) out.textContent = fmt(); }));
+  offs.push(intercept(plus, () => { min = Math.min(16 * 60, min + 30); dirty = true; if (out) out.textContent = fmt(); }));
+  const save = byText(root, 'a', /^Enregistrer/)[0];
+  if (save) offs.push(intercept(save, () => {
+    addEntries([{ date: chosenDate, kind: 'humeur', label: 'Humeur', detail: `${txt(moods[m])} · énergie ${e}/5 · sommeil ${fmt()}` }]);
+    router.push('/saisie/enregistre', 'forward');
+  }));
+  return OFF(offs);
+};
+
+/** Choix unique de tuiles d'humeur (bord + fond teinté). */
+function choice2(buttons: HTMLElement[], initial: number, onChange: (i: number) => void) {
+  const on = buttons[initial];
+  const onBg = on.style.background, onBorder = on.style.borderColor;
+  const offBg = buttons.find((_, i) => i !== initial)!.style.background;
+  const paint = (s: number) => buttons.forEach((b, i) => { b.setAttribute('aria-pressed', String(i === s)); b.style.background = i === s ? onBg : offBg; b.style.borderColor = i === s ? onBorder : 'transparent'; });
+  paint(initial);
+  const offs = buttons.map((b, i) => intercept(b, () => { paint(i); onChange(i); }));
+  return () => offs.forEach((f) => f());
+}
+
+const Enregistre: Behavior = (root, { router }) => {
+  const offs: (() => void)[] = [];
+  const home = byText(root, 'a', /^Retour à l.accueil/)[0];
+  if (home) offs.push(intercept(home, () => {
+    router.push('/tabs/accueil', 'root', 'replace');
+    window.setTimeout(() => showToast('Saisie enregistrée', { label: 'Annuler', run: () => undoLast() }), 350);
+  }));
+  const undo = byText(root, 'a', /^Annuler la saisie/)[0];
+  if (undo) offs.push(intercept(undo, () => { undoLast(); showToast('Saisie annulée'); router.goBack(); }));
+  for (const a of byText(root, 'a', /À lire pour vous/)) offs.push(intercept(a, () => router.push('/tabs/explorer/article', 'forward')));
+  return OFF(offs);
+};
+
+const Quitter: Behavior = (root, { router }) => {
+  const offs: (() => void)[] = [];
+  const keep = byText(root, 'a', /^Continuer la saisie/)[0];
+  if (keep) offs.push(intercept(keep, () => router.goBack()));
+  const quit = byText(root, 'a', /^Quitter$/)[0];
+  if (quit) offs.push(intercept(quit, () => { dirty = false; router.push('/tabs/accueil', 'root', 'replace'); }));
+  return OFF(offs);
+};
+
+export const saisie: Record<string, Behavior> = { Saisie, Regles, Symptomes, Humeur, Enregistre, Quitter };

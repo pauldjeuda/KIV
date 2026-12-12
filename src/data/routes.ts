@@ -21,6 +21,7 @@ export const ROUTES: Record<string, string> = {
   Symptomes: '/saisie/symptomes',
   Humeur: '/saisie/humeur',
   Enregistre: '/saisie/enregistre',
+  Quitter: '/saisie/quitter',
   Calendrier: '/tabs/calendrier',
   Analyses: '/tabs/calendrier/analyses',
   Bebe: '/grossesse/bebe',
@@ -56,5 +57,5 @@ export const ROUTES: Record<string, string> = {
 /** Écrans qui montent depuis le bas (feuilles) */
 export const SHEETS = new Set([
   '/saisie', '/saisie/regles', '/saisie/symptomes', '/saisie/humeur',
-  '/permission-notifications', '/tabs/moi/supprimer', '/etat/mise-a-jour',
+  '/permission-notifications', '/saisie/quitter', '/tabs/moi/supprimer', '/etat/mise-a-jour',
 ]);

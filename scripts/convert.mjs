@@ -25,7 +25,7 @@ const ZONES = {
   etats: ['Chargement', 'HorsLigne', 'Erreur', 'MiseAJour'],
   anim: ['AnimSplash', 'AnimAttente', 'AnimBebe', 'AnimSucces'],
 };
-const SHEET = new Set(['Saisie', 'Regles', 'Symptomes', 'Humeur', 'PermNotif', 'Supprimer', 'MiseAJour']);
+const SHEET = new Set(['Saisie', 'Regles', 'Symptomes', 'Humeur', 'PermNotif', 'Supprimer', 'MiseAJour', 'Quitter']);
 const zoneOf = {};
 for (const [z, l] of Object.entries(ZONES)) for (const n of l) zoneOf[n] = z;
 
@@ -93,6 +93,8 @@ function serializeSvgFile(svg) {
 }
 
 function node(n, page, depth, ctx) {
+  if (n.nodeType === 1 && n.getAttribute('style')?.includes('width:390px;height:844px')) n.setAttribute('style', n.getAttribute('style').replace('width:390px;height:844px', 'width:100%;height:100%'));
+  if (n.nodeType === 1 && n.localName === 'svg' && n.getAttribute('width') === '390' && n.getAttribute('height') === '844') { n.setAttribute('width', '100%'); n.setAttribute('height', '100%'); n.setAttribute('preserveAspectRatio', 'xMidYMid slice'); }
   if (n.nodeType === 3) {
     const t = n.textContent;
     if (!t.trim() && /\n/.test(t)) return '';
@@ -167,7 +169,9 @@ for (const name of names) {
   const size = rootStyle.match(/width:(\d+)px;height:(\d+)px/);
   const isCanvas = size && +size[1] !== 390;
   // racine adaptative
-  root.setAttribute('style', rootStyle.replace(/width:\d+px/, 'width:100%').replace(/height:\d+px/, 'height:100%').replace(/overflow:hidden;?/, 'overflow:hidden;'));
+  // la page défile quand le contenu dépasse (petits écrans) : le panneau ne se comprime plus
+  root.setAttribute('style', rootStyle.replace(/width:\d+px/, 'width:100%').replace(/height:\d+px/, 'height:100%').replace(/overflow:hidden;?/, 'overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;'));
+  for (const c of root.children) { const cs = c.getAttribute('style') || ''; if (/min-height:0/.test(cs)) c.setAttribute('style', cs.replace(/min-height:0;?/, '')); }
   const extraTops = tops.filter((c) => c !== root).map((c) => node(c, name, 1, ctx)).join('');
   const body = node(root, name, 1, ctx);
   const imports = [...ctx.imports].map((n) => `import svg_${n.replace(/[^\w]/g, '_')} from '../../assets/${n}.svg';`).join('\n');
@@ -179,10 +183,18 @@ ${imports}
 
 export const meta = { name: ${JSON.stringify(name)}, title: ${JSON.stringify(title)}, topBg: ${JSON.stringify(topBg)}, bg: ${JSON.stringify(rootBg)}, hadTabBar: ${hadNav} };
 
+export function ${name}Body() {
+  return (
+    <>
+      ${extraTops}${body}
+    </>
+  );
+}
+
 export default function ${name}() {
   return (
-    <Screen topBg={meta.topBg} bg={meta.bg}${hadNav ? ' tabs' : ''}${SHEET.has(name) ? ' sheet' : ''}>
-      ${extraTops}${body}
+    <Screen name={meta.name} topBg={meta.topBg} bg={meta.bg}${hadNav ? ' tabs' : ''}${SHEET.has(name) ? ' sheet' : ''}>
+      <${name}Body />
     </Screen>
   );
 }

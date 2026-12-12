@@ -9,6 +9,7 @@ import { track } from './components/navStack';
 import TabBar from './components/TabBar';
 import Demo from './pages/Demo';
 import BackButton from './components/BackButton';
+import CodeSmsPage from './pages/compte/CodeSmsPage';
 import SplashPage from './pages/lancement/SplashPage';
 
 const S = (name: string) => {
@@ -23,14 +24,19 @@ function AccueilTab() {
   return S('Accueil');
 }
 
+function CalendrierTab() {
+  const { entries, cycleStart } = useKiva();
+  return S(!entries.length && !cycleStart ? 'Vide' : 'Calendrier');
+}
+
 function DemoScreen() {
   const name = useLocation().pathname.split('/').pop() ?? '';
   return SCREENS[name] ? S(name) : <Navigate to="/demo" replace />;
 }
 
 // Routes sans logique propre : l'écran de la maquette tel quel.
-const PLAIN = ['Bienvenue', 'Confidentialite', 'Ensemble', 'Objectif', 'Compte', 'Otp', 'Connexion', 'Recuperation', 'PermNotif',
-  'Saisie', 'Regles', 'Symptomes', 'Humeur', 'Enregistre', 'Bebe', 'Semaine', 'Semaines', 'Suivi', 'Naissance',
+const PLAIN = ['Bienvenue', 'Confidentialite', 'Ensemble', 'Objectif', 'Compte', 'Connexion', 'Recuperation', 'PermNotif',
+  'Saisie', 'Regles', 'Symptomes', 'Humeur', 'Enregistre', 'Quitter', 'Bebe', 'Semaine', 'Semaines', 'Suivi', 'Naissance',
   'PostBebe', 'Moral', 'PostSignes', 'Perte', 'PerteCorps', 'PerteSoutien', 'Aide', 'Signes', 'Proche', 'Soutien',
   'Code', 'HorsLigne', 'Erreur', 'MiseAJour'];
 
@@ -39,7 +45,7 @@ function Tabs() {
     <IonTabs>
       <IonRouterOutlet animation={kivaAnimation}>
         <Route path="accueil" element={<AccueilTab />} />
-        <Route path="calendrier" element={S('Calendrier')} />
+        <Route path="calendrier" element={<CalendrierTab />} />
         <Route path="calendrier/analyses" element={S('Analyses')} />
         <Route path="explorer" element={S('Explorer')} />
         <Route path="explorer/article" element={S('Article')} />
@@ -67,6 +73,7 @@ export default function AppRoutes() {
       <Route path="/splash" element={<SplashPage />} />
       <Route path="/" element={<Navigate to="/splash" replace />} />
       {PLAIN.map((n) => <Route key={n} path={ROUTES[n]} element={S(n)} />)}
+      <Route path="/code-sms" element={<CodeSmsPage />} />
       <Route path="/demo" element={<Demo />} />
       <Route path="/demo/:name" element={<DemoScreen />} />
       <Route path="/tabs/*" element={<Tabs />} />

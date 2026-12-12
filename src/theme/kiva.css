@@ -17,7 +17,6 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 .kiva-top { flex: 0 0 auto; height: env(safe-area-inset-top, 0px); }
 .kiva-body { flex: 1 1 auto; min-height: 0; position: relative; }
 .kiva-body > div, .kiva-body > .kiva-fill { height: 100%; }
-.kiva-body * { box-sizing: content-box; }
 .kiva-body svg, .kiva-body img { max-width: none; }
 .kiva-bottom { flex: 0 0 auto; height: env(safe-area-inset-bottom, 0px); }
 .has-tabs .kiva-bottom { display: none; }
@@ -35,7 +34,7 @@ ion-tab-bar.kiva-tabs {
   padding: 4px 8px calc(8px + env(safe-area-inset-bottom, 0px)); height: auto; contain: none; overflow: visible; align-items: center;
 }
 ion-tab-bar.kiva-tabs ion-tab-button { --padding-top: 0; --padding-bottom: 0; --ripple-color: transparent; flex: 1; height: 60px; max-width: none; font-size: 11px; font-weight: 500; color: #365766; gap: 3px; overflow: visible; }
-ion-tab-bar.kiva-tabs ion-tab-button::part(native) { flex-direction: column; justify-content: center; gap: 3px; padding: 0; overflow: visible; }
+ion-tab-bar.kiva-tabs ion-tab-button::part(native) { font-size: 11px; letter-spacing: 0; line-height: normal; font-weight: inherit; font-family: Nunito, sans-serif; flex-direction: column; justify-content: center; gap: 3px; padding: 0; overflow: visible; }
 ion-tab-bar.kiva-tabs ion-tab-button.tab-selected { font-weight: 800; color: #121F49; }
 ion-tab-bar.kiva-tabs ion-tab-button.tab-selected svg path { stroke: #EA6122; }
 ion-tab-bar.kiva-tabs ion-tab-button .dot { width: 5px; height: 5px; border-radius: 3px; background: transparent; }

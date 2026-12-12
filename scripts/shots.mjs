@@ -27,7 +27,8 @@ for (const n of names) {
   await page.waitForTimeout(500);
   await page.screenshot({ path: `${out}/${n}.design.png`, clip: { x: 0, y: 0, width: 390, height: 844 } });
   await page.setViewportSize({ width: w, height: h });
-  await page.goto(`${BASE}/demo/${n}`, { waitUntil: 'load' });
+  const REAL = { Accueil: '/tabs/accueil', Calendrier: '/tabs/calendrier', Explorer: '/tabs/explorer', Profil: '/tabs/moi', Vide: '/tabs/etat/vide', Chargement: '/tabs/etat/chargement' };
+  await page.goto(`${BASE}${REAL[n] ?? '/demo/' + n}`, { waitUntil: 'load' });
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(900);
   await page.screenshot({ path: `${out}/${n}.app.png` });

@@ -5,19 +5,31 @@ Les maquettes (`design/ecrans/*.html`) sont converties automatiquement en compos
 
 ## Fait
 - Étape 1 : pipeline (projet Ionic, Capacitor Android, clé de test, icône, workflow, releases). Vérifié par la pipeline.
-- Étape 2 (socle) : thème et polices embarquées (Baloo 2, Nunito), `Screen`, `A` (lien), `TabBar`, toast, transitions (glissement, montée des feuilles, fondu des onglets), retour Android, stockage `@capacitor/preferences` (`src/data/store.ts`).
-- Étape 3 (navigation) : toutes les routes de `docs/ECRANS.md`, page `/demo` (liste de tous les écrans) et `/demo/<Nom>` pour ouvrir n'importe quelle maquette.
-- 55 écrans convertis (sur 55 écrans + 4 animations) et accessibles. Vérifié dans le navigateur (390 x 844) : Accueil, Saisie, Profil, navigation par onglets ; tests de routes (47) verts.
+- Étape 2 (socle) : thème et polices embarquées, `Screen`, `A`, `TabBar`, toast, transitions, retour Android, stockage `@capacitor/preferences`.
+- Étape 3 (navigation) : toutes les routes de `docs/ECRANS.md`, `/demo` et `/demo/<Nom>`.
+- Étape 4 (comportements) :
+  - Lancement et compte : introduction, Objectif (choix du mode enregistré), Compte (numéro), code SMS (4921 accepté, autre code = état d'erreur), notifications, connexion.
+  - Saisie : Saisie, Règles, Symptômes, Humeur (choix, jours, curseur, énergie, sommeil), confirmation avec « Annuler la saisie », alerte « Quitter sans enregistrer ? ».
+  - Calendrier (mois navigable, règles notées, prévisions, fertilité, jour choisi, saisies) et Accueil (semaine, jours avant les règles, phase, dernière saisie). Vide si tout est effacé.
+  - Moi : mode, Rappels et Confidentialité (interrupteurs mémorisés), verrouillage (code 1234), Supprimer (efface tout), page /demo, mise à jour.
+- 53 écrans sur 53 + 4 animations : tous accessibles (maquette fidèle, convertie automatiquement).
+
+## Vérifié
+- Navigateur (Chromium) : comparaison pixel à pixel des 53 écrans à 390 x 844 (écart < 1 % partout sauf Toast, voir ci-dessous) ; absence de débordement ou de contenu inaccessible à 320 x 568, 360 x 640 et 430 x 932 (`scripts/overflow.mjs`) ; parcours lancement -> compte -> accueil, saisie -> confirmation -> accueil -> calendrier.
+- Tests : 51 (routes, saisie).
 
 ## Reste à faire
-- Comportements : saisie qui alimente calendrier et accueil, code SMS (4921) et erreur, verrouillage (1234), « Supprimer », choix du mode et de la semaine, feuilles Quitter / Toast.
-- Captures 390 x 844 et 360 x 640 de chaque écran, liste des écarts.
 - Animations (ouverture, succès, attente, bébé), finitions.
+- Écrans de pregnancy : le texte « 22 semaines » ne suit pas encore la semaine choisie (seul l'écran 8, 22 ou 36 change).
 
 ## Écarts connus
-- (à compléter après les captures)
+- Barre du bas : les onglets Explorer et Moi sont orange quand ils sont actifs (la maquette les laisse bleu-gris, incohérent avec Accueil et Calendrier).
+- Écran Toast : montré en /demo sans la barre du bas (le toast réel s'affiche par-dessus).
+- Verrouillage : désactivé par défaut (la maquette le montre activé), pour ne pas vous bloquer.
+- Sur petits écrans (hauteur < 760 px) la page entière défile ; les maquettes supposent 844 px de haut.
+- Accueil : la bande « Pour vous aujourd'hui » et les articles sont statiques (textes d'exemple).
 
 ## Décisions
-- Écrans générés plutôt que réécrits à la main : fidélité maximale aux maquettes.
-- Le « + » de la barre du bas est posé par-dessus la barre (la barre Ionic n'accepte que des onglets).
-- Dernière release : voir ci-dessous.
+- Écrans générés plutôt que réécrits à la main : fidélité maximale aux maquettes (`scripts/convert.mjs`).
+- Le « + » de la barre du bas est posé par-dessus la barre.
+- Dates : le calendrier part d'un cycle d'exemple de 28 jours (jour 21 aujourd'hui).
