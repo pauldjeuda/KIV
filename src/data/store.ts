@@ -3,15 +3,23 @@ import { Preferences } from '@capacitor/preferences';
 import { periods, type Flux } from '../domain/periods';
 import { analyse, type Analysis } from '../domain/cycle';
 import { iso, today } from './dates';
+import { pregnancy, type Pregnancy } from '../domain/pregnancy';
 import { removeExportFiles } from './exporter';
 import { cancelAllNotifications } from './notifs';
 import { openDb, forgetDb, type Entry as DbEntry } from './db';
 
+export type Rdv = { id: number; titre: string; date: string; fait: boolean };
 export type Mode = 'cycle' | 'grossesse' | 'naissance';
 export type Entry = DbEntry;
 export type State = {
   mode: Mode;
-  semaine: number;
+  /** premier jour des dernières règles (grossesse) */
+  lmp: string | null;
+  /** semaine regardée dans « Semaine après semaine » (null = la semaine en cours) */
+  semaineVue: number | null;
+  valise: string[];
+  rdv: Rdv[];
+  questions: string[];
   onboarded: boolean;
   entries: Entry[];
   rappels: Record<string, boolean>;
@@ -22,11 +30,11 @@ export type State = {
 };
 
 const KEY = 'kiva.state';
-export const DEFAULTS: State = { mode: 'cycle', semaine: 22, onboarded: false, entries: [], rappels: {}, code: false, objectif: 'cycle', calendrierOuvert: false };
+export const DEFAULTS: State = { mode: 'cycle', lmp: null, semaineVue: null, valise: [], rdv: [], questions: [], onboarded: false, entries: [], rappels: {}, code: false, objectif: 'cycle', calendrierOuvert: false };
 let state: State = { ...DEFAULTS };
 const listeners = new Set<() => void>();
 
-const SETTINGS_KEYS = ['mode', 'semaine', 'onboarded', 'rappels', 'code', 'objectif', 'calendrierOuvert'] as const;
+const SETTINGS_KEYS = ['mode', 'lmp', 'semaineVue', 'valise', 'rdv', 'questions', 'onboarded', 'rappels', 'code', 'objectif', 'calendrierOuvert'] as const;
 type SettingsKey = (typeof SETTINGS_KEYS)[number];
 
 async function persistSettings(p: Partial<State>) {
@@ -129,13 +137,20 @@ export function fluxOf(e: Entry): Flux {
   const m = /flux (\w+)/i.exec(e.detail);
   return (m && FLUX_WORDS[m[1].toLowerCase()]) || 'moyen';
 }
+/** Grossesse en cours d'après les dernières règles, ou null. */
+export function getPregnancy(s: State = state): Pregnancy | null { return s.lmp ? pregnancy(s.lmp, iso(today())) : null; }
+/** Semaine à afficher : celle choisie, sinon la semaine en cours (entre 4 et 42). */
+export function weekShown(s: State = state): number {
+  const p = getPregnancy(s);
+  return Math.min(42, Math.max(4, s.semaineVue ?? p?.weeks ?? 8));
+}
 /** Estimations du cycle d'après les règles notées et la date d'aujourd'hui. */
 export function getAnalysis(s: State = state): Analysis {
   return analyse(regles(s).map((p) => p.start), iso(today()));
 }
 const regles = (s: State) => periods(s.entries.filter((e) => e.kind === 'regles').map((e) => ({ date: e.date, flux: fluxOf(e) })));
 /** Avertit les écrans que la date a changé (retour dans l'app, minuit). */
-export function refreshToday() { listeners.forEach((l) => l()); }
+export function refreshToday() { state = { ...state }; listeners.forEach((l) => l()); }
 /** Premier jour des dernières règles notées, ou null s'il n'y en a aucune. */
 export function lastPeriodStart(s: State = state): string | null {
   const ps = regles(s);

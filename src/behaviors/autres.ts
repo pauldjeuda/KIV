@@ -149,13 +149,6 @@ const Proche: Behavior = (root, { router }) => {
   return OFF(offs);
 };
 
-const Semaines: Behavior = (root, { router }) => {
-  const offs = all(root, 'a').filter((a) => /^\d+$/.test(txt(a))).map((a) => intercept(a, () => {
-    setState({ semaine: +txt(a), mode: 'grossesse' }); router.push('/tabs/accueil', 'root', 'replace');
-  }));
-  return OFF(offs);
-};
-
 const Perte: Behavior = (root, { router }) => {
   const offs: (() => void)[] = [];
   const ok = byText(root, 'a', /^Confirmer mes choix/)[0];
@@ -189,4 +182,4 @@ const Vide: Behavior = (root, { router }) => {
 };
 
 export const autres: Record<string, Behavior> = {
-  Vide, Profil, Rappels, Reglages, Supprimer, MiseAJour, Code, Objectif2, Proche, Semaines, Perte, PerteSoutien, Explorer, HorsLigne: Retry, Erreur: Retry };
+  Vide, Profil, Rappels, Reglages, Supprimer, MiseAJour, Code, Objectif2, Proche, Perte, PerteSoutien, Explorer, HorsLigne: Retry, Erreur: Retry };

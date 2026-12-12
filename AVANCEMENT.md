@@ -98,3 +98,13 @@ Reste pour l'étape 3 (partie 2) : sélecteur de date « Autre date », texte Ra
 - Les interrupteurs démarrent éteints : rien n'est programmé tant que vous n'avez pas choisi. La suppression des données annule les rappels.
 - Limite : « Rendez-vous médicaux » ne programme rien (aucune date de rendez-vous n'existe dans Kiva) ; un message le dit.
 - Tests : 97 verts. À vérifier sur le téléphone : la fenêtre de permission, l'arrivée des notifications aux heures prévues (les heures sont approximatives : Android peut les décaler de quelques minutes), le redémarrage du téléphone.
+
+### Étape 6 : grossesse
+- `src/domain/pregnancy.ts` : terme = dernières règles + 280 jours, semaines révolues (SA), trimestre, semaines restantes, contrôles de dates (règles pas dans le futur ni > 300 jours ; terme entre −14 et +280 jours). Tests : 7 cas.
+- Accueil grossesse : semaine, trimestre, terme (mois), taille, poids et comparaison calculés. [NOUVEAU] bouton « Indiquer / Changer mes dates » : dernières règles, ou « Je connais le terme ». Sans date, aucune semaine inventée.
+- Contenu embarqué par semaine, de 4 à 42 SA (`src/content/semaines.ts`) : bébé, mon corps, conseils, à demander. **Textes d'exemple, non validés** ; tailles et poids = repères approximatifs.
+- « Semaine après semaine » : semaine en cours repérée, toucher une semaine ouvre son contenu ; « Mon bébé » et « Cette semaine » (3 onglets actifs) suivent la semaine regardée. Depuis l'accueil, c'est toujours la semaine en cours.
+- Mon suivi [NOUVEAU] : ajouter un rendez-vous (titre + date), le marquer fait, le supprimer ; « Mes questions à poser » (une par ligne). Plus de rendez-vous inventés.
+- Valise : cases gardées, compteur réel (accueil du 3e trimestre compris).
+- Pas encore fait : « Mon bébé est né » → date de naissance (étape 7) ; « Ma grossesse s'est arrêtée » (étape 7).
+- Tests : 114 verts. À vérifier sur le téléphone : saisie des dates, rendez-vous, valise après fermeture de l'app.

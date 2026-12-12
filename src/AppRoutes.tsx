@@ -3,6 +3,7 @@ import { Navigate, Route, useLocation } from 'react-router';
 import { useEffect } from 'react';
 import { SCREENS } from './screens';
 import { ROUTES } from './data/routes';
+import { getPregnancy, getState } from './data/store';
 import { useKiva } from './data/useKiva';
 import { kivaAnimation } from './transitions';
 import { track } from './components/navStack';
@@ -18,8 +19,9 @@ const S = (name: string) => {
 };
 
 function AccueilTab() {
-  const { mode, semaine } = useKiva();
-  if (mode === 'grossesse') return S(semaine <= 13 ? 'Grossesse8' : semaine <= 27 ? 'Grossesse22' : 'Grossesse36');
+  useKiva();
+  const { mode } = getState();
+  if (mode === 'grossesse') { const w = getPregnancy()?.weeks ?? 8; return S(w <= 13 ? 'Grossesse8' : w <= 27 ? 'Grossesse22' : 'Grossesse36'); }
   if (mode === 'naissance') return S('PostAccueil');
   return S('Accueil');
 }
