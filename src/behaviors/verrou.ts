@@ -1,5 +1,7 @@
 import { getState, setState } from '../data/store';
-import { hasPin, removePin, setPin, tryPin, waitLeft } from '../data/lock';
+import { getQuestion, hasPin, removePin, setPin, setQuestion, tryAnswer, tryPin, waitLeft } from '../data/lock';
+import { askConfirm, askText } from '../components/prompt';
+import { wipeState } from '../data/store';
 import { formatWait } from '../domain/pin';
 import { showToast } from '../components/toast';
 import { all, byText, intercept, txt, type Behavior } from './dom';
@@ -10,10 +12,19 @@ export const lock = { mode: 'unlock' as 'unlock' | 'set' | 'change' | 'disable' 
 type Step = 'verify' | 'new' | 'confirm';
 const TITLES: Record<Step, string> = { verify: 'Entrez votre code', new: 'Choisissez un code à 4 chiffres', confirm: 'Confirmez votre code' };
 
+/** Après le choix du code : la question secrète (facultative, mais sans elle un code oublié oblige à tout effacer). */
+async function chooseQuestion() {
+  const q = await askText({ title: 'Question secrète', text: 'Elle servira si vous oubliez votre code. Choisissez une réponse que vous seule connaissez.', placeholder: 'Par exemple : nom de ma première école', ok: 'Continuer' });
+  if (!q) { showToast('Sans question secrète, un code oublié oblige à effacer vos données'); return; }
+  const a = await askText({ title: 'Votre réponse', text: q, placeholder: 'Votre réponse', ok: 'Enregistrer' });
+  if (!a || a.length < 3) { showToast('Réponse trop courte : aucune question enregistrée'); return; }
+  await setQuestion(q.slice(0, 120), a);
+}
+
 /** Écran du code : ouverture, choix, changement ou retrait. Le code est vérifié par empreinte PBKDF2, avec attente après 5 erreurs. */
 export const Code: Behavior = (root, { router }) => {
-  const mode = lock.mode;
-  const steps: Step[] = mode === 'unlock' || mode === 'disable' ? ['verify'] : mode === 'set' ? ['new', 'confirm'] : ['verify', 'new', 'confirm'];
+  let mode: 'unlock' | 'set' | 'change' | 'disable' | 'reset' = lock.mode;
+  let steps: Step[] = mode === 'unlock' || mode === 'disable' ? ['verify'] : mode === 'set' ? ['new', 'confirm'] : ['verify', 'new', 'confirm'];
   let at = 0, v = '', first = '', busy = false;
   const keys = all(root, 'button');
   const dots = all(root, 'span[aria-hidden], div[aria-hidden]').filter((d) => d.style.borderRadius && d.style.width === d.style.height && parseInt(d.style.width) <= 20);
@@ -41,6 +52,8 @@ export const Code: Behavior = (root, { router }) => {
     if (step === 'new') { first = v; at++; reset(); head(); return; }
     if (v !== first) { showToast('Les deux codes ne sont pas les mêmes'); at = steps.indexOf('new'); first = ''; reset(); head(); return; }
     await setPin(v); setState({ code: true });
+    if (mode === 'reset') { showToast('Nouveau code enregistré'); goTo(router, '/tabs/accueil'); return; }
+    await chooseQuestion();
     showToast(mode === 'change' ? 'Code mis à jour' : 'Code activé'); router.goBack();
   };
   const press = async (k: string) => {
@@ -56,8 +69,20 @@ export const Code: Behavior = (root, { router }) => {
     }
   };
   keys.forEach((b) => offs.push(intercept(b, () => { void press(txt(b)); })));
-  // « Code oublié ? » attend votre décision (BACKEND.md, section E) : aucune récupération n'existe pour l'instant
-  if (forgot && mode === 'unlock') offs.push(intercept(forgot, () => showToast('La récupération du code n’est pas encore disponible')));
+  // « Code oublié ? » : la question secrète permet de choisir un nouveau code ; sans question, il faut tout effacer
+  if (forgot && mode === 'unlock') offs.push(intercept(forgot, async () => {
+    const q = await getQuestion();
+    if (!q) {
+      const ok = await askConfirm({ title: 'Code oublié', text: 'Aucune question secrète n’a été choisie. Pour entrer de nouveau, il faut effacer toutes vos données de ce téléphone. Voulez-vous le faire ?', ok: 'Tout effacer' });
+      if (ok) { await wipeState(); router.push('/splash', 'root', 'replace'); }
+      return;
+    }
+    const a = await askText({ title: q, text: 'Répondez à votre question secrète.', ok: 'Valider' });
+    if (!a) return;
+    const r = await tryAnswer(a);
+    if (!r.ok) { showToast(r.wait > 0 ? `Trop d’essais. Réessayez dans ${formatWait(r.wait)}.` : 'Ce n’est pas la bonne réponse'); return; }
+    mode = 'reset'; steps = ['new', 'confirm']; at = 0; first = ''; reset(); head(); forgot.style.display = 'none';
+  }));
   // sans code enregistré, l'écran d'ouverture ne bloque pas
   if (mode === 'unlock') void hasPin().then((h) => { if (!h && !getState().code) goTo(router, '/tabs/accueil'); });
   return () => offs.forEach((f) => f());

@@ -15,12 +15,15 @@ export default function PromptHost() {
         <h2 style={{ margin: 0, fontFamily: "'Baloo 2',sans-serif", fontWeight: 800, fontSize: 22 }}>{r.title}</h2>
         {r.text && <p style={{ margin: 0, fontSize: 15, lineHeight: 1.5 }}>{r.text}</p>}
         {r.date && <input type="date" aria-label={r.title} min={r.date.min} max={r.date.max} value={v} onChange={(e) => setV(e.target.value)} style={{ border: '2px solid #D6EBFC', borderRadius: 18, padding: 14, fontFamily: "'Nunito',sans-serif", fontSize: 16, background: '#fff', color: '#121F49' }} />}
+        {r.choices && r.choices.map((c) => (
+          <button key={c} type="button" onClick={() => done(c)} style={{ ...btn, background: '#fff', color: '#121F49', textAlign: 'left', padding: '0 18px' }}>{c}</button>
+        ))}
         {!r.confirm && !r.date && <textarea autoFocus value={v} onChange={(e) => setV(e.target.value)} placeholder={r.placeholder} rows={4} maxLength={500}
           style={{ border: '2px solid #D6EBFC', borderRadius: 18, padding: 14, fontFamily: "'Nunito',sans-serif", fontSize: 16, background: '#fff', color: '#121F49', resize: 'none' }} />}
         <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
           <button type="button" onClick={() => done(null)} style={{ ...btn, background: '#fff', color: '#121F49' }}>Annuler</button>
           {r.alt && <button type="button" onClick={() => done('\u0000alt')} style={{ ...btn, background: '#D6EBFC', color: '#121F49' }}>{r.alt}</button>}
-          <button type="button" disabled={!!r.date && !v} onClick={() => done(r.confirm ? '' : v.trim())} style={{ ...btn, background: '#EA6122', color: '#fff' }}>{r.ok ?? 'Enregistrer'}</button>
+          {!r.choices && <button type="button" disabled={!!r.date && !v} onClick={() => done(r.confirm ? '' : v.trim())} style={{ ...btn, background: '#EA6122', color: '#fff' }}>{r.ok ?? 'Enregistrer'}</button>}
         </div>
       </div>
     </div>

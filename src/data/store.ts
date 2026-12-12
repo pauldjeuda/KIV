@@ -37,6 +37,8 @@ export type State = {
   ouvrirPerte: boolean;
   contacts: Contact[];
   prenom: string;
+  /** « Suivre l'activité sexuelle » : désactivé par défaut */
+  intimite: boolean;
   onboarded: boolean;
   entries: Entry[];
   rappels: Record<string, boolean>;
@@ -47,11 +49,11 @@ export type State = {
 };
 
 const KEY = 'kiva.state';
-export const DEFAULTS: State = { mode: 'cycle', lmp: null, semaineVue: null, valise: [], rdv: [], questions: [], naissance: null, bebeLog: [], moral: [], ressenti: '', perte: null, masquerBebe: false, cycleDepuis: null, ouvrirPerte: false, contacts: [], prenom: '', onboarded: false, entries: [], rappels: {}, code: false, objectif: 'cycle', calendrierOuvert: false };
+export const DEFAULTS: State = { mode: 'cycle', lmp: null, semaineVue: null, valise: [], rdv: [], questions: [], naissance: null, bebeLog: [], moral: [], ressenti: '', perte: null, masquerBebe: false, cycleDepuis: null, ouvrirPerte: false, contacts: [], prenom: '', intimite: false, onboarded: false, entries: [], rappels: {}, code: false, objectif: 'cycle', calendrierOuvert: false };
 let state: State = { ...DEFAULTS };
 const listeners = new Set<() => void>();
 
-const SETTINGS_KEYS = ['mode', 'lmp', 'semaineVue', 'valise', 'rdv', 'questions', 'naissance', 'bebeLog', 'moral', 'ressenti', 'perte', 'masquerBebe', 'cycleDepuis', 'ouvrirPerte', 'contacts', 'prenom', 'onboarded', 'rappels', 'code', 'objectif', 'calendrierOuvert'] as const;
+const SETTINGS_KEYS = ['mode', 'lmp', 'semaineVue', 'valise', 'rdv', 'questions', 'naissance', 'bebeLog', 'moral', 'ressenti', 'perte', 'masquerBebe', 'cycleDepuis', 'ouvrirPerte', 'contacts', 'prenom', 'intimite', 'onboarded', 'rappels', 'code', 'objectif', 'calendrierOuvert'] as const;
 type SettingsKey = (typeof SETTINGS_KEYS)[number];
 
 async function persistSettings(p: Partial<State>) {
@@ -170,6 +172,8 @@ export function getAnalysis(s: State = state): Analysis {
 const regles = (s: State) => periods(s.entries.filter((e) => e.kind === 'regles' && (!s.cycleDepuis || e.date >= s.cycleDepuis)).map((e) => ({ date: e.date, flux: fluxOf(e) })));
 /** Avertit les écrans que la date a changé (retour dans l'app, minuit). */
 export function refreshToday() { state = { ...state }; listeners.forEach((l) => l()); }
+/** Saisies visibles : celles d'intimité n'apparaissent que si le suivi est activé. */
+export const visibleEntries = (s: State = state) => s.entries.filter((e) => e.kind !== 'intimite' || s.intimite);
 /** Premier jour des dernières règles notées, ou null s'il n'y en a aucune. */
 export function lastPeriodStart(s: State = state): string | null {
   const ps = regles(s);

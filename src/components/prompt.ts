@@ -1,4 +1,4 @@
-export type PromptReq = { title: string; placeholder?: string; initial?: string; ok?: string; text?: string; confirm?: boolean; date?: { min?: string; max?: string }; alt?: string; resolve: (v: string | null) => void };
+export type PromptReq = { title: string; placeholder?: string; initial?: string; ok?: string; text?: string; confirm?: boolean; date?: { min?: string; max?: string }; alt?: string; choices?: string[]; resolve: (v: string | null) => void };
 let listener: ((r: PromptReq | null) => void) | null = null;
 export function onPrompt(l: typeof listener) { listener = l; return () => { listener = null; }; }
 /** Ouvre une petite fenêtre de saisie de texte. Renvoie le texte, ou null si annulé. */
@@ -15,4 +15,8 @@ export async function askDate(o: { title: string; text?: string; min?: string; m
   const r = await askText({ title: o.title, text: o.text, date: { min: o.min, max: o.max }, alt: o.alt, ok: o.ok ?? 'Continuer' });
   if (r === null) return null;
   return r === '\u0000alt' ? 'alt' : { value: r };
+}
+/** Choix parmi quelques réponses. Renvoie la réponse choisie, ou null. */
+export function askChoice(o: { title: string; text?: string; choices: string[] }): Promise<string | null> {
+  return askText({ title: o.title, text: o.text, choices: o.choices, confirm: true });
 }

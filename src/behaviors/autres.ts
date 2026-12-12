@@ -96,6 +96,7 @@ const Rappels: Behavior = (root, { router }) => {
 
 const Reglages: Behavior = (root, { router }) => {
   const offs = switches(root, 'reglage:', (label, on) => {
+    if (/^Suivre l.activité sexuelle/.test(label)) { setState({ intimite: on }); return; }
     if (!/^Code de verrouillage/.test(label)) return;
     // le code n'est actif qu'une fois choisi : on repasse l'interrupteur à son état réel, puis on ouvre l'écran du code
     const cb = byText(root, 'label', /^Code de verrouillage/)[0]?.querySelector('input');
@@ -104,7 +105,8 @@ const Reglages: Behavior = (root, { router }) => {
     router.push('/code', 'forward');
   });
   const code = byText(root, 'label', /^Code de verrouillage/)[0]?.querySelector('input');
-  const sync = () => { if (code) code.checked = getState().code; };
+  const intim = byText(root, 'label', /^Suivre l.activité sexuelle/)[0]?.querySelector('input');
+  const sync = () => { if (code) code.checked = getState().code; if (intim) intim.checked = getState().intimite; };
   sync(); offs.push(subscribe(sync));
   const change = byText(root, 'a', /^Changer le code/)[0];
   if (change) offs.push(intercept(change, () => {

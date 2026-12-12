@@ -72,3 +72,39 @@ describe('rappels (écran)', () => {
     expect(getState().rappels[KEYS.eau]).toBe(true);
   });
 });
+
+describe('code oublié (question secrète)', () => {
+  test('la bonne réponse (sans accent ni majuscule) ouvre le choix d\'un nouveau code ; une mauvaise est refusée', async () => {
+    const { setQuestion, tryAnswer, getQuestion } = await import('./data/lock');
+    await setQuestion('Ma première école ?', 'Éc ole Saint-Jean');
+    expect(await getQuestion()).toBe('Ma première école ?');
+    expect((await tryAnswer('autre', 1_000_000)).ok).toBe(false);
+    expect((await tryAnswer('  ec OLE saint-jean ', 1_000_000)).ok).toBe(true);
+  });
+  test('5 mauvaises réponses : attente', async () => {
+    const { setQuestion, tryAnswer } = await import('./data/lock');
+    await setQuestion('Q ?', 'abc def');
+    for (let i = 0; i < 4; i++) await tryAnswer('x', 5_000_000);
+    expect((await tryAnswer('x', 5_000_000)).wait).toBe(30);
+    expect((await tryAnswer('abc def', 5_001_000)).ok).toBe(false);
+  });
+  test('l\'écran : réponse juste → nouveau code choisi et enregistré', async () => {
+    const { setPin, setQuestion, tryPin } = await import('./data/lock');
+    const { lock } = await import('./behaviors/verrou');
+    await setPin('1234'); await setQuestion('Ville ?', 'Douala'); setState({ code: true });
+    lock.mode = 'unlock';
+    window.history.pushState({}, '', '/code');
+    const { container } = render(<App />);
+    await waitFor(() => expect(find(container, 'a', /Code oublié/)).toBeTruthy());
+    fireEvent.click(find(container, 'a', /Code oublié/));
+    const ta = await waitFor(() => { const t = document.querySelector('[role=dialog] textarea'); expect(t).toBeTruthy(); return t as HTMLTextAreaElement; });
+    fireEvent.change(ta, { target: { value: 'douala' } });
+    fireEvent.click(find(document.body, '[role=dialog] button', /^Valider$/));
+    await waitFor(() => expect(container.textContent).toContain('Choisissez un code'));
+    type(container, '4321');
+    await waitFor(() => expect(container.textContent).toContain('Confirmez'));
+    type(container, '4321');
+    await waitFor(async () => expect((await tryPin('4321', 9_000_000)).ok).toBe(true));
+    expect((await tryPin('1234', 9_000_000)).ok).toBe(false);
+  });
+});

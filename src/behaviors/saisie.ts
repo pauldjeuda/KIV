@@ -1,7 +1,7 @@
-import { addEntries, undoLast } from '../data/store';
+import { addEntries, getState, undoLast } from '../data/store';
 import { addDays, iso, mondayOf, MOIS, today, cap, parse, diffDays } from '../data/dates';
 import { showToast } from '../components/toast';
-import { askText } from '../components/prompt';
+import { askChoice, askText } from '../components/prompt';
 import { all, byText, choice, intercept, type Behavior, type Router, txt } from './dom';
 
 let dirty = false;
@@ -87,6 +87,24 @@ const Saisie: Behavior = (root, { router }) => {
   };
   quick(/^Rappel$/, 'note', 'Rappel', 'Votre rappel');
   quick(/^Note$/, 'note', 'Note', 'Votre note');
+  // [NOUVEAU] Intimité : seulement si le suivi est activé dans Confidentialité (désactivé par défaut)
+  if (getState().intimite) {
+    const note = byText(root, 'a', /^Note$/)[0];
+    if (note) {
+      const t = note.cloneNode(true) as HTMLElement;
+      t.dataset.nv = '1'; t.removeAttribute('href'); t.style.background = '#D6EBFC'; t.style.cursor = 'pointer';
+      const svg = t.querySelector('svg');
+      if (svg) svg.innerHTML = '<path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z" fill="none" stroke="#121F49" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>';
+      const lab = [...t.childNodes].find((c) => c.nodeType === 3); if (lab) lab.textContent = 'Intimité';
+      note.after(t);
+      offs.push(intercept(t, async () => {
+        const c = await askChoice({ title: 'Intimité', text: 'Cette saisie reste discrète : elle n’apparaît ni sur l’accueil, ni dans le rapport pour le médecin.', choices: ['Protégé', 'Non protégé', 'Je préfère ne pas préciser'] });
+        if (c === null) return;
+        addEntries([{ date: chosenDate, kind: 'intimite', label: 'Intimité', detail: c }]);
+        router.push('/saisie/enregistre', 'forward');
+      }));
+    }
+  }
   const go = byText(root, 'a', /^Mes règles ont commencé/)[0];
   if (go) offs.push(intercept(go, () => {
     addEntries([{ date: chosenDate, kind: 'regles', label: 'Règles', detail: 'Flux moyen', flux: 'moyen' }]);

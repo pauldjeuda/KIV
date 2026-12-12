@@ -127,3 +127,9 @@ Reste pour l'étape 3 (partie 2) : sélecteur de date « Autre date », texte Ra
 - Moi : compteurs réels (proches, rappels actifs) ; [NOUVEAU] prénom choisi par vous (« Bonjour » seul tant qu'il n'est pas donné ; plus d'« Amina »).
 - Correction : les éléments cachés puis remontrés gardent leur affichage d'origine (analyses, explorer, grossesse).
 - Tests : 149 verts. À vérifier sur le téléphone : SMS prêt à l'envoi, demande de localisation, PDF partagé, recherche.
+
+### Section E (décisions prises par vous)
+Faits : suivi de l'activité sexuelle et code oublié par question secrète. Non faits (non choisis) : icône discrète, empreinte digitale.
+- **Code oublié, question secrète** : après avoir choisi le code, vous choisissez une question et une réponse (gardée seulement sous forme d'empreinte, sans accents ni majuscules). « Code oublié ? » pose la question ; la bonne réponse permet de choisir un nouveau code. Même attente qu'après un mauvais code (30 s dès la 5e erreur, puis jusqu'à 1 h). Sans question choisie : « Tout effacer » après confirmation. Compromis connu : une réponse facile à deviner affaiblit le code.
+- **Suivi de l'activité sexuelle** : désactivé par défaut (Confidentialité). Activé, une tuile « Intimité » apparaît dans Ajouter [NOUVEAU] (protégé / non protégé / ne pas préciser). Discret : ni point sur le calendrier, ni résumé, ni accueil, ni rapport médecin ; visible seulement dans la liste d'un jour choisi. Désactivé, les saisies sont masquées (et absentes de l'export).
+- Tests : 157 verts. À vérifier sur le téléphone : le parcours « code oublié », la tuile Intimité.

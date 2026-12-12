@@ -60,7 +60,7 @@ const Accueil: Behavior = (root, { router }) => {
     }
     // dernière saisie, juste sous le bouton principal
     root.querySelectorAll('[data-saisie]').forEach((e) => e.remove());
-    const last = st.entries.at(-1);
+    const last = st.entries.filter((e) => e.kind !== 'intimite').at(-1);
     if (last && card) {
       const c = card.cloneNode(false) as HTMLElement;
       c.setAttribute('data-saisie', '1');

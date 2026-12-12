@@ -1,11 +1,11 @@
-import { addEntries, editEntry, getAnalysis, getState, removeEntry, subscribe } from '../data/store';
+import { addEntries, editEntry, getAnalysis, getState, removeEntry, subscribe, visibleEntries } from '../data/store';
 import { askText } from '../components/prompt';
 import { showToast } from '../components/toast';
 import { cap, iso, longDate, MOIS, today } from '../data/dates';
 import { cycleDayOf, dayKind } from '../domain/cycle';
 import { all, byText, intercept, type Behavior } from './dom';
 
-const KIND_LABEL: Record<string, string> = { regles: 'Règles', symptomes: 'Symptômes', humeur: 'Humeur', note: 'Note' };
+const KIND_LABEL: Record<string, string> = { regles: 'Règles', symptomes: 'Symptômes', humeur: 'Humeur', note: 'Note', intimite: 'Intimité' };
 
 const Calendrier: Behavior = (root, { router }) => {
   const grids = all(root, 'div').filter((d) => d.style.display === 'grid' && d.style.gridTemplateColumns.includes('repeat(7'));
@@ -26,7 +26,9 @@ const Calendrier: Behavior = (root, { router }) => {
   let view = new Date(today().getFullYear(), today().getMonth(), 1);
   let selected = today();
 
-  const entriesOn = (key: string) => getState().entries.filter((e) => e.date === key);
+  // les saisies d'intimité restent discrètes : ni point sur le jour, ni résumé ; elles se voient seulement dans la liste du jour choisi
+  const entriesOn = (key: string) => getState().entries.filter((e) => e.date === key && e.kind !== 'intimite');
+  const listOn = (key: string) => visibleEntries().filter((e) => e.date === key);
   const render = () => {
     const st = getState();
     const an = getAnalysis(st);
@@ -62,7 +64,7 @@ const Calendrier: Behavior = (root, { router }) => {
       l1.textContent = `${longDate(selected)}${cd ? ` · Jour ${cd}` : ''}`;
       const es = entriesOn(iso(selected));
       list.innerHTML = '';
-      for (const e of es) {
+      for (const e of listOn(iso(selected))) {
         const row = document.createElement('div');
         row.style.cssText = 'display:flex;align-items:center;gap:8px;background:#fff;border-radius:16px;padding:8px 8px 8px 14px;font-size:13px;line-height:1.35';
         const t = document.createElement('span'); t.style.flex = '1'; t.textContent = `${KIND_LABEL[e.kind]} : ${e.detail || e.label}`;

@@ -1,6 +1,6 @@
 import type { Flux } from '../../domain/periods';
 
-export type Kind = 'regles' | 'symptomes' | 'humeur' | 'note';
+export type Kind = 'regles' | 'symptomes' | 'humeur' | 'note' | 'intimite';
 export type Entry = { id: number; date: string; kind: Kind; label: string; detail: string; flux?: Flux };
 
 /** Accès aux données : une seule interface, deux réalisations (SQLite chiffré sur le téléphone, mémoire ailleurs). */

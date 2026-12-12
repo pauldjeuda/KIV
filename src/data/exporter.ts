@@ -2,14 +2,14 @@ import { Capacitor } from '@capacitor/core';
 import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 import { buildExport } from '../domain/exporter';
-import { getState } from './store';
+import { getState, visibleEntries } from './store';
 
 const FILE = 'kiva-donnees.json';
 
 /** Écrit le fichier d'export, le propose au partage (Android), puis le supprime du cache. */
 export async function exportData() {
-  const { entries, ...settings } = getState();
-  const json = buildExport(entries, settings, new Date().toISOString());
+  const { entries: _all, ...settings } = getState(); void _all;
+  const json = buildExport(visibleEntries(), settings, new Date().toISOString());
   if (!Capacitor.isNativePlatform()) {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([json], { type: 'application/json' })); a.download = FILE; a.click();
