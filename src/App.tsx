@@ -9,6 +9,7 @@ import '@fontsource/nunito/latin-800.css';
 import './theme/kiva.css';
 import AppRoutes from './AppRoutes';
 import ToastHost from './components/ToastHost';
+import WaitHost from './components/WaitHost';
 
 setupIonicReact({ mode: 'md', animated: true, hardwareBackButton: false });
 
@@ -19,6 +20,7 @@ export default function App() {
         <AppRoutes />
       </IonReactRouter>
       <ToastHost />
+      <WaitHost />
     </IonApp>
   );
 }

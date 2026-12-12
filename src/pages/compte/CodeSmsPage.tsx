@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useIonRouter } from '@ionic/react';
 import Otp from './Otp';
 import { showToast } from '../../components/toast';
+import { withWait } from '../../components/wait';
 
 const BON_CODE = '4921';
 
@@ -41,7 +42,7 @@ export default function CodeSmsPage() {
       e.preventDefault(); e.stopPropagation();
       const d = st.current.digits;
       if (d.length < 4) { showToast('Entrez les 4 chiffres reçus par SMS'); focus(); return; }
-      if (d === BON_CODE) router.push('/permission-notifications', 'forward');
+      if (d === BON_CODE) withWait(900, () => router.push('/permission-notifications', 'forward'));
       else setBad(true);
     };
     valider?.addEventListener('click', h, true);

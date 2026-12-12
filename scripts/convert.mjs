@@ -106,7 +106,11 @@ function node(n, page, depth, ctx) {
   if (tag === 'script' || tag === 'helmet' || tag === 'link') return '';
   if (tag === 'svg') {
     const html = n.outerHTML;
-    const hasText = !!n.querySelector('text');
+    const hasText = !!n.querySelector('text') || page === 'Enregistre';
+    if (page === 'Enregistre') {
+      const c = n.querySelector('circle[cx="285"][cy="196"][r="30"]'); const k = c?.nextElementSibling;
+      if (c && k) { c.setAttribute('class', 'ok-c'); k.setAttribute('class', 'ok-k'); k.setAttribute('pathLength', '1'); }
+    }
     if (html.length > 1500 && !hasText) {
       const file = serializeSvgFile(n);
       const h = crypto.createHash('md5').update(file).digest('hex');

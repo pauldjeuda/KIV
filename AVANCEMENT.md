@@ -14,12 +14,14 @@ Les maquettes (`design/ecrans/*.html`) sont converties automatiquement en compos
   - Moi : mode, Rappels et Confidentialité (interrupteurs mémorisés), verrouillage (code 1234), Supprimer (efface tout), page /demo, mise à jour.
 - 53 écrans sur 53 + 4 animations : tous accessibles (maquette fidèle, convertie automatiquement).
 
+- Étape 5 (animations) : ouverture du logo (0,8 s, une fois), saisie réussie (rond 0,3 s puis coche 0,4 s + vibration légère), attente (trois points après 0,5 s : code SMS, connexion), bébé qui flotte (4 s), toast qui monte (0,35 s), squelette (1,4 s, dans la maquette Chargement), enfoncement des boutons et cartes, `prefers-reduced-motion` respecté.
+
 ## Vérifié
 - Navigateur (Chromium) : comparaison pixel à pixel des 53 écrans à 390 x 844 (écart < 1 % partout sauf Toast, voir ci-dessous) ; absence de débordement ou de contenu inaccessible à 320 x 568, 360 x 640 et 430 x 932 (`scripts/overflow.mjs`) ; parcours lancement -> compte -> accueil, saisie -> confirmation -> accueil -> calendrier.
 - Tests : 51 (routes, saisie).
 
 ## Reste à faire
-- Animations (ouverture, succès, attente, bébé), finitions.
+- Rien de bloquant. Voir « Écarts connus ».
 - Écrans de pregnancy : le texte « 22 semaines » ne suit pas encore la semaine choisie (seul l'écran 8, 22 ou 36 change).
 
 ## Écarts connus

@@ -2,6 +2,7 @@ import { setState, getState, type Mode } from '../data/store';
 import { showToast } from '../components/toast';
 import { all, byText, choice, intercept, type Behavior } from './dom';
 import { goTo } from './go';
+import { withWait } from '../components/wait';
 
 const MODES: Mode[] = ['cycle', 'cycle', 'grossesse', 'naissance', 'cycle'];
 
@@ -20,7 +21,7 @@ const Compte: Behavior = (root, { router }) => {
   const go = byText(root, 'a', /^Recevoir le code/)[0];
   if (go) offs.push(intercept(go, () => {
     if (input.value.replace(/\D/g, '').length < 8) { showToast('Entrez votre numéro (exemple : 6 12 34 56 78)'); input.focus(); return; }
-    router.push('/code-sms', 'forward');
+    withWait(900, () => router.push('/code-sms', 'forward'));
   }));
   for (const a of byText(root, 'a', /^(Continuer sans compte|Google)/)) offs.push(intercept(a, () => goTo(router, '/tabs/accueil')));
   return () => offs.forEach((f) => f());
@@ -29,7 +30,7 @@ const Compte: Behavior = (root, { router }) => {
 const Connexion: Behavior = (root, { router }) => {
   const offs: (() => void)[] = [];
   const go = byText(root, 'a', /^Se connecter/)[0];
-  if (go) offs.push(intercept(go, () => goTo(router, '/tabs/accueil')));
+  if (go) offs.push(intercept(go, () => withWait(900, () => goTo(router, '/tabs/accueil'))));
   return () => offs.forEach((f) => f());
 };
 
