@@ -59,3 +59,16 @@ describe('essais du code', () => {
     expect(await waitLeft(t0 + 31000)).toBe(0);
   });
 });
+
+describe('rappels (écran)', () => {
+  test('les interrupteurs démarrent éteints et le choix est gardé sous la bonne clé', async () => {
+    const { KEYS } = await import('./domain/reminders');
+    window.history.pushState({}, '', '/tabs/moi/rappels');
+    const { container } = render(<App />);
+    const lab = await waitFor(() => { const l = find(container, 'label', /^Boire de l’eau/); expect(l).toBeTruthy(); return l; });
+    const inputs = [...container.querySelectorAll<HTMLInputElement>('label input[type=checkbox]')];
+    expect(inputs.every((i) => !i.checked)).toBe(true);
+    fireEvent.click(lab.querySelector('input')!);
+    expect(getState().rappels[KEYS.eau]).toBe(true);
+  });
+});

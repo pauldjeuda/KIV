@@ -4,6 +4,7 @@ import { periods, type Flux } from '../domain/periods';
 import { analyse, type Analysis } from '../domain/cycle';
 import { iso, today } from './dates';
 import { removeExportFiles } from './exporter';
+import { cancelAllNotifications } from './notifs';
 import { openDb, forgetDb, type Entry as DbEntry } from './db';
 
 export type Mode = 'cycle' | 'grossesse' | 'naissance';
@@ -90,6 +91,7 @@ export async function wipeState() {
   forgetDb();
   await Preferences.clear();
   await removeExportFiles();
+  await cancelAllNotifications();
   state = { ...DEFAULTS };
   listeners.forEach((l) => l());
 }

@@ -88,3 +88,13 @@ Reste pour l'étape 3 (partie 2) : sélecteur de date « Autre date », texte Ra
 - Suppression : efface le fichier de la base (saisies, réglages, empreinte du code), les anciennes préférences et le fichier d'export. Limite : le plugin ne permet pas d'effacer la phrase secrète elle-même.
 - Section A non touchée. Tests : 90 verts.
 - À vérifier sur le téléphone : partage du fichier, code après mise en arrière-plan, attente après 5 erreurs, suppression puis relance.
+
+### Étape 5 : notifications
+- Vraie demande de permission Android (écran « Voulez-vous des rappels ? » et enregistrement des rappels) ; `POST_NOTIFICATIONS` ajoutée.
+- Rappels locaux (`@capacitor/local-notifications` 8.x), recalculés à chaque changement et au lancement :
+  - Mes prochaines règles : 2 jours avant la date estimée, à 9 h (rien si pas de règles notées, si la date est passée ou en cas de retard).
+  - Noter mon humeur : chaque soir à 20 h. Boire de l'eau : 9 h, 13 h, 17 h.
+  - Texte discret, sans détail de santé (« Un rappel pour vous… »).
+- Les interrupteurs démarrent éteints : rien n'est programmé tant que vous n'avez pas choisi. La suppression des données annule les rappels.
+- Limite : « Rendez-vous médicaux » ne programme rien (aucune date de rendez-vous n'existe dans Kiva) ; un message le dit.
+- Tests : 97 verts. À vérifier sur le téléphone : la fenêtre de permission, l'arrivée des notifications aux heures prévues (les heures sont approximatives : Android peut les décaler de quelques minutes), le redémarrage du téléphone.

@@ -3,6 +3,8 @@ import { showToast } from '../components/toast';
 import { all, byText, intercept, txt, type Behavior } from './dom';
 import { goTo } from './go';
 import { lock, Code } from './verrou';
+import { askNotificationPermission, syncNotifications } from '../data/notifs';
+import { flagsOf, KEYS } from '../domain/reminders';
 import { exportData } from '../data/exporter';
 import { askConfirm } from '../components/prompt';
 
@@ -47,14 +49,14 @@ const Profil: Behavior = (root, { router }) => {
 };
 
 /** Interrupteurs : mémorisés avec le téléphone. */
-function switches(root: HTMLElement, prefix: string, onChange?: (label: string, on: boolean) => void) {
+function switches(root: HTMLElement, prefix: string, onChange?: (label: string, on: boolean) => void, offByDefault = false) {
   const offs: (() => void)[] = [];
   for (const lab of all(root, 'label')) {
     const input = lab.querySelector<HTMLInputElement>('input[type=checkbox]');
     if (!input) continue;
     const key = prefix + txt(lab.querySelector('span span') ?? lab).slice(0, 40);
     const saved = getState().rappels[key];
-    if (saved !== undefined) input.checked = saved;
+    if (saved !== undefined) input.checked = saved; else if (offByDefault) input.checked = false;
     const h = () => { const on = input.checked; setState({ rappels: { ...getState().rappels, [key]: on } }); onChange?.(txt(lab), on); };
     input.addEventListener('change', h); offs.push(() => input.removeEventListener('change', h));
   }
@@ -62,9 +64,20 @@ function switches(root: HTMLElement, prefix: string, onChange?: (label: string, 
 }
 
 const Rappels: Behavior = (root, { router }) => {
-  const offs = switches(root, 'rappel:');
+  // rien n'est programmé tant que vous n'avez pas choisi : les interrupteurs démarrent éteints
+  const offs = switches(root, 'rappel:', (label, on) => {
+    if (on && /^Rendez-vous médicaux/.test(label)) showToast('Pas encore programmé : aucune date de rendez-vous n’est notée dans Kiva');
+  }, true);
   const save = byText(root, 'a', /^Enregistrer/)[0];
-  if (save) offs.push(intercept(save, () => { showToast('Rappels enregistrés'); router.goBack(); }));
+  if (save) offs.push(intercept(save, async () => {
+    const f = flagsOf(getState().rappels);
+    if (f.regles || f.humeur || f.eau) {
+      const ok = await askNotificationPermission();
+      if (!ok) { showToast('Autorisez les notifications dans les réglages du téléphone'); return; }
+    }
+    await syncNotifications();
+    showToast('Rappels enregistrés'); router.goBack();
+  }));
   return OFF(offs);
 };
 
