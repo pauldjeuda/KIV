@@ -3,6 +3,7 @@ import { Preferences } from '@capacitor/preferences';
 import { periods, type Flux } from '../domain/periods';
 import { analyse, type Analysis } from '../domain/cycle';
 import { iso, today } from './dates';
+import { removeExportFiles } from './exporter';
 import { openDb, forgetDb, type Entry as DbEntry } from './db';
 
 export type Mode = 'cycle' | 'grossesse' | 'naissance';
@@ -57,6 +58,8 @@ export async function loadState() {
     const next: Record<string, unknown> = { ...DEFAULTS, entries: await db.listEntries() };
     for (const k of SETTINGS_KEYS) { const v = await db.getSetting(k); if (v !== null) next[k] = JSON.parse(v); }
     state = next as State;
+    // ancien code d'essai (1234) sans empreinte enregistrée : il n'existe plus
+    if (state.code && (await db.getSetting('pin')) === null) { state = { ...state, code: false }; await persistSettings({ code: false }); }
   } catch { /* démarre avec les valeurs par défaut */ }
 }
 export const getState = () => state;
@@ -86,6 +89,7 @@ export async function wipeState() {
   await db.wipe();
   forgetDb();
   await Preferences.clear();
+  await removeExportFiles();
   state = { ...DEFAULTS };
   listeners.forEach((l) => l());
 }

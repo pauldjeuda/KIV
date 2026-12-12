@@ -79,3 +79,12 @@ Reste pour l'étape 3 (partie 2) : sélecteur de date « Autre date », texte Ra
 - Calendrier : liste des saisies du jour choisi, avec Modifier (notes) et Supprimer, annulation possible [NOUVEAU].
 - `scripts/convert.mjs` supprimé (demandé par BACKEND.md section C). Tests : 83 verts.
 - Pas fait : réécriture complète en composants React. Les écrans Saisie, Règles, Symptômes, Humeur, Accueil, Calendrier, Analyses utilisent encore la recherche par texte dans la page (`src/behaviors`), car les réécrire risquait de changer l'apparence. Je les réécrirai écran par écran quand j'en ai besoin pour les étapes suivantes.
+
+### Étape 4 : code, export, suppression
+- Code de verrouillage réel : empreinte PBKDF2-SHA256 (150 000 tours, sel aléatoire), jamais le code en clair. Activer = choisir puis confirmer le code ; changer = ancien code puis nouveau ; retirer = ancien code. Après 5 erreurs : attente de 30 s, 1 min, 5 min, 15 min, puis 1 h (gardée même si l'app est fermée). L'écran du code revient après 30 s en arrière-plan.
+- L'ancien code d'essai (1234) n'existe plus ; un ancien « code activé » sans empreinte est désactivé au chargement.
+- « Code oublié ? » : section E, en attente de votre décision. Le lien affiche seulement « pas encore disponible ». Risque : un code oublié ne peut être récupéré qu'en effaçant les données de l'application.
+- Export (B13) : fichier JSON écrit dans le cache puis proposé au partage Android (`@capacitor/filesystem` et `@capacitor/share` 8.x), supprimé ensuite. Avertissement « non chiffré » avant l'export. Le code n'y figure pas.
+- Suppression : efface le fichier de la base (saisies, réglages, empreinte du code), les anciennes préférences et le fichier d'export. Limite : le plugin ne permet pas d'effacer la phrase secrète elle-même.
+- Section A non touchée. Tests : 90 verts.
+- À vérifier sur le téléphone : partage du fichier, code après mise en arrière-plan, attente après 5 erreurs, suppression puis relance.

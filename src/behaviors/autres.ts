@@ -2,9 +2,11 @@ import { getState, setState, subscribe, wipeState, type Mode } from '../data/sto
 import { showToast } from '../components/toast';
 import { all, byText, intercept, txt, type Behavior } from './dom';
 import { goTo } from './go';
+import { lock, Code } from './verrou';
+import { exportData } from '../data/exporter';
+import { askConfirm } from '../components/prompt';
 
 const OFF = (offs: (() => void)[]) => () => offs.forEach((f) => f());
-export const lock = { mode: 'unlock' as 'unlock' | 'change' };
 
 const MODE_LABEL: Record<Mode, string> = { cycle: 'Suivre mon cycle', grossesse: 'Suivre ma grossesse', naissance: 'Après l’accouchement' };
 
@@ -53,7 +55,7 @@ function switches(root: HTMLElement, prefix: string, onChange?: (label: string, 
     const key = prefix + txt(lab.querySelector('span span') ?? lab).slice(0, 40);
     const saved = getState().rappels[key];
     if (saved !== undefined) input.checked = saved;
-    const h = () => { setState({ rappels: { ...getState().rappels, [key]: input.checked } }); onChange?.(txt(lab), input.checked); };
+    const h = () => { const on = input.checked; setState({ rappels: { ...getState().rappels, [key]: on } }); onChange?.(txt(lab), on); };
     input.addEventListener('change', h); offs.push(() => input.removeEventListener('change', h));
   }
   return offs;
@@ -67,16 +69,27 @@ const Rappels: Behavior = (root, { router }) => {
 };
 
 const Reglages: Behavior = (root, { router }) => {
-  const offs = switches(root, 'reglage:', (label, on) => { if (/^Code de verrouillage/.test(label)) setState({ code: on }); });
+  const offs = switches(root, 'reglage:', (label, on) => {
+    if (!/^Code de verrouillage/.test(label)) return;
+    // le code n'est actif qu'une fois choisi : on repasse l'interrupteur à son état réel, puis on ouvre l'écran du code
+    const cb = byText(root, 'label', /^Code de verrouillage/)[0]?.querySelector('input');
+    if (cb) cb.checked = getState().code;
+    lock.mode = on ? 'set' : 'disable';
+    router.push('/code', 'forward');
+  });
   const code = byText(root, 'label', /^Code de verrouillage/)[0]?.querySelector('input');
-  if (code) code.checked = getState().code;
+  const sync = () => { if (code) code.checked = getState().code; };
+  sync(); offs.push(subscribe(sync));
   const change = byText(root, 'a', /^Changer le code/)[0];
-  if (change) offs.push(intercept(change, () => { lock.mode = 'change'; router.push('/code', 'forward'); }));
+  if (change) offs.push(intercept(change, () => {
+    if (!getState().code) { showToast('Activez d’abord le code de verrouillage'); return; }
+    lock.mode = 'change'; router.push('/code', 'forward');
+  }));
   const exp = byText(root, 'a', /^Exporter mes données/)[0];
-  if (exp) offs.push(intercept(exp, () => {
-    const blob = new Blob([JSON.stringify(getState(), null, 2)], { type: 'application/json' });
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'kiva-donnees.json'; a.click();
-    showToast('Fichier prêt');
+  if (exp) offs.push(intercept(exp, async () => {
+    const ok = await askConfirm({ title: 'Exporter vos données ?', text: 'Le fichier n’est pas chiffré : toute personne qui l’ouvre peut lire vos données de santé. Gardez-le en lieu sûr.', ok: 'Exporter' });
+    if (!ok) return;
+    try { await exportData(); showToast('Fichier prêt'); } catch { showToast('L’export n’a pas pu se faire'); }
   }));
   return OFF(offs);
 };
@@ -96,30 +109,6 @@ const MiseAJour: Behavior = (root, { router }) => {
   if (ok) offs.push(intercept(ok, () => { showToast('Kiva est à jour'); router.goBack(); }));
   const later = byText(root, 'a', /^Plus tard/)[0];
   if (later) offs.push(intercept(later, () => router.goBack()));
-  return OFF(offs);
-};
-
-/** Verrouillage simulé : code 1234. En mode « changer », tout code à 4 chiffres devient le nouveau code. */
-const Code: Behavior = (root, { router }) => {
-  const keys = all(root, 'button');
-  const dots = all(root, 'span[aria-hidden], div[aria-hidden]').filter((d) => d.style.borderRadius && d.style.width === d.style.height && parseInt(d.style.width) <= 20);
-  let v = '';
-  const paint = () => dots.forEach((d, i) => { d.style.background = i < v.length ? '#121F49' : '#FFFFFF'; });
-  const offs: (() => void)[] = [];
-  paint();
-  const press = (k: string) => {
-    if (k === '⌫') v = v.slice(0, -1); else if (v.length < 4) v += k;
-    paint();
-    if (v.length === 4) {
-      window.setTimeout(() => {
-        if (lock.mode === 'change') { lock.mode = 'unlock'; setState({ code: true }); showToast('Code mis à jour'); router.goBack(); return; }
-        if (v === '1234') goTo(router, '/tabs/accueil'); else { showToast('Code incorrect. Essayez 1234.'); v = ''; paint(); }
-      }, 150);
-    }
-  };
-  keys.forEach((b) => offs.push(intercept(b, () => press(txt(b)))));
-  const forgot = byText(root, 'a', /Code oublié/)[0];
-  if (forgot) offs.push(intercept(forgot, () => showToast('Pour cet essai, le code est 1234')));
   return OFF(offs);
 };
 

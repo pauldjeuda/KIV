@@ -10,6 +10,7 @@ import './theme/kiva.css';
 import AppRoutes from './AppRoutes';
 import ToastHost from './components/ToastHost';
 import WaitHost from './components/WaitHost';
+import LockWatcher from './components/LockWatcher';
 import PromptHost from './components/PromptHost';
 
 setupIonicReact({ mode: 'md', animated: true, hardwareBackButton: false });
@@ -19,6 +20,7 @@ export default function App() {
     <IonApp>
       <IonReactRouter>
         <AppRoutes />
+        <LockWatcher />
       </IonReactRouter>
       <ToastHost />
       <WaitHost />
