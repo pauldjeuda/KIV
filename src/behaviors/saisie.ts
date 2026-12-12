@@ -1,6 +1,7 @@
 import { addEntries, undoLast } from '../data/store';
 import { addDays, iso, mondayOf, MOIS, today, cap, parse, diffDays } from '../data/dates';
 import { showToast } from '../components/toast';
+import { askText } from '../components/prompt';
 import { all, byText, choice, intercept, type Behavior, type Router, txt } from './dom';
 
 let dirty = false;
@@ -19,9 +20,9 @@ function closers(root: HTMLElement, router: Router, offs: (() => void)[]) {
 }
 
 /** Puces à choix unique avec coche (comme « Aujourd'hui » dans la maquette). */
-function checkChips(buttons: HTMLElement[], onPick: (i: number) => boolean | void) {
+function checkChips(buttons: HTMLElement[], onPick: (i: number) => boolean | void, expose?: { paint?: (i: number) => void }) {
   const on = buttons.find((b) => b.getAttribute('aria-pressed') === 'true') ?? buttons[0];
-  const check = on.querySelector('svg')!.outerHTML;
+  const check = (buttons.find((b) => b.querySelector('svg')) ?? on).querySelector('svg')?.outerHTML ?? '';
   const onBorder = on.style.borderColor;
   const paint = (sel: number) => buttons.forEach((b, i) => {
     b.setAttribute('aria-pressed', String(i === sel));
@@ -29,6 +30,7 @@ function checkChips(buttons: HTMLElement[], onPick: (i: number) => boolean | voi
     b.querySelector('svg')?.remove();
     if (i === sel) b.insertAdjacentHTML('afterbegin', check);
   });
+  if (expose) expose.paint = paint;
   return buttons.map((b, i) => intercept(b, () => { if (onPick(i) !== false) paint(i); }));
 }
 
@@ -51,15 +53,40 @@ const Saisie: Behavior = (root, { router }) => {
   const offs: (() => void)[] = [];
   for (const a of all(root, 'a[aria-label=Fermer]')) offs.push(intercept(a, () => router.goBack()));
   const chips = all(root, 'button[aria-pressed]');
+  const chipApi: { paint?: (i: number) => void } = {};
+  const labelOf = chips[2].lastChild;
   offs.push(...checkChips(chips, (i) => {
-    if (i === 2) { showToast('Bientôt disponible'); return false; }
+    if (i === 2) { pickDate(); return false; }
     chosenDate = iso(addDays(today(), i === 1 ? -1 : 0));
-  }));
-  const quick = (label: RegExp, kind: 'note', title: string) => {
-    for (const a of byText(root, 'a', label)) offs.push(intercept(a, () => { addEntries([{ date: chosenDate, kind, label: title, detail: '' }]); router.push('/saisie/enregistre', 'forward'); }));
+    if (labelOf) labelOf.textContent = 'Autre date';
+  }, chipApi));
+  // « Autre date » : sélecteur de date du téléphone, jours à venir exclus
+  const other = chips[2];
+  const input = document.createElement('input');
+  input.type = 'date'; input.max = iso(today()); input.setAttribute('aria-label', 'Choisir une date');
+  input.style.cssText = 'position:absolute;opacity:0;pointer-events:none;width:1px;height:1px';
+  other.style.position = 'relative'; other.appendChild(input);
+  const pickDate = () => { try { input.showPicker(); } catch { input.focus(); input.click(); } };
+  const onPick = () => {
+    if (!input.value) return;
+    if (input.value > iso(today())) { showToast('Vous ne pouvez pas choisir un jour à venir'); return; }
+    chosenDate = input.value;
+    chipApi.paint?.(2);
+    if (labelOf) labelOf.textContent = `${parse(input.value).getDate()} ${MOIS[parse(input.value).getMonth()]}`;
   };
-  quick(/^Rappel$/, 'note', 'Rappel');
-  quick(/^Note$/, 'note', 'Note');
+  input.addEventListener('change', onPick);
+  offs.push(() => { input.removeEventListener('change', onPick); input.remove(); });
+  // [NOUVEAU] Rappel et Note : on écrit le texte avant d'enregistrer
+  const quick = (label: RegExp, kind: 'note', title: string, ask: string) => {
+    for (const a of byText(root, 'a', label)) offs.push(intercept(a, async () => {
+      const t = await askText({ title: ask, placeholder: title === 'Note' ? 'Ce que vous voulez garder en tête…' : 'Par exemple : prendre rendez-vous, acheter…' });
+      if (t === null) return;
+      if (!t) { showToast('Écrivez un texte pour enregistrer'); return; }
+      addEntries([{ date: chosenDate, kind, label: title, detail: t }]); router.push('/saisie/enregistre', 'forward');
+    }));
+  };
+  quick(/^Rappel$/, 'note', 'Rappel', 'Votre rappel');
+  quick(/^Note$/, 'note', 'Note', 'Votre note');
   const go = byText(root, 'a', /^Mes règles ont commencé/)[0];
   if (go) offs.push(intercept(go, () => {
     addEntries([{ date: chosenDate, kind: 'regles', label: 'Règles', detail: 'Flux moyen', flux: 'moyen' }]);

@@ -1,4 +1,4 @@
-// Généré par scripts/convert.mjs depuis design/ecrans/Proche.html (Prévenir un proche). Ne pas éditer à la main sans retirer le fichier du script.
+// Converti depuis design/ecrans/Proche.html (maintenant modifié à la main) (Prévenir un proche).
 import Screen from '../../components/Screen';
 import A from '../../components/A';
 import svg_Proche_1 from '../../assets/Proche-1.svg';

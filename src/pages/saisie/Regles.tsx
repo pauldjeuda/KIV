@@ -1,4 +1,4 @@
-// Généré par scripts/convert.mjs depuis design/ecrans/Regles.html (Mes règles). Ne pas éditer à la main sans retirer le fichier du script.
+// Converti depuis design/ecrans/Regles.html (maintenant modifié à la main) (Mes règles).
 import Screen from '../../components/Screen';
 import A from '../../components/A';
 import svg_Regles_1 from '../../assets/Regles-1.svg';

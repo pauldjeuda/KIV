@@ -1,4 +1,4 @@
-// Généré par scripts/convert.mjs depuis design/ecrans/Nutrition.html (Nutrition). Ne pas éditer à la main sans retirer le fichier du script.
+// Converti depuis design/ecrans/Nutrition.html (maintenant modifié à la main) (Nutrition).
 import Screen from '../../components/Screen';
 import A from '../../components/A';
 import svg_Nutrition_1 from '../../assets/Nutrition-1.svg';

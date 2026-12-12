@@ -1,4 +1,4 @@
-// Généré par scripts/convert.mjs depuis design/ecrans/Chargement.html (Chargement). Ne pas éditer à la main sans retirer le fichier du script.
+// Converti depuis design/ecrans/Chargement.html (maintenant modifié à la main) (Chargement).
 import Screen from '../../components/Screen';
 
 

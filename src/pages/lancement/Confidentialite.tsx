@@ -1,4 +1,4 @@
-// Généré par scripts/convert.mjs depuis design/ecrans/Confidentialite.html (Votre intimité reste à vous). Ne pas éditer à la main sans retirer le fichier du script.
+// Converti depuis design/ecrans/Confidentialite.html (maintenant modifié à la main) (Votre intimité reste à vous).
 import Screen from '../../components/Screen';
 import A from '../../components/A';
 import svg_Confidentialite_1 from '../../assets/Confidentialite-1.svg';

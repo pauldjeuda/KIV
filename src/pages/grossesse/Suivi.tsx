@@ -1,4 +1,4 @@
-// Généré par scripts/convert.mjs depuis design/ecrans/Suivi.html (Suivi médical). Ne pas éditer à la main sans retirer le fichier du script.
+// Converti depuis design/ecrans/Suivi.html (maintenant modifié à la main) (Suivi médical).
 import Screen from '../../components/Screen';
 import A from '../../components/A';
 import svg_Suivi_1 from '../../assets/Suivi-1.svg';

@@ -1,4 +1,4 @@
-// Généré par scripts/convert.mjs depuis design/ecrans/Analyses.html (Analyses). Ne pas éditer à la main sans retirer le fichier du script.
+// Converti depuis design/ecrans/Analyses.html (maintenant modifié à la main) (Analyses).
 import Screen from '../../components/Screen';
 import A from '../../components/A';
 import svg_Analyses_1 from '../../assets/Analyses-1.svg';

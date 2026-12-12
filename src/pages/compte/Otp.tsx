@@ -1,4 +1,4 @@
-// Généré par scripts/convert.mjs depuis design/ecrans/Otp.html (Code reçu par SMS). Ne pas éditer à la main sans retirer le fichier du script.
+// Converti depuis design/ecrans/Otp.html (maintenant modifié à la main) (Code reçu par SMS).
 import Screen from '../../components/Screen';
 import A from '../../components/A';
 import svg_Otp_1 from '../../assets/Otp-1.svg';

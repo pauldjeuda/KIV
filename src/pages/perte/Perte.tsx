@@ -1,4 +1,4 @@
-// Généré par scripts/convert.mjs depuis design/ecrans/Perte.html (Prendre soin de vous). Ne pas éditer à la main sans retirer le fichier du script.
+// Converti depuis design/ecrans/Perte.html (maintenant modifié à la main) (Prendre soin de vous).
 import Screen from '../../components/Screen';
 import A from '../../components/A';
 import svg_Perte_1 from '../../assets/Perte-1.svg';

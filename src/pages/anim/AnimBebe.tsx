@@ -1,4 +1,4 @@
-// Généré par scripts/convert.mjs depuis design/ecrans/AnimBebe.html (Le bébé respire). Ne pas éditer à la main sans retirer le fichier du script.
+// Converti depuis design/ecrans/AnimBebe.html (maintenant modifié à la main) (Le bébé respire).
 import Screen from '../../components/Screen';
 
 import svg_AnimBebe_1 from '../../assets/AnimBebe-1.svg';

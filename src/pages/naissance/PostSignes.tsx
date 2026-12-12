@@ -1,4 +1,4 @@
-// Généré par scripts/convert.mjs depuis design/ecrans/PostSignes.html (Signes à surveiller). Ne pas éditer à la main sans retirer le fichier du script.
+// Converti depuis design/ecrans/PostSignes.html (maintenant modifié à la main) (Signes à surveiller).
 import Screen from '../../components/Screen';
 import A from '../../components/A';
 import svg_PostSignes_1 from '../../assets/PostSignes-1.svg';

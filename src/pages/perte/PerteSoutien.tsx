@@ -1,4 +1,4 @@
-// Généré par scripts/convert.mjs depuis design/ecrans/PerteSoutien.html (Ce que je ressens). Ne pas éditer à la main sans retirer le fichier du script.
+// Converti depuis design/ecrans/PerteSoutien.html (maintenant modifié à la main) (Ce que je ressens).
 import Screen from '../../components/Screen';
 import A from '../../components/A';
 import svg_PerteSoutien_1 from '../../assets/PerteSoutien-1.svg';

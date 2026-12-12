@@ -1,4 +1,4 @@
-// Généré par scripts/convert.mjs depuis design/ecrans/Signes.html (J’ai un symptôme). Ne pas éditer à la main sans retirer le fichier du script.
+// Converti depuis design/ecrans/Signes.html (maintenant modifié à la main) (J’ai un symptôme).
 import Screen from '../../components/Screen';
 import A from '../../components/A';
 import svg_Signes_1 from '../../assets/Signes-1.svg';

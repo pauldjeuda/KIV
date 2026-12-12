@@ -1,4 +1,4 @@
-// Généré par scripts/convert.mjs depuis design/ecrans/Saisie.html (Ajouter). Ne pas éditer à la main sans retirer le fichier du script.
+// Converti depuis design/ecrans/Saisie.html (maintenant modifié à la main) (Ajouter).
 import Screen from '../../components/Screen';
 import A from '../../components/A';
 import svg_Saisie_1 from '../../assets/Saisie-1.svg';

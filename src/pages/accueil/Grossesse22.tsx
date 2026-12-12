@@ -1,4 +1,4 @@
-// Généré par scripts/convert.mjs depuis design/ecrans/Grossesse22.html (Grossesse 22 SA). Ne pas éditer à la main sans retirer le fichier du script.
+// Converti depuis design/ecrans/Grossesse22.html (maintenant modifié à la main) (Grossesse 22 SA).
 import Screen from '../../components/Screen';
 import A from '../../components/A';
 import svg_Grossesse22_1 from '../../assets/Grossesse22-1.svg';

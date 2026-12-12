@@ -1,7 +1,7 @@
 # Avancement
 
 ## Méthode
-Les maquettes (`design/ecrans/*.html`) sont converties automatiquement en composants React par `scripts/convert.mjs` (`node scripts/convert.mjs`) : styles, SVG, textes identiques. Les gros SVG sont extraits dans `src/assets/`. Les liens des maquettes deviennent de vraies routes (`src/data/routes.ts`) ; un lien vers soi-même affiche le toast « Bientôt disponible ». La barre du bas est un composant à part (`src/components/TabBar.tsx`). Captures comparatives : `node scripts/shots.mjs <dossier> <largeur> <hauteur> <Noms...>` (serveur `npx vite` lancé).
+Les maquettes (`design/ecrans/*.html`) ont été converties en composants React (le script `convert.mjs` est supprimé : les écrans se modifient maintenant à la main) (`node scripts/convert.mjs`) : styles, SVG, textes identiques. Les gros SVG sont extraits dans `src/assets/`. Les liens des maquettes deviennent de vraies routes (`src/data/routes.ts`) ; un lien vers soi-même affiche le toast « Bientôt disponible ». La barre du bas est un composant à part (`src/components/TabBar.tsx`). Captures comparatives : `node scripts/shots.mjs <dossier> <largeur> <hauteur> <Noms...>` (serveur `npx vite` lancé).
 
 ## Fait
 - Étape 1 : pipeline (projet Ionic, Capacitor Android, clé de test, icône, workflow, releases). Vérifié par la pipeline.
@@ -32,7 +32,7 @@ Les maquettes (`design/ecrans/*.html`) sont converties automatiquement en compos
 - Accueil : la bande « Pour vous aujourd'hui » et les articles sont statiques (textes d'exemple).
 
 ## Décisions
-- Écrans générés plutôt que réécrits à la main : fidélité maximale aux maquettes (`scripts/convert.mjs`).
+- Écrans générés plutôt que réécrits à la main : fidélité maximale aux maquettes (script supprimé depuis).
 - Le « + » de la barre du bas est posé par-dessus la barre.
 - Dates : le calendrier part d'un cycle d'exemple de 28 jours (jour 21 aujourd'hui).
 
@@ -72,3 +72,10 @@ Fait (tests : 80 verts) :
 
 Reste pour l'étape 3 (partie 2) : sélecteur de date « Autre date », texte Rappel/Note [NOUVEAU], toucher un jour du calendrier pour voir/modifier/supprimer, réécriture en composants React des écrans touchés (la recherche par texte dans le DOM existe encore), suppression de `scripts/convert.mjs`.
 À vérifier sur le téléphone : tout ce qui précède.
+
+### Étape 3 (partie 2 sur 2)
+- « Autre date » ouvre le sélecteur de date du téléphone (jours à venir refusés) [vérifié par test ; à vérifier sur le téléphone].
+- Rappel et Note : fenêtre pour écrire le texte [NOUVEAU], un texte vide est refusé.
+- Calendrier : liste des saisies du jour choisi, avec Modifier (notes) et Supprimer, annulation possible [NOUVEAU].
+- `scripts/convert.mjs` supprimé (demandé par BACKEND.md section C). Tests : 83 verts.
+- Pas fait : réécriture complète en composants React. Les écrans Saisie, Règles, Symptômes, Humeur, Accueil, Calendrier, Analyses utilisent encore la recherche par texte dans la page (`src/behaviors`), car les réécrire risquait de changer l'apparence. Je les réécrirai écran par écran quand j'en ai besoin pour les étapes suivantes.

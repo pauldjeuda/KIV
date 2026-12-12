@@ -1,4 +1,4 @@
-// Généré par scripts/convert.mjs depuis design/ecrans/Objectif.html (Mon objectif). Ne pas éditer à la main sans retirer le fichier du script.
+// Converti depuis design/ecrans/Objectif.html (maintenant modifié à la main) (Mon objectif).
 import Screen from '../../components/Screen';
 import A from '../../components/A';
 import svg_Objectif_1 from '../../assets/Objectif-1.svg';

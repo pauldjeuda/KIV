@@ -1,4 +1,4 @@
-// Généré par scripts/convert.mjs depuis design/ecrans/Grossesse8.html (Grossesse 8 SA). Ne pas éditer à la main sans retirer le fichier du script.
+// Converti depuis design/ecrans/Grossesse8.html (maintenant modifié à la main) (Grossesse 8 SA).
 import Screen from '../../components/Screen';
 import A from '../../components/A';
 import svg_Grossesse8_1 from '../../assets/Grossesse8-1.svg';

@@ -1,4 +1,4 @@
-// Généré par scripts/convert.mjs depuis design/ecrans/AnimAttente.html (Attente). Ne pas éditer à la main sans retirer le fichier du script.
+// Converti depuis design/ecrans/AnimAttente.html (maintenant modifié à la main) (Attente).
 import Screen from '../../components/Screen';
 
 

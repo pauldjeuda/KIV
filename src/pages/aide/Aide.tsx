@@ -1,4 +1,4 @@
-// Généré par scripts/convert.mjs depuis design/ecrans/Aide.html (Aide et urgence). Ne pas éditer à la main sans retirer le fichier du script.
+// Converti depuis design/ecrans/Aide.html (maintenant modifié à la main) (Aide et urgence).
 import Screen from '../../components/Screen';
 import A from '../../components/A';
 import svg_Aide_1 from '../../assets/Aide-1.svg';

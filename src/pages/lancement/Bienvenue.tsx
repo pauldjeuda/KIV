@@ -1,4 +1,4 @@
-// Généré par scripts/convert.mjs depuis design/ecrans/Bienvenue.html (Comprenez votre cycle). Ne pas éditer à la main sans retirer le fichier du script.
+// Converti depuis design/ecrans/Bienvenue.html (maintenant modifié à la main) (Comprenez votre cycle).
 import Screen from '../../components/Screen';
 import A from '../../components/A';
 import svg_Bienvenue_1 from '../../assets/Bienvenue-1.svg';

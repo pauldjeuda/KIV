@@ -1,4 +1,4 @@
-// Généré par scripts/convert.mjs depuis design/ecrans/Connexion.html (Se connecter). Ne pas éditer à la main sans retirer le fichier du script.
+// Converti depuis design/ecrans/Connexion.html (maintenant modifié à la main) (Se connecter).
 import Screen from '../../components/Screen';
 import A from '../../components/A';
 import svg_Connexion_1 from '../../assets/Connexion-1.svg';

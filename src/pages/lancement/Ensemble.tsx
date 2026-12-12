@@ -1,4 +1,4 @@
-// Généré par scripts/convert.mjs depuis design/ecrans/Ensemble.html (À chaque étape avec vous). Ne pas éditer à la main sans retirer le fichier du script.
+// Converti depuis design/ecrans/Ensemble.html (maintenant modifié à la main) (À chaque étape avec vous).
 import Screen from '../../components/Screen';
 import A from '../../components/A';
 import svg_Ensemble_1 from '../../assets/Ensemble-1.svg';

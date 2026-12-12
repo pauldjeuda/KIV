@@ -1,4 +1,4 @@
-// Généré par scripts/convert.mjs depuis design/ecrans/Compte.html (Créer mon compte). Ne pas éditer à la main sans retirer le fichier du script.
+// Converti depuis design/ecrans/Compte.html (maintenant modifié à la main) (Créer mon compte).
 import Screen from '../../components/Screen';
 import A from '../../components/A';
 

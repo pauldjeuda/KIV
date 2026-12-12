@@ -1,4 +1,4 @@
-// Généré par scripts/convert.mjs depuis design/ecrans/Soutien.html (Soutien). Ne pas éditer à la main sans retirer le fichier du script.
+// Converti depuis design/ecrans/Soutien.html (maintenant modifié à la main) (Soutien).
 import Screen from '../../components/Screen';
 import A from '../../components/A';
 import svg_Soutien_1 from '../../assets/Soutien-1.svg';

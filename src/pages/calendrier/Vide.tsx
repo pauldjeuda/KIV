@@ -1,4 +1,4 @@
-// Généré par scripts/convert.mjs depuis design/ecrans/Vide.html (Calendrier vide). Ne pas éditer à la main sans retirer le fichier du script.
+// Converti depuis design/ecrans/Vide.html (maintenant modifié à la main) (Calendrier vide).
 import Screen from '../../components/Screen';
 import A from '../../components/A';
 import svg_Vide_1 from '../../assets/Vide-1.svg';

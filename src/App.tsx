@@ -10,6 +10,7 @@ import './theme/kiva.css';
 import AppRoutes from './AppRoutes';
 import ToastHost from './components/ToastHost';
 import WaitHost from './components/WaitHost';
+import PromptHost from './components/PromptHost';
 
 setupIonicReact({ mode: 'md', animated: true, hardwareBackButton: false });
 
@@ -21,6 +22,7 @@ export default function App() {
       </IonReactRouter>
       <ToastHost />
       <WaitHost />
+      <PromptHost />
     </IonApp>
   );
 }

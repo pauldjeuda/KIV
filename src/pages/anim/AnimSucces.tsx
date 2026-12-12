@@ -1,4 +1,4 @@
-// Généré par scripts/convert.mjs depuis design/ecrans/AnimSucces.html (Saisie réussie). Ne pas éditer à la main sans retirer le fichier du script.
+// Converti depuis design/ecrans/AnimSucces.html (maintenant modifié à la main) (Saisie réussie).
 import Screen from '../../components/Screen';
 
 

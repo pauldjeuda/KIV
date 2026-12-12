@@ -1,4 +1,6 @@
-import { getAnalysis, getState, subscribe } from '../data/store';
+import { addEntries, editEntry, getAnalysis, getState, removeEntry, subscribe } from '../data/store';
+import { askText } from '../components/prompt';
+import { showToast } from '../components/toast';
 import { cap, iso, longDate, MOIS, today } from '../data/dates';
 import { cycleDayOf, dayKind } from '../domain/cycle';
 import { all, byText, intercept, type Behavior } from './dom';
@@ -16,6 +18,11 @@ const Calendrier: Behavior = (root, { router }) => {
   const css = { plain: cell('8 décembre'), fertile: cell('1 décembre'), ovul: cell('6 décembre'), today: cell('12 décembre'), prevues: cell('20 décembre') };
   const pill = byText(root, 'span', /· Jour \d+/).find((x) => x.children.length === 0)?.parentElement?.parentElement as HTMLElement | undefined;
   const [l1, l2] = pill ? ([...pill.querySelectorAll('span')] as HTMLElement[]).filter((s) => s.children.length === 0) : [];
+  // [NOUVEAU] liste des saisies du jour choisi : modifier (notes) et supprimer
+  const list = document.createElement('div');
+  list.dataset.nv = '1';
+  list.style.cssText = 'display:flex;flex-direction:column;gap:8px;margin-top:10px';
+  pill?.after(list);
   let view = new Date(today().getFullYear(), today().getMonth(), 1);
   let selected = today();
 
@@ -54,6 +61,21 @@ const Calendrier: Behavior = (root, { router }) => {
       const cd = cycleDayOf(an, iso(selected));
       l1.textContent = `${longDate(selected)}${cd ? ` · Jour ${cd}` : ''}`;
       const es = entriesOn(iso(selected));
+      list.innerHTML = '';
+      for (const e of es) {
+        const row = document.createElement('div');
+        row.style.cssText = 'display:flex;align-items:center;gap:8px;background:#fff;border-radius:16px;padding:8px 8px 8px 14px;font-size:13px;line-height:1.35';
+        const t = document.createElement('span'); t.style.flex = '1'; t.textContent = `${KIND_LABEL[e.kind]} : ${e.detail || e.label}`;
+        row.appendChild(t);
+        const mk = (label: string, fn: () => void) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.style.cssText = 'border:0;background:#FEFAEF;border-radius:14px;min-height:44px;padding:0 12px;font-weight:800;font-size:13px;color:#121F49'; b.onclick = fn; row.appendChild(b); };
+        if (e.kind === 'note') mk('Modifier', async () => { const v = await askText({ title: 'Modifier', initial: e.detail }); if (v) editEntry(e.id, { detail: v }); });
+        mk('Supprimer', () => {
+          const copy = { date: e.date, kind: e.kind, label: e.label, detail: e.detail, flux: e.flux };
+          removeEntry(e.id);
+          showToast('Saisie supprimée', { label: 'Annuler', run: () => addEntries([copy]) });
+        });
+        list.appendChild(row);
+      }
       l2.textContent = es.length ? es.map((e) => `${KIND_LABEL[e.kind]} : ${e.detail || e.label}`).join(' · ').slice(0, 90) : 'Aucune saisie ce jour-là';
     }
   };
@@ -62,7 +84,7 @@ const Calendrier: Behavior = (root, { router }) => {
   offs.push(intercept(prev, () => { view = new Date(view.getFullYear(), view.getMonth() - 1, 1); render(); }));
   offs.push(intercept(next, () => { view = new Date(view.getFullYear(), view.getMonth() + 1, 1); render(); }));
   void router;
-  return () => offs.forEach((f) => f());
+  return () => { offs.forEach((f) => f()); list.remove(); };
 };
 
 export const calendrier: Record<string, Behavior> = { Calendrier };

@@ -1,4 +1,4 @@
-// Généré par scripts/convert.mjs depuis design/ecrans/Rappels.html (Mes rappels). Ne pas éditer à la main sans retirer le fichier du script.
+// Converti depuis design/ecrans/Rappels.html (maintenant modifié à la main) (Mes rappels).
 import Screen from '../../components/Screen';
 import A from '../../components/A';
 import svg_Rappels_1 from '../../assets/Rappels-1.svg';

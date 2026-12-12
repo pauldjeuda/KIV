@@ -1,4 +1,4 @@
-// Généré par scripts/convert.mjs depuis design/ecrans/Semaines.html (Toutes les semaines). Ne pas éditer à la main sans retirer le fichier du script.
+// Converti depuis design/ecrans/Semaines.html (maintenant modifié à la main) (Toutes les semaines).
 import Screen from '../../components/Screen';
 import A from '../../components/A';
 import svg_Semaines_1 from '../../assets/Semaines-1.svg';

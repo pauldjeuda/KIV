@@ -1,4 +1,4 @@
-// Généré par scripts/convert.mjs depuis design/ecrans/Article.html (Article). Ne pas éditer à la main sans retirer le fichier du script.
+// Converti depuis design/ecrans/Article.html (maintenant modifié à la main) (Article).
 import Screen from '../../components/Screen';
 import A from '../../components/A';
 import svg_Article_1 from '../../assets/Article-1.svg';

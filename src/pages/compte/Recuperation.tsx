@@ -1,4 +1,4 @@
-// Généré par scripts/convert.mjs depuis design/ecrans/Recuperation.html (Récupérer mon accès). Ne pas éditer à la main sans retirer le fichier du script.
+// Converti depuis design/ecrans/Recuperation.html (maintenant modifié à la main) (Récupérer mon accès).
 import Screen from '../../components/Screen';
 import A from '../../components/A';
 import svg_Recuperation_1 from '../../assets/Recuperation-1.svg';

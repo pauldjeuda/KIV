@@ -1,4 +1,4 @@
-// Généré par scripts/convert.mjs depuis design/ecrans/Moral.html (Comment allez-vous ?). Ne pas éditer à la main sans retirer le fichier du script.
+// Converti depuis design/ecrans/Moral.html (maintenant modifié à la main) (Comment allez-vous ?).
 import Screen from '../../components/Screen';
 import A from '../../components/A';
 import svg_Moral_1 from '../../assets/Moral-1.svg';

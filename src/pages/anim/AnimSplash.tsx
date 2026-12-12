@@ -1,4 +1,4 @@
-// Généré par scripts/convert.mjs depuis design/ecrans/AnimSplash.html (Ouverture). Ne pas éditer à la main sans retirer le fichier du script.
+// Converti depuis design/ecrans/AnimSplash.html (maintenant modifié à la main) (Ouverture).
 import Screen from '../../components/Screen';
 
 

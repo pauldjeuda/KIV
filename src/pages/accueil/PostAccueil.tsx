@@ -1,4 +1,4 @@
-// Généré par scripts/convert.mjs depuis design/ecrans/PostAccueil.html (Après la naissance). Ne pas éditer à la main sans retirer le fichier du script.
+// Converti depuis design/ecrans/PostAccueil.html (maintenant modifié à la main) (Après la naissance).
 import Screen from '../../components/Screen';
 import A from '../../components/A';
 import svg_PostAccueil_1 from '../../assets/PostAccueil-1.svg';

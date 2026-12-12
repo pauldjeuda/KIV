@@ -1,4 +1,4 @@
-// Généré par scripts/convert.mjs depuis design/ecrans/Calendrier.html (Calendrier). Ne pas éditer à la main sans retirer le fichier du script.
+// Converti depuis design/ecrans/Calendrier.html (maintenant modifié à la main) (Calendrier).
 import Screen from '../../components/Screen';
 import A from '../../components/A';
 import svg_Calendrier_1 from '../../assets/Calendrier-1.svg';

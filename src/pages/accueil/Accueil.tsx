@@ -1,4 +1,4 @@
-// Généré par scripts/convert.mjs depuis design/ecrans/Accueil.html (Accueil). Ne pas éditer à la main sans retirer le fichier du script.
+// Converti depuis design/ecrans/Accueil.html (maintenant modifié à la main) (Accueil).
 import Screen from '../../components/Screen';
 import A from '../../components/A';
 import svg_Accueil_1 from '../../assets/Accueil-1.svg';

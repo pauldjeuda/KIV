@@ -1,4 +1,4 @@
-// Généré par scripts/convert.mjs depuis design/ecrans/Naissance.html (Préparer la naissance). Ne pas éditer à la main sans retirer le fichier du script.
+// Converti depuis design/ecrans/Naissance.html (maintenant modifié à la main) (Préparer la naissance).
 import Screen from '../../components/Screen';
 import A from '../../components/A';
 import svg_Naissance_1 from '../../assets/Naissance-1.svg';

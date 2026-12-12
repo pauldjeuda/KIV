@@ -1,4 +1,4 @@
-// Généré par scripts/convert.mjs depuis design/ecrans/Splash.html (Splash). Ne pas éditer à la main sans retirer le fichier du script.
+// Converti depuis design/ecrans/Splash.html (maintenant modifié à la main) (Splash).
 import Screen from '../../components/Screen';
 import A from '../../components/A';
 

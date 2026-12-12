@@ -1,4 +1,4 @@
-// Généré par scripts/convert.mjs depuis design/ecrans/HorsLigne.html (Hors connexion). Ne pas éditer à la main sans retirer le fichier du script.
+// Converti depuis design/ecrans/HorsLigne.html (maintenant modifié à la main) (Hors connexion).
 import Screen from '../../components/Screen';
 import A from '../../components/A';
 import svg_HorsLigne_1 from '../../assets/HorsLigne-1.svg';

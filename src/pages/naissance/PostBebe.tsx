@@ -1,4 +1,4 @@
-// Généré par scripts/convert.mjs depuis design/ecrans/PostBebe.html (Mon bébé). Ne pas éditer à la main sans retirer le fichier du script.
+// Converti depuis design/ecrans/PostBebe.html (maintenant modifié à la main) (Mon bébé).
 import Screen from '../../components/Screen';
 import A from '../../components/A';
 import svg_PostBebe_1 from '../../assets/PostBebe-1.svg';
