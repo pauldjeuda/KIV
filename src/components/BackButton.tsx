@@ -1,23 +1,32 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useIonRouter } from '@ionic/react';
 import { App as CapApp } from '@capacitor/app';
-import { useLocation } from 'react-router';
+
+const TAB_ROOTS = ['/tabs/calendrier', '/tabs/explorer', '/tabs/moi'];
 
 /** Retour Android : ferme clavier, feuille ou alerte, puis revient ; depuis un autre onglet, va à l'accueil ; sur l'accueil, quitte. */
 export default function BackButton() {
   const router = useIonRouter();
-  const { pathname } = useLocation();
+  const ref = useRef(router);
+  ref.current = router;
+
   useEffect(() => {
-    const sub = CapApp.addListener('backButton', () => {
+    // Un seul écouteur pour toute la vie de l'app ; le chemin est lu au moment de l'appui.
+    const onBack = () => {
+      const r = ref.current;
+      const pathname = window.location.pathname;
       const el = document.activeElement as HTMLElement | null;
       if (el && /^(INPUT|TEXTAREA)$/.test(el.tagName)) { el.blur(); return; }
-      const ev = new CustomEvent('kiva:back', { cancelable: true });
-      if (!window.dispatchEvent(ev)) return; // une alerte ou une feuille l'a pris en charge
-      if (pathname === '/tabs/accueil' || pathname === '/splash' || pathname === '/bienvenue') { void CapApp.exitApp(); return; }
-      if (['/tabs/calendrier', '/tabs/explorer', '/tabs/moi'].includes(pathname)) { router.push('/tabs/accueil', 'back', 'replace'); return; }
-      if (router.canGoBack()) router.goBack(); else router.push('/tabs/accueil', 'root', 'replace');
-    });
-    return () => { void sub.then((s) => s.remove()); };
-  }, [pathname, router]);
+      if (!window.dispatchEvent(new CustomEvent('kiva:back', { cancelable: true }))) return; // alerte ou feuille gérée par l'écran
+      if (pathname === '/tabs/accueil' || pathname === '/splash' || pathname === '/bienvenue' || pathname === '/code') { void CapApp.exitApp(); return; }
+      const toAccueil = () => { const t = document.querySelector<HTMLElement>('ion-tab-button[tab=accueil]'); if (t) t.click(); else r.push('/tabs/accueil', 'back', 'replace'); };
+      if (TAB_ROOTS.includes(pathname)) { toAccueil(); return; }
+      if (r.canGoBack()) r.goBack();
+      else r.push(pathname.startsWith('/tabs/explorer/') ? '/tabs/explorer' : '/tabs/accueil', 'back', 'replace');
+    };
+    const sub = CapApp.addListener('backButton', onBack);
+    window.addEventListener('kiva:hardwareback', onBack);
+    return () => { void sub.then((s) => s.remove()); window.removeEventListener('kiva:hardwareback', onBack); };
+  }, []);
   return null;
 }
