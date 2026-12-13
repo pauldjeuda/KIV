@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "439662337728",
+    "project_id": "kiva-441ac",
+    "storage_bucket": "kiva-441ac.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:439662337728:android:59758aacfb006fb2381725",
+        "android_client_info": {
+          "package_name": "cm.kiva.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDw1YZNQtSqG-gGTKUglg45Zk_Dy8_ka7c"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
