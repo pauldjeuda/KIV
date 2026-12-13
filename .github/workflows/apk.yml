@@ -32,7 +32,12 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug -PversionCode=${{ github.run_number }}
+          # les serveurs de téléchargement répondent parfois « trop de demandes » (429) : jusqu'à 3 essais
+          for essai in 1 2 3; do
+            ./gradlew assembleDebug -PversionCode=${{ github.run_number }} && exit 0
+            echo "Essai $essai échoué"; sleep $((essai * 30))
+          done
+          exit 1
       - name: Publier dans les releases
         env:
           GH_TOKEN: ${{ github.token }}
