@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "439662337728-s754jagoeriq981ap2ohhkjnlsrgao0q.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "cm.kiva.app",
+            "certificate_hash": "fccdbf0297078fc308c4559751d1eda254bd0944"
+          }
+        },
+        {
           "client_id": "439662337728-d3qb1gususcbofg0nuutk5hkl6tt4334.apps.googleusercontent.com",
           "client_type": 3
         }
