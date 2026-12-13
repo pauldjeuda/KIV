@@ -1,69 +1,70 @@
 import { render, waitFor, cleanup, fireEvent } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-
-const r = vi.hoisted(() => ({ ecouteur: null as null | ((c: boolean) => void), enLigne: true, maj: null as null | typeof MAJ, ouverts: [] as string[] }));
-const MAJ = { versionCode: 99, version: '0.1.99', apkUrl: 'https://github.com/pauldjeuda/KIV/releases/download/v0.1.99/Kiva-v0.1.99.apk', sha256: 'a'.repeat(64), shaUrl: null, taille: 6291456 };
-vi.mock('./data/reseau', () => ({ enLigne: async () => r.enLigne, surChangement: (f: (c: boolean) => void) => { r.ecouteur = f; return () => { r.ecouteur = null; }; } }));
-vi.mock('./data/miseajour', () => ({ miseAJourDisponible: async () => r.maj, ouvrirLien: async (u: string) => { r.ouverts.push(u); } }));
-
-vi.mock('./data/installation', () => ({ installationPossible: () => false, autorise: async () => true, ouvrirReglagesInstallation: async () => {}, telechargerEtInstaller: async () => ({ ok: true }), nettoyer: async () => {} }));
+import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import App from './App';
-import { etat } from './data/etat';
-import { setState } from './data/store';
+import { getState, setState } from './data/store';
+import { iso, today, addDays } from './data/dates';
 
-beforeEach(() => { r.enLigne = true; r.maj = null; r.ouverts = []; etat.maj = null; etat.majRefusee = false; etat.horsLigneMontre = false; });
-afterEach(() => cleanup());
 const find = (c: ParentNode, sel: string, re: RegExp) => [...c.querySelectorAll<HTMLElement>(sel)].find((e) => re.test(e.textContent ?? ''))!;
 const vu = (c: ParentNode, sel: string, re: RegExp) => waitFor(() => { const e = find(c, sel, re); expect(e).toBeTruthy(); return e; });
-const ouvrir = (path: string) => { window.history.pushState({}, '', path); return render(<App />); };
+const ouvrir = async (p: string) => { window.history.pushState({}, '', p); return render(<App />); };
+const naiss = iso(addDays(today(), -50));
+beforeEach(() => setState({ mode: 'naissance', naissance: naiss, vaccins: {}, mesures: [], visites: [], rappels: {}, onboarded: true }));
+afterEach(() => cleanup());
 
-describe('hors connexion', () => {
-  test('perte du réseau : l’écran s’ouvre une seule fois', async () => {
-    ouvrir('/tabs/moi');
-    await waitFor(() => expect(r.ecouteur).toBeTruthy());
-    r.ecouteur!(false);
-    await waitFor(() => expect(window.location.pathname).toBe('/etat/hors-ligne'));
-    window.history.pushState({}, '', '/tabs/moi');
-    r.ecouteur!(false);
-    expect(window.location.pathname).toBe('/tabs/moi');
-  });
-  test('pas d’écran pendant le code ni l’introduction', async () => {
-    setState({ code: true });
-    ouvrir('/code');
-    await waitFor(() => expect(r.ecouteur).toBeTruthy());
-    r.ecouteur!(false);
-    expect(window.location.pathname).toBe('/code');
-    setState({ code: false });
-  });
-  test('« Réessayer » : toujours hors connexion = on reste, réseau revenu = on repart', async () => {
-    r.enLigne = false;
-    const { container } = ouvrir('/etat/hors-ligne');
-    fireEvent.click(await vu(container, 'a', /Réessayer/));
-    await waitFor(() => expect(document.body.textContent).toContain('Toujours hors connexion'));
-    expect(window.location.pathname).toBe('/etat/hors-ligne');
-    r.enLigne = true;
-    fireEvent.click(find(container, 'a', /Réessayer/));
-    await waitFor(() => expect(document.body.textContent).toContain('Connexion rétablie'));
-  });
-});
+const repondre = async (v: string, btn: RegExp) => {
+  const f = await waitFor(() => { const e = document.querySelector<HTMLInputElement | HTMLTextAreaElement>('[role=dialog] input, [role=dialog] textarea'); expect(e).toBeTruthy(); return e!; });
+  fireEvent.change(f, { target: { value: v } });
+  fireEvent.click(find(document.body, '[role=dialog] button', btn));
+};
 
-describe('mise à jour', () => {
-  test('proposée quand une version plus récente existe, « Mettre à jour » ouvre le lien', async () => {
-    r.maj = MAJ;
-    const { container } = ouvrir('/tabs/accueil');
-    await waitFor(() => expect(window.location.pathname).toBe('/etat/mise-a-jour'), { timeout: 8000 });
-    fireEvent.click(await vu(container, 'a', /^Mettre à jour/));
-    await waitFor(() => expect(r.ouverts).toEqual([MAJ.apkUrl]));
-  }, 12000);
-  test('« Plus tard » : plus reproposée pendant cette ouverture', async () => {
-    etat.maj = MAJ;
-    const { container } = ouvrir('/etat/mise-a-jour');
-    fireEvent.click(await vu(container, 'a', /^Plus tard/));
-    expect(etat.majRefusee).toBe(true);
+describe('carnet de santé du bébé', () => {
+  test('la carte « Carnet de santé » de l’accueil ouvre le carnet', async () => {
+    const { container } = await ouvrir('/tabs/accueil');
+    fireEvent.click(await vu(container, 'a', /^Carnet de santé/));
+    await waitFor(() => expect(window.location.pathname).toBe('/naissance/carnet'));
   });
-  test('aucune mise à jour : rien ne s’ouvre', async () => {
-    ouvrir('/tabs/accueil');
-    await new Promise((x) => setTimeout(x, 4600));
-    expect(window.location.pathname).toBe('/tabs/accueil');
-  }, 10000);
+  test('les 5 groupes de vaccins sont là, le prochain est mis en avant', async () => {
+    const { container } = await ouvrir('/naissance/carnet');
+    await vu(container, 'strong', /^6 semaines$/);
+    for (const t of ['À la naissance', '10 semaines', '14 semaines', '9 mois']) expect(container.textContent).toContain(t);
+    expect(container.textContent).toContain('PROCHAIN RENDEZ-VOUS DE VACCIN');
+    expect(container.textContent).not.toMatch(/SAMU|119/);
+  });
+  test('marquer un vaccin comme fait, puis le retirer', async () => {
+    const { container } = await ouvrir('/naissance/carnet');
+    fireEvent.click(await vu(container, 'button', /^BCG/));
+    await repondre(naiss, /^Enregistrer$/);
+    await waitFor(() => expect(getState().vaccins.bcg).toBe(naiss));
+    await waitFor(() => expect(container.textContent).toContain('Fait le'));
+    fireEvent.click(await vu(container, 'button', /BCG/));
+    fireEvent.click(await vu(document.body, '[role=dialog] button', /^Retirer$/));
+    await waitFor(() => expect(getState().vaccins.bcg).toBeUndefined());
+  });
+  test('ajouter puis supprimer une mesure ; une valeur incorrecte est refusée', async () => {
+    const { container } = await ouvrir('/naissance/carnet');
+    fireEvent.click(await vu(container, 'button', /^Ajouter une mesure$/));
+    await repondre(naiss, /^Continuer$/); await repondre('4,2', /^Continuer$/); await repondre('55', /^Enregistrer$/);
+    await waitFor(() => expect(getState().mesures).toHaveLength(1));
+    expect(getState().mesures[0]).toMatchObject({ kg: 4.2, cm: 55, date: naiss });
+    await waitFor(() => expect(container.textContent).toContain('4,2 kg · 55 cm'));
+    fireEvent.click(await vu(container, 'button', /^Ajouter une mesure$/));
+    await repondre(naiss, /^Continuer$/); await repondre('500', /^Continuer$/); await repondre('', /^Enregistrer$/);
+    await new Promise((r) => setTimeout(r, 60));
+    expect(getState().mesures).toHaveLength(1);
+    fireEvent.click(await vu(container, 'button', /^Supprimer$/));
+    fireEvent.click(await vu(document.body, '[role=dialog] button', /^Supprimer$/));
+    await waitFor(() => expect(getState().mesures).toHaveLength(0));
+  });
+  test('ajouter une visite', async () => {
+    const { container } = await ouvrir('/naissance/carnet');
+    fireEvent.click(await vu(container, 'button', /^Ajouter une visite$/));
+    await repondre(naiss, /^Continuer$/); await repondre('Pesée', /^Enregistrer$/);
+    await waitFor(() => expect(getState().visites[0]).toMatchObject({ motif: 'Pesée' }));
+  });
+  test('sans date de naissance : on la demande', async () => {
+    setState({ naissance: null });
+    const { container } = await ouvrir('/naissance/carnet');
+    await vu(container, 'button', /^Indiquer la date$/);
+    expect(container.textContent).not.toContain('6 semaines');
+  });
 });

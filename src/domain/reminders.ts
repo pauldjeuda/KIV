@@ -19,5 +19,5 @@ export function planReminders(f: Flags, an: Analysis, today: string, hhmmNow: st
   return out;
 }
 
-export const KEYS = { regles: 'rappel:Mes prochaines règles', humeur: 'rappel:Noter mon humeur', eau: 'rappel:Boire de l’eau', rdv: 'rappel:Rendez-vous médicaux' } as const;
+export const KEYS = { regles: 'rappel:Mes prochaines règles', humeur: 'rappel:Noter mon humeur', eau: 'rappel:Boire de l’eau', rdv: 'rappel:Rendez-vous médicaux', vaccins: 'rappel:Vaccins du bébé' } as const;
 export const flagsOf = (r: Record<string, boolean>): Flags => ({ regles: !!r[KEYS.regles], humeur: !!r[KEYS.humeur], eau: !!r[KEYS.eau] });

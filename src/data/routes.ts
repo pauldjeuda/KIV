@@ -31,6 +31,7 @@ export const ROUTES: Record<string, string> = {
   Suivi: '/grossesse/suivi',
   Naissance: '/grossesse/naissance',
   PostBebe: '/naissance/bebe',
+  Carnet: '/naissance/carnet',
   Moral: '/naissance/moral',
   PostSignes: '/naissance/signes',
   Perte: '/perte',

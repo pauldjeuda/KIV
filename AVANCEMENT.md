@@ -228,3 +228,10 @@ La ligne sous « Aide et urgence » est maintenant toujours là : « Se déconne
 - Conseils par semaine : 38 conseils avec explication complète ; 3 par semaine, différents d'une semaine à l'autre ; ceux qui ont un article l'ouvrent.
 - Signes d'alerte : 7 -> 60, en 3 onglets (Enceinte, Après la naissance avec les signes du bébé, Autre). Deux niveaux : « urgent » (appeler le 118 ou aller à la maternité) et « consulter aujourd'hui ». Signes du bébé masqués en mode perte.
 - Tests de qualité (quantité, doublons, jamais de SAMU/119, jamais de diagnostic). Sources et limites : docs/CONTENUS.md. TEXTES D'EXEMPLE, NON VALIDÉS.
+
+## Carnet de santé du bébé [NOUVEAU]
+- Écran `/naissance/carnet` (carte « Carnet de santé » sur l'accueil du mode naissance) : calendrier de vaccination d'exemple (naissance, 6, 10, 14 semaines, 9 mois) avec dates prévues calculées depuis la naissance, statuts (fait, prévu, à faire, à rattraper), prochain rendez-vous mis en avant ; poids et taille avec courbe ; visites.
+- Rappels de vaccins (option dans le carnet) : notification discrète 2 jours avant la date prévue.
+- Les nouvelles données (vaccins, mesures, visites) sont dans la sauvegarde chiffrée et l'export.
+- CALENDRIER D'EXEMPLE, NON VALIDÉ : à comparer au programme élargi de vaccination du Cameroun. Aucun jugement sur la croissance.
+- Tests : `src/domain/carnet.test.ts`, `src/etape12.test.tsx`.

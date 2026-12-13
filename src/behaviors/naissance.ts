@@ -5,6 +5,7 @@ import { showToast } from '../components/toast';
 import { iso, today } from '../data/dates';
 import { ago, dayOfLife, fmtDuration, lastOf, moralAlert, summary, type BabyLog, type LogKind, type Mood } from '../domain/baby';
 import { all, byText, intercept, txt, type Behavior } from './dom';
+import { prochain } from '../domain/carnet';
 import { signesDe, type Onglet, type Signe } from '../content/signes';
 
 const OFF = (offs: (() => void)[]) => () => offs.forEach((f) => f());
@@ -25,11 +26,19 @@ export async function babyIsBorn(): Promise<boolean> {
   return true;
 }
 
-const PostAccueil: Behavior = (root) => {
+const PostAccueil: Behavior = (root, { router }) => {
   const h1 = root.querySelector('h1')!;
   const btn = nv('Indiquer la date de naissance'); h1.parentElement!.after(btn);
   const tc = cards(root).find((a) => /^Tétées et couches/.test(txt(a)));
   const offs = [intercept(btn, async () => { const d = await askBirth(); if (d) setState({ naissance: d }); })];
+  // [NOUVEAU] carte « Carnet de santé » : vaccins, poids, taille
+  let sousCarnet: Element | undefined;
+  if (tc) {
+    const cc = tc.cloneNode(true) as HTMLElement; cc.dataset.nv = '1'; cc.removeAttribute('href');
+    const [a, b] = cc.querySelectorAll('span span'); a.textContent = 'Carnet de santé'; sousCarnet = b;
+    tc.after(cc); offs.push(() => cc.remove());
+    offs.push(intercept(cc, () => router.push('/naissance/carnet', 'forward')));
+  }
   const render = () => {
     const st = getState();
     h1.textContent = st.naissance ? `Jour ${dayOfLife(st.naissance, iso(today()))} avec votre bébé` : 'Votre bébé';
@@ -37,6 +46,8 @@ const PostAccueil: Behavior = (root) => {
     const sub = tc?.querySelectorAll('span span')[1];
     const t = lastOf(st.bebeLog, 'tetee');
     if (sub) sub.textContent = t ? `Dernière tétée ${ago(t.at, nowIso())}` : 'Aucune tétée notée';
+    const pv = st.naissance ? prochain(st.naissance, st.vaccins, iso(today())) : null;
+    if (sousCarnet) sousCarnet.textContent = pv ? `Prochain vaccin : ${pv.groupe.titre.toLowerCase()}` : st.naissance ? 'Vaccins, poids et taille' : 'Vaccins, poids et visites';
   };
   render(); offs.push(subscribe(render));
   return OFF(offs);

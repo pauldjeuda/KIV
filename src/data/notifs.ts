@@ -2,10 +2,11 @@ import { Capacitor } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { getAnalysis, getState } from './store';
 import { iso, today } from './dates';
-import { flagsOf, planReminders } from '../domain/reminders';
+import { flagsOf, planReminders, KEYS } from '../domain/reminders';
+import { rappelsVaccins } from '../domain/carnet';
 
 const native = () => Capacitor.isNativePlatform();
-const IDS = [1, 2, 3, 4, 5].map((id) => ({ id }));
+const IDS = [1, 2, 3, 4, 5, 10, 11, 12, 13, 14].map((id) => ({ id }));
 
 /** Demande la permission Android (vraie boîte de dialogue). */
 export async function askNotificationPermission(): Promise<boolean> {
@@ -24,6 +25,8 @@ export async function syncNotifications() {
     const st = getState();
     const now = new Date();
     const plan = planReminders(flagsOf(st.rappels), getAnalysis(st), iso(today()), `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`);
+    // [NOUVEAU] rappels de vaccins du bébé (texte discret), si la personne les a demandés dans le carnet
+    if (st.rappels[KEYS.vaccins]) for (const v of rappelsVaccins(st.naissance, st.vaccins, iso(today()))) plan.push({ id: v.id, title: 'Kiva', body: 'Un rendez-vous approche. Ouvrez Kiva quand vous voulez.', at: v.at });
     if (!plan.length || (await LocalNotifications.checkPermissions()).display !== 'granted') return;
     await LocalNotifications.schedule({
       notifications: plan.map((p) => ({
