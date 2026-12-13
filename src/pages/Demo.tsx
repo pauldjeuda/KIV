@@ -6,7 +6,7 @@ import { showToast } from '../components/toast';
 
 const GROUPS: [string, string[]][] = [
   ['Lancement', ['Splash', 'Bienvenue', 'Confidentialite', 'Ensemble', 'Objectif']],
-  ['Compte', ['Compte', 'Otp', 'OtpErreur', 'Connexion', 'Recuperation', 'PermNotif']],
+  ['Compte', ['Compte', 'Otp', 'OtpErreur', 'Connexion', 'CreerCompte', 'Recuperation', 'PermNotif']],
   ['Accueil', ['Accueil', 'Grossesse8', 'Grossesse22', 'Grossesse36', 'PostAccueil']],
   ['Saisie', ['Saisie', 'Regles', 'Symptomes', 'Humeur', 'Enregistre', 'Toast', 'Quitter']],
   ['Calendrier', ['Calendrier', 'Analyses', 'Vide']],

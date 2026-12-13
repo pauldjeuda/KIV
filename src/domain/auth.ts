@@ -1,0 +1,38 @@
+// Compte : règles pures (validation et messages). Aucune donnée de santé ne passe par ici.
+
+export const emailValide = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e.trim());
+
+/** Renvoie le message à montrer, ou null si tout va bien. */
+export function verifierInscription(email: string, mdp: string, confirmation: string): string | null {
+  if (!emailValide(email)) return 'Entrez une adresse e-mail valide';
+  if (mdp.length < 8) return 'Le mot de passe doit avoir au moins 8 caractères';
+  if (mdp !== confirmation) return 'Les deux mots de passe ne sont pas les mêmes';
+  return null;
+}
+export function verifierConnexion(email: string, mdp: string): string | null {
+  if (!emailValide(email)) return 'Entrez une adresse e-mail valide';
+  if (!mdp) return 'Entrez votre mot de passe';
+  return null;
+}
+
+/** Traduit une erreur de Firebase en phrase simple. `annule` = la personne a fermé la fenêtre : rien à dire. */
+export function messageErreur(e: unknown): { texte: string; annule: boolean } {
+  const err = e as { code?: string; message?: string } | undefined;
+  const code = String(err?.code ?? '');
+  const msg = String(err?.message ?? e ?? '');
+  const t = (texte: string) => ({ texte, annule: false });
+  if (/cancel|SIGN_IN_CANCELED|12501|16/i.test(code) || /cancel/i.test(msg)) return { texte: '', annule: true };
+  if (/network|unavailable/i.test(code) || /network|timeout|Unable to resolve host/i.test(msg)) return t('Pas de réseau pour le moment. Kiva fonctionne sans compte : vous pouvez continuer.');
+  if (/email-already-in-use/.test(code)) return t('Un compte existe déjà avec cet e-mail. Essayez de vous connecter.');
+  if (/weak-password/.test(code)) return t('Mot de passe trop simple : 8 caractères au moins');
+  if (/invalid-email/.test(code)) return t('Cette adresse e-mail n’est pas valide');
+  if (/invalid-credential|wrong-password|user-not-found|invalid-login/.test(code)) return t('E-mail ou mot de passe incorrect');
+  if (/too-many-requests/.test(code)) return t('Trop d’essais. Réessayez dans quelques minutes.');
+  if (/user-disabled/.test(code)) return t('Ce compte est désactivé');
+  if (/requires-recent-login/.test(code)) return t('Pour votre sécurité, reconnectez-vous puis recommencez');
+  if (/no .*client.?id|default_web_client_id|google-services|not.*configured/i.test(msg)) return t('La connexion Google n’est pas encore configurée dans cette version');
+  return t('La connexion n’a pas pu se faire. Réessayez plus tard.');
+}
+
+/** Prénom proposé à partir du nom du compte Google (premier mot), ou chaîne vide. */
+export const prenomDepuisNom = (nom: string | null | undefined) => (nom ?? '').trim().split(/\s+/)[0]?.slice(0, 30) ?? '';

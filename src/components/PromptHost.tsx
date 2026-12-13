@@ -18,7 +18,9 @@ export default function PromptHost() {
         {r.choices && r.choices.map((c) => (
           <button key={c} type="button" onClick={() => done(c)} style={{ ...btn, background: '#fff', color: '#121F49', textAlign: 'left', padding: '0 18px' }}>{c}</button>
         ))}
-        {!r.confirm && !r.date && <textarea autoFocus value={v} onChange={(e) => setV(e.target.value)} placeholder={r.placeholder} rows={4} maxLength={500}
+        {r.secret && <input type="password" autoFocus value={v} onChange={(e) => setV(e.target.value)} placeholder={r.placeholder} maxLength={200} autoComplete="current-password"
+          style={{ height: 52, border: '2px solid #D6EBFC', borderRadius: 26, padding: '0 18px', fontFamily: "'Nunito',sans-serif", fontSize: 16, background: '#fff', color: '#121F49' }} />}
+        {!r.confirm && !r.date && !r.secret && <textarea autoFocus value={v} onChange={(e) => setV(e.target.value)} placeholder={r.placeholder} rows={4} maxLength={500}
           style={{ border: '2px solid #D6EBFC', borderRadius: 18, padding: 14, fontFamily: "'Nunito',sans-serif", fontSize: 16, background: '#fff', color: '#121F49', resize: 'none' }} />}
         <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
           <button type="button" onClick={() => done(null)} style={{ ...btn, background: '#fff', color: '#121F49' }}>Annuler</button>

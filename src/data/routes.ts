@@ -9,6 +9,7 @@ export const ROUTES: Record<string, string> = {
   Otp: '/code-sms',
   OtpErreur: '/code-sms',
   Connexion: '/connexion',
+  CreerCompte: '/creer-compte',
   Recuperation: '/recuperation',
   PermNotif: '/permission-notifications',
   Accueil: '/tabs/accueil',

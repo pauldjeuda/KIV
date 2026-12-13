@@ -37,7 +37,7 @@ function DemoScreen() {
 }
 
 // Routes sans logique propre : l'écran de la maquette tel quel.
-const PLAIN = ['Bienvenue', 'Confidentialite', 'Ensemble', 'Objectif', 'Compte', 'Connexion', 'Recuperation', 'PermNotif',
+const PLAIN = ['Bienvenue', 'Confidentialite', 'Ensemble', 'Objectif', 'Compte', 'Connexion', 'CreerCompte', 'Recuperation', 'PermNotif',
   'Saisie', 'Regles', 'Symptomes', 'Humeur', 'Enregistre', 'Quitter', 'Bebe', 'Semaine', 'Semaines', 'Suivi', 'Naissance',
   'PostBebe', 'Moral', 'PostSignes', 'Perte', 'PerteCorps', 'PerteSoutien', 'Aide', 'Signes', 'Proche', 'Soutien',
   'Code', 'HorsLigne', 'Erreur', 'MiseAJour'];

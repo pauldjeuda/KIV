@@ -9,6 +9,7 @@ import { exportData } from '../data/exporter';
 import { askConfirm, askText } from '../components/prompt';
 import { demanderEmpreinte, empreinteDisponible } from '../data/biometrie';
 import { changerIcone } from '../data/icone';
+import { deconnecter, supprimerCompteEnLigne } from '../data/auth';
 
 const OFF = (offs: (() => void)[]) => () => offs.forEach((f) => f());
 
@@ -35,7 +36,21 @@ const Profil: Behavior = (root, { router }) => {
   root.querySelector('h1')?.parentElement?.appendChild(nameBtn);
   offs.push(() => nameBtn.remove());
   offs.push(intercept(nameBtn, async () => { const v = await askText({ title: 'Votre prénom', placeholder: 'Comment voulez-vous qu’on vous appelle ?', initial: getState().prenom, ok: 'Enregistrer' }); if (v !== null) setState({ prenom: v.slice(0, 30) }); }));
+  // [NOUVEAU] compte : e-mail connecté et « Me déconnecter » (vos données restent sur le téléphone)
+  const acc = document.createElement('button'); acc.type = 'button'; acc.dataset.nv = '1';
+  acc.style.cssText = nameBtn.style.cssText;
+  root.querySelector('h1')?.parentElement?.appendChild(acc);
+  offs.push(() => acc.remove());
+  offs.push(intercept(acc, async () => {
+    const ok = await askConfirm({ title: 'Vous déconnecter ?', text: 'Vos données restent sur ce téléphone. Vous pourrez vous reconnecter plus tard.', ok: 'Me déconnecter' });
+    if (!ok) return;
+    const r = await deconnecter();
+    if (!r.ok && !r.annule) { showToast(r.message); return; }
+    setState({ compte: null }); showToast('Déconnectée');
+  }));
   const render = () => {
+    acc.style.display = getState().compte ? '' : 'none';
+    acc.textContent = getState().compte ? `Me déconnecter (${getState().compte!.email || 'compte'})` : '';
     const obj = byText(root, 'a', /^Mon objectif/)[0];
     const sub = obj?.querySelectorAll('span span')[1] as HTMLElement | undefined;
     if (sub) sub.textContent = MODE_LABEL[getState().mode];
@@ -150,7 +165,17 @@ const Supprimer: Behavior = (root, { router }) => {
   const keep = byText(root, 'a', /^Garder mon compte/)[0];
   if (keep) offs.push(intercept(keep, () => router.goBack()));
   const del = byText(root, 'a', /^Supprimer définitivement/)[0];
-  if (del) offs.push(intercept(del, () => { void wipeState().then(() => { router.push('/splash', 'root', 'replace'); window.setTimeout(() => showToast('Toutes vos données ont été effacées'), 400); }); }));
+  if (del) offs.push(intercept(del, async () => {
+    const c = getState().compte;
+    // avec un compte : réauthentification, suppression du compte en ligne, puis effacement local. Rien n'est effacé si le compte n'a pas pu être supprimé.
+    if (c) {
+      let mdp = '';
+      if (!c.google) { const v = await askText({ title: 'Votre mot de passe', text: 'Pour supprimer votre compte, confirmez votre mot de passe.', secret: true, placeholder: 'Mot de passe', ok: 'Supprimer' }); if (!v) return; mdp = v; }
+      const r = await supprimerCompteEnLigne(c.google, c.email, mdp);
+      if (!r.ok) { if (!r.annule) showToast(r.message); return; }
+    }
+    await wipeState(); router.push('/splash', 'root', 'replace'); window.setTimeout(() => showToast('Toutes vos données ont été effacées'), 400);
+  }));
   return OFF(offs);
 };
 

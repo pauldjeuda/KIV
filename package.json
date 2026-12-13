@@ -12,6 +12,7 @@
   "dependencies": {
     "@aparajita/capacitor-biometric-auth": "^10.0.0",
     "@capacitor-community/sqlite": "^8.1.1",
+    "@capacitor-firebase/authentication": "^8.7.0",
     "@capacitor/android": "~8.7.1",
     "@capacitor/app": "^8.1.2",
     "@capacitor/core": "~8.7.1",
@@ -26,6 +27,7 @@
     "@fontsource/nunito": "^5.2.0",
     "@ionic/react": "~9.1.0",
     "@ionic/react-router": "~9.1.0",
+    "firebase": "^12.19.0",
     "ionicons": "^8.0.0",
     "jspdf": "^3.0.4",
     "react": "^19.0.0",

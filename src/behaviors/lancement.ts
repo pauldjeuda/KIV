@@ -5,6 +5,24 @@ import { showToast } from '../components/toast';
 import { all, byText, choice, intercept, type Behavior } from './dom';
 import { goTo } from './go';
 import { withWait } from '../components/wait';
+import { connecterEmail, connecterGoogle, creerCompteEmail, envoyerReinitialisation, type Compte, type Resultat } from '../data/auth';
+import { prenomDepuisNom, verifierConnexion, verifierInscription, emailValide } from '../domain/auth';
+
+/** Compte réussi : on garde seulement l'e-mail et le nom ; le prénom vient du compte s'il n'est pas déjà choisi. */
+function compteConnecte(router: Parameters<typeof goTo>[0], c: Compte) {
+  const st = getState();
+  setState({ compte: c, prenom: st.prenom || prenomDepuisNom(c.nom) });
+  showToast('Connectée');
+  goTo(router, '/tabs/accueil');
+}
+/** Appel réseau avec garde contre le double appui ; le message d'erreur est montré tel quel. */
+function enCours<T>(a: HTMLElement, f: () => Promise<Resultat<T>>, ok: (v: T) => void) {
+  if (a.dataset.busy) return;
+  a.dataset.busy = '1'; a.style.opacity = '.6';
+  void f().then((r) => {
+    if (r.ok) ok(r.valeur); else if (!r.annule) showToast(r.message);
+  }).finally(() => { delete a.dataset.busy; a.style.opacity = ''; });
+}
 
 const MODES: Mode[] = ['cycle', 'cycle', 'grossesse', 'naissance', 'cycle'];
 
@@ -25,14 +43,47 @@ const Compte: Behavior = (root, { router }) => {
     if (input.value.replace(/\D/g, '').length < 8) { showToast('Entrez votre numéro (exemple : 6 12 34 56 78)'); input.focus(); return; }
     withWait(900, () => router.push('/code-sms', 'forward'));
   }));
-  for (const a of byText(root, 'a', /^(Continuer sans compte|Google)/)) offs.push(intercept(a, () => goTo(router, '/tabs/accueil')));
+  for (const a of byText(root, 'a', /^Continuer sans compte/)) offs.push(intercept(a, () => goTo(router, '/tabs/accueil')));
+  // Google : vraie connexion Android. Sans réseau ou sans configuration, un message le dit et l'application reste utilisable.
+  for (const a of byText(root, 'a', /Google$/)) offs.push(intercept(a, () => enCours(a, connecterGoogle, (c) => compteConnecte(router, c))));
+  for (const a of byText(root, 'a', /^E-mail$/)) offs.push(intercept(a, () => router.push('/connexion', 'forward')));
   return () => offs.forEach((f) => f());
 };
 
 const Connexion: Behavior = (root, { router }) => {
   const offs: (() => void)[] = [];
+  const [email, mdp] = [...root.querySelectorAll('input')];
   const go = byText(root, 'a', /^Se connecter/)[0];
-  if (go) offs.push(intercept(go, () => withWait(900, () => goTo(router, '/tabs/accueil'))));
+  if (go) offs.push(intercept(go, () => {
+    const err = verifierConnexion(email.value, mdp.value);
+    if (err) { showToast(err); return; }
+    enCours(go, () => connecterEmail(email.value, mdp.value), (c) => compteConnecte(router, c));
+  }));
+  return () => offs.forEach((f) => f());
+};
+
+/** [NOUVEAU] Création d'un compte par e-mail. */
+const CreerCompte: Behavior = (root, { router }) => {
+  const offs: (() => void)[] = [];
+  const [email, mdp, conf] = [...root.querySelectorAll('input')];
+  const go = byText(root, 'a', /^Créer mon compte/)[0];
+  if (go) offs.push(intercept(go, () => {
+    const err = verifierInscription(email.value, mdp.value, conf.value);
+    if (err) { showToast(err); return; }
+    enCours(go, () => creerCompteEmail(email.value, mdp.value), (c) => compteConnecte(router, c));
+  }));
+  return () => offs.forEach((f) => f());
+};
+
+/** Récupération : e-mail uniquement ; le message arrive par Firebase. Même réponse que l'adresse existe ou non. */
+const Recuperation: Behavior = (root, { router }) => {
+  const offs: (() => void)[] = [];
+  const email = root.querySelector('input')!;
+  const go = byText(root, 'a', /^Recevoir le message/)[0];
+  if (go) offs.push(intercept(go, () => {
+    if (!emailValide(email.value)) { showToast('Entrez une adresse e-mail valide'); return; }
+    enCours(go, () => envoyerReinitialisation(email.value), () => { showToast('Si un compte existe, un message vient d’être envoyé'); router.goBack(); });
+  }));
   return () => offs.forEach((f) => f());
 };
 
@@ -47,4 +98,4 @@ const PermNotif: Behavior = (root, { router }) => {
   return () => offs.forEach((f) => f());
 };
 
-export const lancement: Record<string, Behavior> = { Objectif, Compte, Connexion, PermNotif };
+export const lancement: Record<string, Behavior> = { Objectif, Compte, Connexion, CreerCompte, Recuperation, PermNotif };
