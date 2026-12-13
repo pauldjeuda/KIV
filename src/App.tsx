@@ -11,6 +11,7 @@ import AppRoutes from './AppRoutes';
 import ToastHost from './components/ToastHost';
 import WaitHost from './components/WaitHost';
 import LockWatcher from './components/LockWatcher';
+import ReseauWatcher from './components/ReseauWatcher';
 import PromptHost from './components/PromptHost';
 
 setupIonicReact({ mode: 'md', animated: true, hardwareBackButton: false });
@@ -21,6 +22,7 @@ export default function App() {
       <IonReactRouter>
         <AppRoutes />
         <LockWatcher />
+        <ReseauWatcher />
       </IonReactRouter>
       <ToastHost />
       <WaitHost />

@@ -9,6 +9,9 @@ import { exportData } from '../data/exporter';
 import { askConfirm, askText } from '../components/prompt';
 import { demanderEmpreinte, empreinteDisponible } from '../data/biometrie';
 import { changerIcone } from '../data/icone';
+import { enLigne } from '../data/reseau';
+import { ouvrirLien } from '../data/miseajour';
+import { etat } from '../data/etat';
 import { deconnecter, supprimerCompteEnLigne } from '../data/auth';
 
 const OFF = (offs: (() => void)[]) => () => offs.forEach((f) => f());
@@ -203,9 +206,13 @@ const Supprimer: Behavior = (root, { router }) => {
 const MiseAJour: Behavior = (root, { router }) => {
   const offs: (() => void)[] = [];
   const ok = byText(root, 'a', /^Mettre à jour/)[0];
-  if (ok) offs.push(intercept(ok, () => { showToast('Kiva est à jour'); router.goBack(); }));
+  // « Mettre à jour » ouvre la page de téléchargement annoncée ; sans mise à jour connue, on le dit simplement
+  if (ok) offs.push(intercept(ok, async () => {
+    if (!etat.maj) { showToast('Kiva est à jour'); router.goBack(); return; }
+    await ouvrirLien(etat.maj.url); router.goBack();
+  }));
   const later = byText(root, 'a', /^Plus tard/)[0];
-  if (later) offs.push(intercept(later, () => router.goBack()));
+  if (later) offs.push(intercept(later, () => { etat.majRefusee = true; router.goBack(); }));
   return OFF(offs);
 };
 
@@ -228,7 +235,9 @@ const Objectif2: Behavior = (root, ctx) => {
 
 const Retry: Behavior = (root, { router }) => {
   const a = byText(root, 'a', /Réessayer/)[0];
-  return a ? intercept(a, () => { showToast('Connexion rétablie'); router.goBack(); }) : undefined;
+  return a ? intercept(a, async () => {
+    if (await enLigne()) { showToast('Connexion rétablie'); router.goBack(); } else showToast('Toujours hors connexion. Kiva marche quand même.');
+  }) : undefined;
 };
 
 const Vide: Behavior = (root, { router }) => {
