@@ -153,10 +153,13 @@ describe('après la connexion : page Moi', () => {
     expect(container.textContent).not.toMatch(/mon prénom/);
     expect(container.textContent).not.toMatch(/Démo/);
   });
-  test('sans compte : ni carte ni « Se déconnecter »', async () => {
+  test('sans compte : pas de carte, et une ligne « Se connecter » (jamais cachée) qui ouvre l’écran Compte', async () => {
     const { container } = await ouvrir('/tabs/moi');
     expect((await carte(container)).style.display).toBe('none');
-    expect((await vu(container, 'a', /^Se déconnecter/)).style.display).toBe('none');
+    const l = await vu(container, 'a', /^Se connecter/);
+    expect(l.style.display).not.toBe('none');
+    fireEvent.click(l);
+    await waitFor(() => expect(window.location.pathname).toBe('/compte'));
   });
   test('avec compte : nom, e-mail, fournisseur, photo, et ligne « Se déconnecter »', async () => {
     setState({ compte: { ...COMPTE, photo: 'https://exemple.test/p.jpg' } });
@@ -197,13 +200,12 @@ describe('après la connexion : page Moi', () => {
     fireEvent.click(await vu(document.body, '[role=dialog] button', /^Annuler$/));
     expect(getState().compte).not.toBeNull(); expect(a.appels).not.toContain('deco');
   });
-  test('déconnexion impossible (erreur) : on reste connectée avec un message', async () => {
+  test('déconnexion en ligne en erreur : sur le téléphone la personne est quand même déconnectée', async () => {
     setState({ compte: COMPTE }); a.deco = { ok: false, message: 'Pas de réseau pour le moment.', annule: false };
     const { container } = await ouvrir('/tabs/moi');
     fireEvent.click(await vu(container, 'a', /^Se déconnecter/));
     fireEvent.click(await vu(document.body, '[role=dialog] button', /^Me déconnecter$/));
-    await waitFor(() => expect(a.appels).toContain('deco'));
-    await waitFor(() => expect(document.body.textContent).toContain('Pas de réseau'));
-    expect(getState().compte).not.toBeNull();
+    await waitFor(() => expect(getState().compte).toBeNull());
+    await waitFor(() => expect(window.location.pathname).toBe('/compte'));
   });
 });

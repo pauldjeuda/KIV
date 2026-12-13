@@ -88,18 +88,23 @@ const Profil: Behavior = (root, { router }) => {
     const icone = c.querySelectorAll('svg')[0];
     if (icone) icone.innerHTML = '<path d="M9 4H5v16h4M16 8l4 4-4 4M20 12H9" fill="none" stroke="#121F49" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>';
     last.after(c);
-    const affichage = c.style.display;
-    const montrer = () => { c.style.display = getState().compte ? affichage : 'none'; };
+    // connecté : « Se déconnecter » ; pas connecté : « Se connecter » (la ligne est toujours là, jamais cachée)
+    const montrer = () => {
+      const on = !!getState().compte;
+      (spans[0] as HTMLElement).textContent = on ? 'Se déconnecter' : 'Se connecter';
+      (spans[1] as HTMLElement).textContent = on ? 'Vos données restent sur ce téléphone' : 'Créer un compte ou retrouver le vôtre';
+    };
     montrer(); offs.push(subscribe(montrer)); offs.push(() => c.remove());
     let occupe = false;
     offs.push(intercept(c, async () => {
       if (occupe) return;
+      if (!getState().compte) { router.push('/compte', 'forward'); return; }
       occupe = true;
       try {
         const ok = await askConfirm({ title: 'Vous déconnecter ?', text: 'Vos données restent sur ce téléphone. Vous pourrez vous reconnecter plus tard.', ok: 'Me déconnecter' });
         if (!ok) return;
-        const r = await deconnecter();
-        if (!r.ok) { if (!r.annule) showToast(r.message); return; }
+        // la déconnexion en ligne peut échouer (réseau, session déjà expirée) : sur le téléphone, la personne est déconnectée quoi qu'il arrive
+        await deconnecter().catch(() => undefined);
         setState({ compte: null, sauvegarde: false, sauvegardeLe: null });
         showToast('Vous êtes déconnectée');
         router.push('/compte', 'root', 'replace');

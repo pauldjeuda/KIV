@@ -205,3 +205,6 @@ Textes d'exemple, non validés. Nouveau test : src/etape9.test.tsx.
 Cause 1 : le routeur change à chaque navigation, ce qui relançait le code de l'écran ; l'écran Article, qui n'acceptait pas d'être relancé, plantait et laissait un écran blanc au retour. Maintenant le code d'un écran ne se lance qu'une fois, et une erreur ne peut plus blanchir l'écran.
 Cause 2 : l'écran Article restait en mémoire et montrait toujours le premier article ouvert. Il se met à jour à chaque choix. Même correction pour « Cette semaine ».
 Vérifié dans un navigateur : 46 écrans, chaque bouton cliqué puis retour : aucun écran blanc, aucune erreur.
+
+## Moi : ligne de connexion toujours visible
+La ligne sous « Aide et urgence » est maintenant toujours là : « Se déconnecter » si un compte est connecté, « Se connecter » sinon (ouvre l'écran Compte). Elle était cachée sans compte, et collée sous la barre du bas (il fallait faire défiler). La déconnexion efface le compte du téléphone même si la déconnexion en ligne échoue ; les données restent sur le téléphone.
