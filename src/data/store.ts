@@ -37,6 +37,8 @@ export type State = {
   /** ouvrir le parcours « perte » au prochain accueil (choix « Après une perte ») */
   ouvrirPerte: boolean;
   contacts: Contact[];
+  /** numéro de la sage-femme, saisi par la personne (« Parler à une sage-femme ») */
+  sageFemme: string;
   prenom: string;
   /** « Suivre l'activité sexuelle » : désactivé par défaut */
   intimite: boolean;
@@ -55,11 +57,11 @@ export type State = {
 };
 
 const KEY = 'kiva.state';
-export const DEFAULTS: State = { mode: 'cycle', lmp: null, semaineVue: null, valise: [], rdv: [], questions: [], naissance: null, bebeLog: [], moral: [], ressenti: '', perte: null, masquerBebe: false, cycleDepuis: null, ouvrirPerte: false, contacts: [], prenom: '', intimite: false, empreinte: false, sauvegarde: false, sauvegardeLe: null, compte: null, iconeDiscrete: false, onboarded: false, entries: [], rappels: {}, code: false, objectif: 'cycle', calendrierOuvert: false };
+export const DEFAULTS: State = { mode: 'cycle', lmp: null, semaineVue: null, valise: [], rdv: [], questions: [], naissance: null, bebeLog: [], moral: [], ressenti: '', perte: null, masquerBebe: false, cycleDepuis: null, ouvrirPerte: false, contacts: [], sageFemme: '', prenom: '', intimite: false, empreinte: false, sauvegarde: false, sauvegardeLe: null, compte: null, iconeDiscrete: false, onboarded: false, entries: [], rappels: {}, code: false, objectif: 'cycle', calendrierOuvert: false };
 let state: State = { ...DEFAULTS };
 const listeners = new Set<() => void>();
 
-const SETTINGS_KEYS = ['mode', 'lmp', 'semaineVue', 'valise', 'rdv', 'questions', 'naissance', 'bebeLog', 'moral', 'ressenti', 'perte', 'masquerBebe', 'cycleDepuis', 'ouvrirPerte', 'contacts', 'prenom', 'intimite', 'empreinte', 'sauvegarde', 'sauvegardeLe', 'compte', 'iconeDiscrete', 'onboarded', 'rappels', 'code', 'objectif', 'calendrierOuvert'] as const;
+const SETTINGS_KEYS = ['mode', 'lmp', 'semaineVue', 'valise', 'rdv', 'questions', 'naissance', 'bebeLog', 'moral', 'ressenti', 'perte', 'masquerBebe', 'cycleDepuis', 'ouvrirPerte', 'contacts', 'sageFemme', 'prenom', 'intimite', 'empreinte', 'sauvegarde', 'sauvegardeLe', 'compte', 'iconeDiscrete', 'onboarded', 'rappels', 'code', 'objectif', 'calendrierOuvert'] as const;
 type SettingsKey = (typeof SETTINGS_KEYS)[number];
 
 async function persistSettings(p: Partial<State>) {

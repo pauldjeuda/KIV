@@ -3,6 +3,8 @@ import { ARTICLES, CATEGORIES, NUTRITION, chercher, type Article, type Categorie
 import { all, byText, intercept, setShown, txt, type Behavior } from './dom';
 
 let vu = 'cycle';
+/** Ouvre un article embarqué (depuis l'accueil, « Cette semaine »…). */
+export function voirArticle(router: { push: (p: string, d?: any) => void }, id: string) { vu = id; router.push('/tabs/explorer/article', 'forward'); }
 export const articleVu = () => ARTICLES.find((a) => a.id === vu) ?? ARTICLES[0];
 
 /** Explorer : recherche et filtres sur les articles embarqués. */

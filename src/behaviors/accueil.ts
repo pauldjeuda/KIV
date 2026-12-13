@@ -2,6 +2,7 @@ import { getAnalysis, getState, setState, subscribe } from '../data/store';
 import { addDays, iso, mondayOf, today } from '../data/dates';
 import { cycleDayOf, phaseOf } from '../domain/cycle';
 import { resetChosenDate } from './saisie';
+import { voirArticle } from './explorer';
 import { all, byText, intercept, type Behavior, txt } from './dom';
 
 const KIND: Record<string, string> = { regles: 'Règles', symptomes: 'Symptômes', humeur: 'Humeur', note: 'Note' };
@@ -24,6 +25,10 @@ const Accueil: Behavior = (root, { router }) => {
   link(root.querySelector('button[aria-label="Notifications"]'), '/tabs/moi/rappels');
   const short: Record<string, string> = { Humeur: '/saisie/humeur', Douleur: '/saisie/symptomes', Sommeil: '/saisie/humeur', Énergie: '/saisie/humeur', Autre: '/saisie' };
   for (const b of all(root, 'button')) if (short[txt(b)]) link(b, short[txt(b)]);
+
+  // les cinq cartes « À lire » ouvrent l'article correspondant
+  const LIRE: [RegExp, string][] = [[/^Mieux dormir/, 'sommeil'], [/^Bien manger/, 'fer'], [/^Respirer/, 'respiration'], [/^Douleurs de règles/, 'regles-douleurs'], [/^Le folong/, 'folong']];
+  for (const a of all(root, 'a')) { const m = LIRE.find(([re]) => re.test(txt(a))); if (m) offs.push(intercept(a, () => voirArticle(router, m[1]))); }
 
   // choix « Après une perte » à l'introduction : le parcours s'ouvre au premier accueil
   if (getState().ouvrirPerte) { setState({ ouvrirPerte: false }); window.setTimeout(() => router.push('/perte', 'forward'), 300); }

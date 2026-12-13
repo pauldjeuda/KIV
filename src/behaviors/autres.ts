@@ -5,6 +5,7 @@ import { goTo } from './go';
 import { lock, Code } from './verrou';
 import { askNotificationPermission, syncNotifications } from '../data/notifs';
 import { flagsOf, KEYS } from '../domain/reminders';
+import { normalizePhone } from '../domain/sms';
 import { exportData } from '../data/exporter';
 import { askConfirm, askText } from '../components/prompt';
 import { demanderEmpreinte, empreinteDisponible } from '../data/biometrie';
@@ -326,6 +327,26 @@ const Objectif2: Behavior = (root, ctx) => {
 
 
 
+/** [NOUVEAU] « Parler à une sage-femme » : le numéro est saisi par vous, gardé sur le téléphone ; appel ou SMS en un geste. */
+const Soutien: Behavior = (root) => {
+  const a = byText(root, 'a', /^Parler à une sage-femme/)[0];
+  if (!a) return;
+  return intercept(a, async () => {
+    let tel = getState().sageFemme;
+    if (!tel) {
+      const saisi = await askText({ title: 'Le numéro de votre sage-femme', placeholder: 'Par exemple 6 12 34 56 78', ok: 'Enregistrer' });
+      if (saisi === null) return;
+      const n = normalizePhone(saisi);
+      if (!n) { showToast('Ce numéro ne semble pas correct'); return; }
+      setState({ sageFemme: n }); tel = n;
+    }
+    const c = await askChoice({ title: 'Parler à une sage-femme', text: `${tel}. En cas de danger immédiat : pompiers 118, police 117, gendarmerie 113.`, choices: ['Appeler', 'Envoyer un SMS', 'Changer le numéro'] });
+    if (c === 'Appeler') window.location.href = `tel:${tel}`;
+    else if (c === 'Envoyer un SMS') window.location.href = `sms:${tel}`;
+    else if (c === 'Changer le numéro') setState({ sageFemme: '' });
+  });
+};
+
 const Retry: Behavior = (root, { router }) => {
   const a = byText(root, 'a', /Réessayer/)[0];
   return a ? intercept(a, async () => {
@@ -340,4 +361,4 @@ const Vide: Behavior = (root, { router }) => {
 };
 
 export const autres: Record<string, Behavior> = {
-  Vide, Profil, Rappels, Reglages, Supprimer, MiseAJour, Code, Objectif2, HorsLigne: Retry, Erreur: Retry };
+  Vide, Soutien, Profil, Rappels, Reglages, Supprimer, MiseAJour, Code, Objectif2, HorsLigne: Retry, Erreur: Retry };

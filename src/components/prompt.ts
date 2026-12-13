@@ -1,4 +1,4 @@
-export type PromptReq = { title: string; placeholder?: string; initial?: string; ok?: string; text?: string; confirm?: boolean; secret?: boolean; date?: { min?: string; max?: string }; alt?: string; choices?: string[]; resolve: (v: string | null) => void };
+export type PromptReq = { title: string; placeholder?: string; initial?: string; ok?: string; text?: string; confirm?: boolean; info?: boolean; secret?: boolean; date?: { min?: string; max?: string }; alt?: string; choices?: string[]; resolve: (v: string | null) => void };
 let listener: ((r: PromptReq | null) => void) | null = null;
 export function onPrompt(l: typeof listener) { listener = l; return () => { listener = null; }; }
 /** Ouvre une petite fenêtre de saisie de texte. Renvoie le texte, ou null si annulé. */
@@ -9,6 +9,10 @@ export function closePrompt() { listener?.(null); }
 /** Demande de confirmation (sans champ de texte). */
 export async function askConfirm(o: { title: string; text: string; ok?: string }): Promise<boolean> {
   return (await askText({ title: o.title, text: o.text, ok: o.ok, confirm: true })) !== null;
+}
+/** Information à lire, avec un seul bouton pour fermer. */
+export async function askInfo(o: { title: string; text: string; ok?: string }): Promise<void> {
+  await askText({ title: o.title, text: o.text, ok: o.ok ?? 'Fermer', confirm: true, info: true });
 }
 /** Choix d'une date. `alt` ajoute un second bouton (renvoie « alt »). */
 export async function askDate(o: { title: string; text?: string; min?: string; max?: string; alt?: string; ok?: string }): Promise<{ value: string } | 'alt' | null> {

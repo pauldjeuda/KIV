@@ -1,7 +1,8 @@
 import { getPregnancy, getState, setState, subscribe, weekShown, type Rdv } from '../data/store';
 import { semaine } from '../content/semaines';
 import { monthYear, validDue, validLmp, lmpFromDue } from '../domain/pregnancy';
-import { askDate, askText } from '../components/prompt';
+import { askDate, askInfo, askText } from '../components/prompt';
+import { voirArticle } from './explorer';
 import { babyIsBorn } from './naissance';
 import { showToast } from '../components/toast';
 import { iso, today, MOIS, parse } from '../data/dates';
@@ -89,7 +90,7 @@ const Grossesse: Behavior = (root, { router }) => {
 export const VALISE_N = 10;
 
 /** « Votre bébé » : taille, poids, semaines restantes de la semaine regardée. */
-const BebeContenu: Behavior = (root) => {
+const BebeContenu: Behavior = (root, { router }) => {
   const render = () => {
     const w = weekShown(), s = semaine(w), p = getPregnancy();
     const h1 = root.querySelector('h1'); if (h1) { h1.textContent = `Votre bébé à ${w} SA`; if (h1.nextElementSibling) h1.nextElementSibling.textContent = s.bebe; }
@@ -101,11 +102,19 @@ const BebeContenu: Behavior = (root) => {
     const img = root.querySelector('img[alt^="Illustration"]'); if (img) img.setAttribute('alt', `Illustration du bébé à ${w} semaines`);
   };
   render();
-  return subscribe(render);
+  // « Son visage » et « Son ouïe » : une courte explication (texte d'exemple, estimations)
+  const offs = [subscribe(render)];
+  const INFO: [RegExp, string, string][] = [
+    [/^Son visage/, 'Son visage', 'Vers le milieu de la grossesse, le visage se précise : les cils et les sourcils se dessinent, les paupières se forment. Ces repères sont des estimations, chaque grossesse avance à son rythme.'],
+    [/^Son ouïe/, 'Son ouïe', 'Vers la fin du 2e trimestre, le bébé commence à percevoir les sons : votre voix, les battements de votre cœur, les bruits de la maison. Parlez-lui, chantez : cela vous fait du bien à toutes les deux. Ces repères sont des estimations.'],
+  ];
+  for (const a of all(root, 'a')) { const m = INFO.find(([re]) => re.test(txt(a))); if (m) offs.push(intercept(a, () => { void askInfo({ title: m[1], text: `${m[2]}\n\nTexte d’exemple, non validé par un professionnel de santé.` }); })); }
+  void router;
+  return () => offs.forEach((f) => f());
 };
 
 /** « Cette semaine » : trois onglets (Mon corps, Conseils, À demander) avec le contenu de la semaine. */
-const SemaineContenu: Behavior = (root) => {
+const SemaineContenu: Behavior = (root, { router }) => {
   const tabs = all(root, 'button[aria-pressed]');
   const cards = all(root, 'a').filter((a) => a.querySelectorAll('span span').length >= 2).slice(0, 3);
   let on = 0;
@@ -119,7 +128,13 @@ const SemaineContenu: Behavior = (root) => {
   };
   show();
   const offs = tabs.map((b, i) => intercept(b, () => { on = i; show(); }));
-  offs.push(...cards.map((c) => intercept(c, () => undefined)));
+  // toucher une carte : l'article correspondant s'il existe, sinon l'explication de la carte
+  const ART: Record<string, string> = { 'Jambes lourdes': 'jambes-lourdes', 'Bien manger': 'fer', 'Mieux dormir': 'sommeil', Sommeil: 'sommeil', Boire: 'hydratation', Valise: 'valise', Repos: 'sommeil', 'Premier rendez-vous': 'suivi-grossesse', Examens: 'suivi-grossesse' };
+  offs.push(...cards.map((c) => intercept(c, () => {
+    const [a, b] = [...c.querySelectorAll('span span')].map((x) => txt(x));
+    if (ART[a]) { voirArticle(router, ART[a]); return; }
+    void askInfo({ title: a, text: `${b}.\n\nSi cela vous inquiète ou si cela dure, parlez-en à votre sage-femme. Texte d’exemple, non validé par un professionnel de santé.` });
+  })));
   return OFF(offs);
 };
 

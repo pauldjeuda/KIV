@@ -191,3 +191,12 @@ Faits : suivi de l'activité sexuelle, code oublié par question secrète, empre
 - Déconnexion : confirmation, puis déconnexion de Firebase, puis retour à l'écran Compte avec « Vous êtes déconnectée ». Vos données restent sur le téléphone. La déconnexion est maintenant fiable : en cas d'erreur, on reste connectée avec un message (au lieu de faire semblant) ; la sauvegarde chiffrée est désactivée (la copie en ligne reste) ; un compte oublié ici n'est plus « réveillé » au démarrage.
 - Fenêtres de confirmation : le « + » de la barre du bas passait par-dessus (il est dans `<body>`, la fenêtre était dans l'application). Fenêtres et attente sont maintenant aussi dans `<body>`. Vérifié par capture à 390 x 844.
 - Tests : 263 verts. À vérifier sur le téléphone : la ligne « Se déconnecter », la fenêtre sans le « + », le retour à l'écran Compte.
+
+## Inventaire « Bientôt disponible » et pages manquantes
+Un test a cliqué sur chaque bouton de chaque écran. Éléments qui n'ouvraient rien, maintenant reliés :
+- Accueil, 5 cartes « À lire » : ouvrent un article (sommeil, fer, règles douloureuses, et 2 nouveaux : « Respirer 5 minutes », « Le folong »).
+- Cette semaine, 9 cartes : article si possible (Jambes lourdes [nouveau], Bien manger, Mieux dormir…), sinon une fenêtre d'explication.
+- Votre bébé : « Son visage » et « Son ouïe » ouvrent une explication (texte d'exemple).
+- Soutien : « Parler à une sage-femme » : numéro saisi par la personne (gardé sur le téléphone), puis Appeler / SMS / Changer.
+- « Je n'ai rien reçu » (code SMS) fonctionne déjà sur le vrai écran (code simulé 4921) ; le message n'apparaît que dans la galerie /demo.
+Textes d'exemple, non validés. Nouveau test : src/etape9.test.tsx.
