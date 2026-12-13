@@ -6,7 +6,7 @@ const reduce = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').mat
 /** Ouverture : le logo monte et apparaît en 0,8 s, une fois. */
 export const Splash: Behavior = (root) => {
   const svg = root.querySelector('svg');
-  if (!svg || reduce()) return;
+  if (!svg || reduce() || typeof svg.animate !== 'function') return;
   const ns = 'http://www.w3.org/2000/svg';
   const kids = [...svg.children].filter((c) => (c.getAttribute('transform') ?? '').startsWith('translate(6,290)') || c.localName === 'text');
   if (!kids.length) return;
