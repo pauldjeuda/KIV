@@ -200,3 +200,8 @@ Un test a cliqué sur chaque bouton de chaque écran. Éléments qui n'ouvraient
 - Soutien : « Parler à une sage-femme » : numéro saisi par la personne (gardé sur le téléphone), puis Appeler / SMS / Changer.
 - « Je n'ai rien reçu » (code SMS) fonctionne déjà sur le vrai écran (code simulé 4921) ; le message n'apparaît que dans la galerie /demo.
 Textes d'exemple, non validés. Nouveau test : src/etape9.test.tsx.
+
+## Audit de navigation : écrans blancs
+Cause 1 : le routeur change à chaque navigation, ce qui relançait le code de l'écran ; l'écran Article, qui n'acceptait pas d'être relancé, plantait et laissait un écran blanc au retour. Maintenant le code d'un écran ne se lance qu'une fois, et une erreur ne peut plus blanchir l'écran.
+Cause 2 : l'écran Article restait en mémoire et montrait toujours le premier article ouvert. Il se met à jour à chaque choix. Même correction pour « Cette semaine ».
+Vérifié dans un navigateur : 46 écrans, chaque bouton cliqué puis retour : aucun écran blanc, aucune erreur.

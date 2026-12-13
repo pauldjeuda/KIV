@@ -31,3 +31,25 @@ describe('plus aucun « Bientôt disponible » dans les écrans réels', () => {
   });
   test('le titre de chaque écran existe', () => { expect(Object.keys(TITLES).length).toBeGreaterThan(40); });
 });
+
+describe('navigation : pas d’écran blanc au retour', () => {
+  test('Explorer → article → retour → autre article : le texte change et la liste reste affichée', async () => {
+    window.history.pushState({}, '', '/tabs/explorer');
+    const { container } = render(<App />);
+    const rows = async () => waitFor(() => { const r = [...container.querySelectorAll<HTMLElement>('button')].filter((b) => /min$/.test((b.textContent ?? '').trim())); expect(r.length).toBeGreaterThan(3); return r; });
+    const premier = (await rows())[0];
+    const t1 = premier.textContent ?? '';
+    fireEvent.click(premier);
+    await waitFor(() => expect(window.location.pathname).toBe('/tabs/explorer/article'));
+    await waitFor(() => expect(container.querySelector('h1')?.textContent).toBeTruthy());
+    const back = [...container.querySelectorAll<HTMLElement>('a[aria-label=Retour]')].pop()!;
+    fireEvent.click(back);
+    await waitFor(() => expect(window.location.pathname).toBe('/tabs/explorer'));
+    const autre = (await rows())[3];
+    expect(autre.textContent).not.toBe(t1);
+    fireEvent.click(autre);
+    await waitFor(() => expect(window.location.pathname).toBe('/tabs/explorer/article'));
+    const titre = (autre.textContent ?? '').split(/Cycle|Grossesse|Nutrition|Bien-être|Bébé|Santé intime/)[0];
+    await waitFor(() => expect([...container.querySelectorAll('h1')].some((h) => (h.textContent ?? '').includes(titre.trim()))).toBe(true));
+  });
+});

@@ -3,8 +3,10 @@ import { ARTICLES, CATEGORIES, NUTRITION, chercher, type Article, type Categorie
 import { all, byText, intercept, setShown, txt, type Behavior } from './dom';
 
 let vu = 'cycle';
+const listeners = new Set<() => void>();
+const choisir = (id: string) => { vu = id; listeners.forEach((f) => f()); };
 /** Ouvre un article embarqué (depuis l'accueil, « Cette semaine »…). */
-export function voirArticle(router: { push: (p: string, d?: any) => void }, id: string) { vu = id; router.push('/tabs/explorer/article', 'forward'); }
+export function voirArticle(router: { push: (p: string, d?: any) => void }, id: string) { choisir(id); router.push('/tabs/explorer/article', 'forward'); }
 export const articleVu = () => ARTICLES.find((a) => a.id === vu) ?? ARTICLES[0];
 
 /** Explorer : recherche et filtres sur les articles embarqués. */
@@ -20,7 +22,7 @@ const Explorer: Behavior = (root, { router }) => {
   list.after(empty);
   let cat: Categorie | null = null;
   const offs: (() => void)[] = [];
-  const open = (a: Article) => { vu = a.id; router.push('/tabs/explorer/article', 'forward'); };
+  const open = (a: Article) => { choisir(a.id); router.push('/tabs/explorer/article', 'forward'); };
   const paint = () => {
     const res = chercher(input.value, cat, getState().masquerBebe);
     chips.forEach((c) => { const on = txt(c) === cat; c.style.cssText = chipOff; if (on) { c.style.background = '#121F49'; c.style.color = '#FFFFFF'; } c.setAttribute('aria-pressed', String(on)); });
@@ -43,22 +45,29 @@ const Explorer: Behavior = (root, { router }) => {
   return () => { offs.forEach((f) => f()); list.remove(); empty.remove(); feature.onclick = null; };
 };
 
-/** Article : le texte de l'article choisi. */
+/** Article : le texte de l'article choisi. La page reste en mémoire quand on revient en arrière : elle se met à jour à chaque nouveau choix. */
 const Article: Behavior = (root) => {
-  const a = articleVu();
-  const h1 = root.querySelector('h1')!;
-  const intro = h1.nextElementSibling!.nextElementSibling as HTMLElement; // <p> d'introduction (après la mention « Exemple »)
-  const h2 = root.querySelector('h2')!;
-  const p2 = h2.nextElementSibling as HTMLElement;
-  h1.textContent = a.titre; intro.textContent = a.intro;
-  let anchor: HTMLElement = intro;
-  for (const s of a.sections) {
-    const hh = h2.cloneNode(false) as HTMLElement, pp = p2.cloneNode(false) as HTMLElement;
-    hh.textContent = s.h; pp.textContent = s.p; hh.dataset.gen = '1'; pp.dataset.gen = '1';
-    anchor.after(hh); hh.after(pp); anchor = pp;
-  }
-  h2.remove(); p2.remove();
-  return () => root.querySelectorAll('[data-gen]').forEach((e) => e.remove());
+  const h1 = root.querySelector('h1');
+  const intro = h1?.nextElementSibling?.nextElementSibling as HTMLElement | null | undefined; // <p> d'introduction (après la mention « Exemple »)
+  const h2 = root.querySelector('h2');
+  const p2 = h2?.nextElementSibling as HTMLElement | null | undefined;
+  if (!h1 || !intro || !h2 || !p2) return;
+  const render = () => {
+    const a = articleVu();
+    root.querySelectorAll('[data-gen]').forEach((e) => e.remove());
+    h1.textContent = a.titre; intro.textContent = a.intro;
+    let anchor: HTMLElement = p2;
+    a.sections.forEach((sec, i) => {
+      if (i === 0) { h2.textContent = sec.h; p2.textContent = sec.p; return; }
+      const hh = h2.cloneNode(false) as HTMLElement, pp = p2.cloneNode(false) as HTMLElement;
+      hh.textContent = sec.h; pp.textContent = sec.p; hh.dataset.gen = '1'; pp.dataset.gen = '1';
+      anchor.after(hh); hh.after(pp); anchor = pp;
+    });
+    root.closest('.ion-page')?.querySelector('.kiva-body')?.scrollTo?.(0, 0);
+  };
+  render();
+  listeners.add(render);
+  return () => { listeners.delete(render); root.querySelectorAll('[data-gen]').forEach((e) => e.remove()); };
 };
 
 /** Nutrition : les trois onglets (Fer, Calcium, Hydratation) changent les listes. */
@@ -74,7 +83,7 @@ const Nutrition: Behavior = (root, { router }) => {
   show(0);
   const offs = tabs.map((b, i) => intercept(b, () => show(i)));
   const id = () => (tabs.findIndex((b) => b.getAttribute('aria-pressed') === 'true') === 1 ? null : tabs.findIndex((b) => b.getAttribute('aria-pressed') === 'true') === 0 ? 'fer' : 'hydratation');
-  offs.push(...cards.map((c) => intercept(c, () => { const t = id(); if (t) { vu = t; router.push('/tabs/explorer/article', 'forward'); } })));
+  offs.push(...cards.map((c) => intercept(c, () => { const t = id(); if (t) { choisir(t); router.push('/tabs/explorer/article', 'forward'); } })));
   void byText;
   return () => offs.forEach((f) => f());
 };

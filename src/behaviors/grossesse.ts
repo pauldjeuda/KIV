@@ -118,16 +118,19 @@ const SemaineContenu: Behavior = (root, { router }) => {
   const tabs = all(root, 'button[aria-pressed]');
   const cards = all(root, 'a').filter((a) => a.querySelectorAll('span span').length >= 2).slice(0, 3);
   let on = 0;
-  const w = weekShown(), s = semaine(w);
-  const p = root.querySelector('h1')?.nextElementSibling; if (p) p.textContent = `Votre corps à ${w} SA.`;
+  const p = root.querySelector('h1')?.nextElementSibling;
   const onCss = tabs[0].style.cssText, offCss = tabs[1].style.cssText;
   const show = () => {
+    // la page reste en mémoire quand on revient en arrière : la semaine est relue à chaque affichage
+    const w = weekShown(), s = semaine(w);
+    if (p) p.textContent = `Votre corps à ${w} SA.`;
     const list = [s.corps, s.conseils, s.demander][on];
     tabs.forEach((b, i) => { b.setAttribute('aria-pressed', String(i === on)); b.style.cssText = i === on ? onCss : offCss; });
     cards.forEach((c, i) => { const [a, b] = [...c.querySelectorAll('span span')] as HTMLElement[]; a.textContent = list[i][0]; b.textContent = list[i][1]; });
   };
   show();
   const offs = tabs.map((b, i) => intercept(b, () => { on = i; show(); }));
+  offs.push(subscribe(show));
   // toucher une carte : l'article correspondant s'il existe, sinon l'explication de la carte
   const ART: Record<string, string> = { 'Jambes lourdes': 'jambes-lourdes', 'Bien manger': 'fer', 'Mieux dormir': 'sommeil', Sommeil: 'sommeil', Boire: 'hydratation', Valise: 'valise', Repos: 'sommeil', 'Premier rendez-vous': 'suivi-grossesse', Examens: 'suivi-grossesse' };
   offs.push(...cards.map((c) => intercept(c, () => {
