@@ -131,11 +131,15 @@ const SemaineContenu: Behavior = (root, { router }) => {
   show();
   const offs = tabs.map((b, i) => intercept(b, () => { on = i; show(); }));
   offs.push(subscribe(show));
-  // toucher une carte : l'article correspondant s'il existe, sinon l'explication de la carte
-  const ART: Record<string, string> = { 'Jambes lourdes': 'jambes-lourdes', 'Bien manger': 'fer', 'Mieux dormir': 'sommeil', Sommeil: 'sommeil', Boire: 'hydratation', Valise: 'valise', Repos: 'sommeil', 'Premier rendez-vous': 'suivi-grossesse', Examens: 'suivi-grossesse' };
-  offs.push(...cards.map((c) => intercept(c, () => {
+  // toucher une carte : l'article correspondant s'il existe, sinon l'explication complète de la carte
+  const ART: Record<string, string> = { 'Jambes lourdes': 'jambes-lourdes', 'Bien manger': 'fer', 'Mieux dormir': 'sommeil', Sommeil: 'sommeil', Boire: 'hydratation', Valise: 'valise', Repos: 'sommeil', 'Premier rendez-vous': 'cpn', Examens: 'cpn',
+    'Moustiquaire': 'paludisme-grossesse', 'Prévention du paludisme': 'paludisme-grossesse', 'Fer et acide folique': 'anemie-grossesse', 'Dépistages': 'depistages-grossesse', 'Compter les mouvements': 'mouvements', 'Une alimentation variée': 'manger-enceinte',
+    'Cuissons sûres': 'aliments-eviter', 'Boire de l’eau propre': 'eau-propre', 'Signes du travail': 'plan-naissance', 'Préparer le transport': 'plan-naissance', 'Se préparer à allaiter': 'allaitement-exclusif', 'La valise': 'valise', 'Médicaments et plantes': 'plantes-remedes', 'Nausées': 'nausees', 'Un rendez-vous régulier': 'cpn' };
+  offs.push(...cards.map((c, i) => intercept(c, () => {
     const [a, b] = [...c.querySelectorAll('span span')].map((x) => txt(x));
+    const plus = [semaine(weekShown()).corps, semaine(weekShown()).conseils, semaine(weekShown()).demander][on][i]?.[2];
     if (ART[a]) { voirArticle(router, ART[a]); return; }
+    if (plus) { void askInfo({ title: a, text: `${plus}\n\nTexte d’exemple, non validé par un professionnel de santé.` }); return; }
     void askInfo({ title: a, text: `${b}.\n\nSi cela vous inquiète ou si cela dure, parlez-en à votre sage-femme. Texte d’exemple, non validé par un professionnel de santé.` });
   })));
   return OFF(offs);

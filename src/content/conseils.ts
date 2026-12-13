@@ -1,0 +1,46 @@
+// Conseils de la semaine. TEXTES D'EXEMPLE, NON VALIDÉS par un professionnel de santé.
+// Inspirés des recommandations de l'OMS sur les soins prénatals (huit contacts, fer et acide folique, prévention du
+// paludisme, vaccin contre le tétanos) et adaptés à la vie au Cameroun. Dates et semaines : estimations.
+export type Conseil = { t: string; d: string; plus: string; de: number; a: number };
+const c = (t: string, d: string, plus: string, de = 4, a = 42): Conseil => ({ t, d, plus, de, a });
+
+export const CONSEILS: Conseil[] = [
+  c('Acide folique', 'Chaque jour, comme prescrit', 'L’acide folique (vitamine B9) aide à bien former le système nerveux du bébé. Il se prend surtout au début de la grossesse, aux doses données au centre de santé. Ne changez pas la dose sans avis.', 4, 14),
+  c('Premier rendez-vous', 'Au centre de santé, avant 3 mois', 'Le premier rendez-vous de suivi se prend de préférence avant 12 semaines. On y mesure la tension, le poids, on fait les premiers examens et on prépare le calendrier des visites suivantes.', 4, 12),
+  c('Petits repas', 'Peu à la fois, souvent', 'Si les nausées gênent, mangez de petites quantités plusieurs fois par jour : plantain, riz, pain, bouillie. Évitez les odeurs fortes et les plats très gras. Buvez par petites gorgées.', 5, 16),
+  c('Boire de l’eau propre', 'Bouillie, filtrée ou en bouteille', 'Buvez régulièrement. Si l’eau n’est pas sûre, faites-la bouillir ou filtrez-la, puis gardez-la dans un récipient couvert et propre. Une eau claire n’est pas forcément propre.'),
+  c('Moustiquaire', 'Dormez dessous chaque nuit', 'Le paludisme est plus dangereux pendant la grossesse. Dormez chaque nuit sous une moustiquaire imprégnée, en bon état, bien bordée. Les centres de santé en donnent souvent lors des consultations.'),
+  c('Fer et acide folique', 'Comprimés donnés en consultation', 'Le fer prévient l’anémie, très fréquente pendant la grossesse. Prenez les comprimés comme prescrit, de préférence avec un fruit (la vitamine C aide l’absorption) et loin du thé ou du café.', 8),
+  c('Alcool et tabac', 'Mieux vaut les éviter', 'L’alcool et le tabac peuvent nuire à la croissance du bébé. Évitez aussi la fumée des autres et la fumée épaisse des foyers : cuisinez si possible en plein air ou aérez bien.'),
+  c('Médicaments et plantes', 'Rien sans avis de santé', 'Certains médicaments et certaines plantes ou mélanges traditionnels ne conviennent pas pendant la grossesse. Montrez toujours à une sage-femme ou à un pharmacien ce que vous voulez prendre.'),
+  c('Cuissons sûres', 'Viande et poisson bien cuits', 'Une viande ou un poisson mal cuit peut contenir des microbes dangereux pour vous et le bébé. Évitez aussi le lait cru et lavez bien les fruits et les légumes.'),
+  c('Se laver les mains', 'Avant de manger et de cuisiner', 'Lavez-vous les mains avec du savon avant de cuisiner, avant de manger et après les toilettes. C’est l’un des gestes les plus efficaces contre les infections.'),
+  c('Dépistages', 'VIH, syphilis, hépatite B, sang', 'Au début du suivi, on propose des tests : VIH, syphilis, hépatite B, groupe sanguin, taux d’hémoglobine. Ils protègent votre santé et celle du bébé, et les traitements existent. Les résultats restent confidentiels.', 6, 24),
+  c('Marcher un peu', 'Une marche tranquille par jour', 'Bouger doucement aide le sommeil, l’humeur et la circulation. Marchez à votre rythme, aux heures fraîches, et arrêtez-vous si vous êtes essoufflée ou si vous avez mal.', 10, 38),
+  c('Dormir sur le côté', 'Côté gauche, avec un coussin', 'Plus la grossesse avance, mieux vaut dormir sur le côté plutôt que sur le dos. Un coussin entre les genoux et sous le ventre soulage.', 26),
+  c('Compter les mouvements', 'Notez ce que vous sentez', 'Prenez l’habitude de remarquer les mouvements de votre bébé chaque jour, à peu près aux mêmes heures. Si vous le sentez bouger nettement moins, ou plus du tout, consultez sans attendre.', 20),
+  c('Prévention du paludisme', 'Comprimés au centre de santé', 'À partir de 13 semaines environ, on propose à chaque consultation un traitement préventif contre le paludisme (la sulfadoxine-pyriméthamine, appelée SP). Prenez-le au centre de santé, sur place, comme indiqué.', 13),
+  c('Vaccin contre le tétanos', 'Vérifiez votre carnet', 'Le vaccin contre le tétanos protège la mère et le bébé le jour de la naissance. Montrez votre carnet de vaccination : on vous dira si une dose est à faire.', 8, 34),
+  c('Échographie', 'Notez vos questions avant', 'Une échographie est souvent proposée entre 18 et 22 semaines. Elle sert à regarder la croissance et la position du bébé. Écrivez vos questions dans Kiva pour ne rien oublier.', 16, 24),
+  c('Jambes lourdes', 'Surélevez les pieds', 'En fin de journée, allongez-vous les jambes un peu relevées, marchez un peu, buvez de l’eau. Un seul côté gonflé et douloureux demande un avis le jour même.', 16),
+  c('Votre dos', 'Gardez le dos droit, asseyez-vous bien', 'Quand vous portez de l’eau ou des charges, pliez les genoux, gardez le dos droit et demandez de l’aide. Une ceinture de soutien ou un massage doux peut soulager.', 20),
+  c('Soin de la bouche', 'Brossez-vous les dents', 'Les gencives saignent plus facilement pendant la grossesse. Brossez-vous les dents doucement deux fois par jour et consultez un dentiste si une dent fait mal.', 6),
+  c('Préparer le transport', 'Comment aller à la maternité ?', 'Choisissez dès maintenant où accoucher, comment y aller de jour comme de nuit, qui vous accompagne et qui garde la maison. Gardez un peu d’argent de côté pour le transport.', 24, 40),
+  c('La valise', 'Préparez-la quelques semaines avant', 'Carnet de santé, habits du bébé, pagnes propres, serviettes hygiéniques, savon, chargeur, eau et en-cas. Gardez-la près de la porte.', 28, 40),
+  c('Un donneur de sang', 'Pensez-y avant la naissance', 'Il peut arriver qu’un don de sang soit nécessaire. Parlez à vos proches : repérez des personnes prêtes à donner et connaissez votre groupe sanguin.', 28, 40),
+  c('Signes du travail', 'Quand partir ?', 'Partez si les contractions sont régulières et de plus en plus fortes, si vous perdez du liquide, si vous saignez ou si le bébé bouge moins. En cas de doute, ne restez pas à la maison.', 34),
+  c('Contractions d’entraînement', 'Elles vont et viennent', 'Certaines contractions irrégulières qui passent quand vous changez de position ou buvez sont normales. Si elles se rapprochent et deviennent douloureuses, allez à la maternité.', 30),
+  c('Se préparer à allaiter', 'Le lait maternel suffit', 'Le lait de la mère est le meilleur aliment du bébé, sans eau ni autre boisson jusqu’à 6 mois. Demandez à une sage-femme de vous montrer la bonne position avant la naissance.', 28, 42),
+  c('Écrire vos questions', 'Notez-les dans Kiva', 'On oublie vite une fois face à la sage-femme. Notez vos questions et vos inquiétudes au fur et à mesure, et emportez-les à chaque rendez-vous.'),
+  c('Vous faire aider', 'Un proche de confiance', 'Une grossesse se vit mieux entourée. Choisissez une personne de confiance qui peut vous accompagner aux rendez-vous et prendre le relais quand vous êtes fatiguée.'),
+  c('Respirer et se détendre', 'Quelques minutes par jour', 'Inspirez doucement par le nez, soufflez lentement par la bouche, quelques minutes, assise ou allongée. Cela calme les tensions et prépare au travail.', 20),
+  c('Contre la constipation', 'Fibres et eau', 'Mangez des fruits, des légumes, des haricots et buvez assez d’eau. Marchez un peu chaque jour. Parlez-en à votre sage-femme avant de prendre un laxatif.', 12),
+  c('Brûlures d’estomac', 'Évitez de vous allonger après manger', 'Faites des repas plus petits, évitez les plats très gras ou piquants le soir et dormez la tête un peu relevée.', 20),
+  c('Hygiène intime', 'À l’eau, sans produits parfumés', 'Une toilette à l’eau propre suffit. Évitez les douches vaginales et les produits parfumés. Des pertes qui sentent mauvais ou qui démangent demandent un avis.'),
+  c('Éviter la grande chaleur', 'Reposez-vous à l’ombre', 'Aux heures chaudes, restez à l’ombre, buvez et reposez-vous. Évitez les longs travaux sous le soleil, surtout en fin de grossesse.'),
+  c('Repos', 'Dormez dès que vous le pouvez', 'La fatigue est fréquente en début et en fin de grossesse. Reposez-vous dans la journée, et demandez de l’aide pour les travaux lourds.', 4, 14),
+  c('Une alimentation variée', 'Plantain, haricots, poisson, feuilles', 'Variez : féculents (manioc, plantain, riz, maïs), légumineuses (haricots, arachides), poisson bien cuit, œufs, feuilles vertes et fruits. Ajoutez un petit repas entre les repas.'),
+  c('Le linge du bébé', 'Lavez-le et faites-le sécher au soleil', 'Lavez les habits, pagnes et draps du bébé avec du savon doux, séchez-les au soleil et rangez-les dans un endroit propre et sec.', 32, 40),
+  c('Planification après la naissance', 'Parlez-en avant d’accoucher', 'Laisser un peu de temps (au moins deux ans) entre deux grossesses est bon pour votre santé et celle de l’enfant. Vous pouvez demander des informations sur les méthodes à la maternité.', 30, 42),
+  c('Un rendez-vous régulier', 'Ne manquez pas les consultations', 'Le suivi recommandé compte plusieurs consultations jusqu’à la naissance. Chacune permet de vérifier la tension, la croissance du bébé et de repérer tôt un problème.', 12),
+];

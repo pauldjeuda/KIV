@@ -5,6 +5,7 @@ import { showToast } from '../components/toast';
 import { iso, today } from '../data/dates';
 import { ago, dayOfLife, fmtDuration, lastOf, moralAlert, summary, type BabyLog, type LogKind, type Mood } from '../domain/baby';
 import { all, byText, intercept, txt, type Behavior } from './dom';
+import { signesDe, type Onglet, type Signe } from '../content/signes';
 
 const OFF = (offs: (() => void)[]) => () => offs.forEach((f) => f());
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -160,22 +161,60 @@ const PerteSoutien: Behavior = (root, { router }) => {
   return OFF(offs);
 };
 
-/** « Que ressentez-vous ? » : cases vides à chaque ouverture ; un seul signe met l'appel au 118 en avant. Aucun diagnostic. */
+/** « Que ressentez-vous ? » : trois onglets de signes (grossesse, après la naissance, autre). Un signe « urgent » met l'appel en avant ; un signe « dans la journée » invite à consulter aujourd'hui. Aucun diagnostic. */
 const Signes: Behavior = (root) => {
-  const boxes = all(root, 'label input[type=checkbox]') as HTMLInputElement[];
-  boxes.forEach((b) => { b.checked = false; });
+  const tabs = all(root, 'button[aria-pressed]');
+  const first = root.querySelector('label') as HTMLElement;
+  const tpl = first.cloneNode(true) as HTMLElement;
   const call = root.querySelector<HTMLElement>('a[href="tel:118"]')!;
   const banner = document.createElement('div');
   banner.dataset.nv = '1'; banner.setAttribute('role', 'alert');
   banner.style.cssText = 'display:none;flex-direction:column;gap:10px;background:#FFFFFF;border:2px solid #A32D1D;border-radius:20px;padding:14px;color:#A32D1D;font-weight:800;font-size:15px;line-height:1.4';
-  const msg = document.createElement('span'); msg.textContent = 'Un seul de ces signes suffit : appelez le 118 maintenant.';
+  const msg = document.createElement('span');
   const big = call.cloneNode(true) as HTMLElement;
   banner.append(msg, big);
-  boxes[0].closest('label')!.before(banner);
-  const upd = () => { banner.style.display = boxes.some((b) => b.checked) ? 'flex' : 'none'; };
-  boxes.forEach((b) => b.addEventListener('change', upd));
-  upd();
-  return () => boxes.forEach((b) => b.removeEventListener('change', upd));
+  first.before(banner);
+  const onCss = tabs[0].style.cssText, offCss = tabs[1].style.cssText, check = tabs[0].querySelector('svg')?.outerHTML ?? '';
+  tabs.forEach((b) => { b.dataset.h = '1'; }); // les onglets sont gérés ici (pas par la bascule automatique)
+  const ORDER: Onglet[] = ['enceinte', 'apres', 'autre'];
+  const mode = getState().mode;
+  let on = mode === 'naissance' ? 1 : 0;
+  let signes: Signe[] = [];
+  let labels: HTMLElement[] = [];
+  const upd = () => {
+    const coches = labels.map((l, i) => ({ s: signes[i], ok: (l.querySelector('input') as HTMLInputElement).checked })).filter((x) => x.ok).map((x) => x.s);
+    const urgent = coches.filter((s) => s.n === 'urgent');
+    if (!coches.length) { banner.style.display = 'none'; return; }
+    banner.style.display = 'flex';
+    if (urgent.length) {
+      const num = new Set(urgent.map((s) => s.appel ?? '118'));
+      const plus = [...new Set(urgent.map((s) => s.plus).filter(Boolean))].join(' ');
+      msg.textContent = `Un seul de ces signes suffit : ${num.has('118') ? 'appelez le 118 maintenant, ou allez au centre de santé ou à la maternité le plus proche.' : ''}${num.has('117') ? ' Pour votre sécurité, appelez le 117.' : ''} ${plus}`.replace(/\s+/g, ' ').trim();
+      big.style.display = '';
+    } else {
+      msg.textContent = 'Ces signes demandent un avis : consultez un professionnel de santé aujourd’hui. Si cela s’aggrave, appelez le 118.';
+      big.style.display = 'none';
+    }
+  };
+  const show = (i: number) => {
+    on = i;
+    tabs.forEach((b, j) => { b.setAttribute('aria-pressed', String(j === i)); b.style.cssText = j === i ? onCss : offCss; b.querySelector('svg')?.remove(); if (j === i && check) b.insertAdjacentHTML('afterbegin', check); });
+    labels.forEach((l) => l.remove());
+    signes = signesDe(ORDER[i], getState().masquerBebe);
+    let anchor: HTMLElement = banner;
+    labels = signes.map((s) => {
+      const l = tpl.cloneNode(true) as HTMLElement; l.dataset.gen = '1';
+      const box = l.querySelector('input') as HTMLInputElement; box.checked = false; box.style.flexShrink = '0';
+      const t = [...l.childNodes].find((n) => n.nodeType === 3) as Text | undefined; if (t) t.textContent = s.t; else l.append(s.t);
+      box.addEventListener('change', upd);
+      anchor.after(l); anchor = l; return l;
+    });
+    first.style.display = 'none';
+    upd();
+  };
+  show(on);
+  const offs = tabs.map((b, i) => intercept(b, () => show(i)));
+  return () => { offs.forEach((f) => f()); labels.forEach((l) => l.remove()); banner.remove(); first.style.display = ''; };
 };
 
 export const naissance: Record<string, Behavior> = { PostAccueil, PostBebe, Moral, Perte, PerteSoutien, Signes };

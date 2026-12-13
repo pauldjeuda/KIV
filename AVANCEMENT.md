@@ -222,3 +222,9 @@ La ligne sous « Aide et urgence » est maintenant toujours là : « Se déconne
 - Envoi du code sur le téléphone : requête native (évite un blocage possible du navigateur intégré avec Google).
 - Sécurité : jsPDF 3 -> 4.2.1 (faille critique signalée ; changement de version majeure, rapport PDF testé). Restent 6 alertes « high » dans Firebase/grpc (code serveur, non utilisé dans l'application) : à surveiller, pas de correctif sans changer de version majeure de Capacitor Firebase.
 - Documentation (ECRANS.md) mise à jour.
+
+## Contenus enrichis (articles, conseils, signes d'alerte)
+- Articles : 16 -> 44 (cycle, santé intime, grossesse, nutrition, bien-être, bébé). La carte « Quand consulter ? » et le bouton « Noter mes règles » s'adaptent au sujet.
+- Conseils par semaine : 38 conseils avec explication complète ; 3 par semaine, différents d'une semaine à l'autre ; ceux qui ont un article l'ouvrent.
+- Signes d'alerte : 7 -> 60, en 3 onglets (Enceinte, Après la naissance avec les signes du bébé, Autre). Deux niveaux : « urgent » (appeler le 118 ou aller à la maternité) et « consulter aujourd'hui ». Signes du bébé masqués en mode perte.
+- Tests de qualité (quantité, doublons, jamais de SAMU/119, jamais de diagnostic). Sources et limites : docs/CONTENUS.md. TEXTES D'EXEMPLE, NON VALIDÉS.

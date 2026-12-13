@@ -52,8 +52,15 @@ const Article: Behavior = (root) => {
   const h2 = root.querySelector('h2');
   const p2 = h2?.nextElementSibling as HTMLElement | null | undefined;
   if (!h1 || !intro || !h2 || !p2) return;
+  // carte « Quand consulter ? » et bouton « Noter mes règles » : adaptés au sujet de l'article
+  const quand = byText(root, 'a', /^Quand consulter/)[0];
+  const sous = quand?.querySelectorAll('span span')[1] as HTMLElement | undefined;
+  const noter = byText(root, 'a', /^Noter mes règles/)[0];
+  const QUAND: Record<string, string> = { Cycle: 'Règles très douloureuses ou absentes', Grossesse: 'Saignement, convulsions, bébé qui bouge moins', Nutrition: 'Grande fatigue, vertiges, vomissements', 'Bien-être': 'Si cela dure ou vous pèse', Bébé: 'Bébé qui ne tète plus, fièvre, mère qui saigne', 'Santé intime': 'Pertes, douleurs, brûlures' };
   const render = () => {
     const a = articleVu();
+    if (sous) sous.textContent = QUAND[a.cat] ?? QUAND.Cycle;
+    if (noter) setShown(noter, a.cat === 'Cycle');
     root.querySelectorAll('[data-gen]').forEach((e) => e.remove());
     h1.textContent = a.titre; intro.textContent = a.intro;
     let anchor: HTMLElement = p2;

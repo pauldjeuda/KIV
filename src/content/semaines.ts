@@ -1,5 +1,6 @@
+import { CONSEILS } from './conseils';
 // Contenu embarqué par semaine (4 à 42 SA). TEXTES D'EXEMPLE, NON VALIDÉS par un professionnel de santé.
-export type Item = readonly [titre: string, detail: string];
+export type Item = readonly [titre: string, detail: string, plus?: string];
 export type Semaine = { sa: number; taille: string; poids: string; comme: string; bebe: string; corps: readonly Item[]; conseils: readonly Item[]; demander: readonly Item[]; titreCarte: string; sousCarte: string };
 
 // repères approximatifs : [SA, taille (cm), poids (g), comparaison]
@@ -26,8 +27,15 @@ const T = {
 } as const;
 const SPECIAL: Record<number, string> = { 4: 'L’embryon vient de s’installer. Ce stade est très précoce.', 8: 'Les bras et les jambes se dessinent. Le cœur bat.', 12: 'Il a maintenant tous ses organes. Les doigts sont formés.', 20: 'La moitié du chemin. Vous commencez souvent à sentir ses mouvements.', 28: 'Il ouvre les yeux et réagit à la lumière et aux sons.', 36: 'Ses poumons sont presque prêts. Il descend peu à peu.', 40: 'Le terme estimé est là. Un accouchement peut se faire avant ou après cette date.' };
 
+/** Trois conseils propres à la semaine, tirés d'une réserve de conseils qui ne se répètent pas d'une semaine à l'autre. */
+export function conseilsDe(w: number): Item[] {
+  const l = CONSEILS.filter((c) => c.de <= w && w <= c.a);
+  const dep = (w * 3) % l.length;
+  return [0, 1, 2].map((k) => { const c = l[(dep + k) % l.length]; return [c.t, c.d, c.plus] as const; });
+}
+
 export function semaine(sa: number): Semaine {
   const w = Math.min(42, Math.max(4, sa));
   const r = repere(w); const t = T[w <= 13 ? 1 : w <= 27 ? 2 : 3];
-  return { sa: w, taille: fmtCm(r.cm), poids: fmtG(r.g), comme: r.comme, bebe: SPECIAL[w] ?? t.bebe, corps: t.corps, conseils: t.conseils, demander: t.demander, titreCarte: t.carte[0], sousCarte: t.carte[1] };
+  return { sa: w, taille: fmtCm(r.cm), poids: fmtG(r.g), comme: r.comme, bebe: SPECIAL[w] ?? t.bebe, corps: t.corps, conseils: conseilsDe(w), demander: t.demander, titreCarte: t.carte[0], sousCarte: t.carte[1] };
 }
