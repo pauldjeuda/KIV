@@ -27,7 +27,11 @@ export default function ReseauWatcher() {
       else window.setTimeout(() => { if (!annule && !etat.majRefusee && LIBRE(window.location.pathname)) router.push('/etat/mise-a-jour', 'forward'); }, 15000);
     };
     const t = window.setTimeout(() => void propose(), 4000);
-    return () => { annule = true; window.clearTimeout(t); stop(); };
+    // retour dans l'application : on revérifie, au plus une fois par heure
+    let derniere = Date.now();
+    const retour = () => { if (document.visibilityState === 'visible' && Date.now() - derniere > 3600_000) { derniere = Date.now(); void propose(); } };
+    document.addEventListener('visibilitychange', retour);
+    return () => { annule = true; window.clearTimeout(t); document.removeEventListener('visibilitychange', retour); stop(); };
   }, [router]);
   return null;
 }

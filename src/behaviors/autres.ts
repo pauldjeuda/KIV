@@ -11,6 +11,8 @@ import { demanderEmpreinte, empreinteDisponible } from '../data/biometrie';
 import { changerIcone } from '../data/icone';
 import { enLigne } from '../data/reseau';
 import { ouvrirLien } from '../data/miseajour';
+import { autorise, installationPossible, ouvrirReglagesInstallation, telechargerEtInstaller } from '../data/installation';
+import { enMo } from '../domain/update';
 import { etat } from '../data/etat';
 import { deconnecter, supprimerCompteEnLigne } from '../data/auth';
 import { lire, sauvegarder, supprimerCopie } from '../data/sauvegarde';
@@ -272,13 +274,38 @@ const Supprimer: Behavior = (root, { router }) => {
 const MiseAJour: Behavior = (root, { router }) => {
   const offs: (() => void)[] = [];
   const ok = byText(root, 'a', /^Mettre à jour/)[0];
-  // « Mettre à jour » ouvre la page de téléchargement annoncée ; sans mise à jour connue, on le dit simplement
-  if (ok) offs.push(intercept(ok, async () => {
-    if (!etat.maj) { showToast('Kiva est à jour'); router.goBack(); return; }
-    await ouvrirLien(etat.maj.url); router.goBack();
-  }));
   const later = byText(root, 'a', /^Plus tard/)[0];
-  if (later) offs.push(intercept(later, () => { etat.majRefusee = true; router.goBack(); }));
+  const texte = ok?.firstChild as Text | null;
+  const normal = texte?.textContent ?? 'Mettre à jour';
+  let occupe = false;
+  // [NOUVEAU] numéro et taille de la version annoncée
+  const info = etat.maj;
+  const p = byText(root, 'p', /^Elle corrige/)[0];
+  if (p && info) {
+    const v = document.createElement('p'); v.dataset.nv = '1';
+    v.style.cssText = 'margin:0;font-size:13px;font-weight:800;color:#121F49';
+    v.textContent = `Version ${info.version}${info.taille ? ` · ${enMo(info.taille)}` : ''}`;
+    p.after(v); offs.push(() => v.remove());
+  }
+  const etiquette = (t: string) => { if (texte) texte.textContent = t; };
+  // téléchargement dans l'application, vérification du fichier, puis installation par Android
+  if (ok) offs.push(intercept(ok, async () => {
+    if (occupe) return;
+    occupe = true; // pris tout de suite : un deuxième appui ne lance rien
+    try {
+      if (!info) { showToast('Kiva est à jour'); router.goBack(); return; }
+      if (!installationPossible()) { await ouvrirLien(info.apkUrl); return; }
+      if (!(await autorise())) {
+        const go = await askConfirm({ title: 'Autoriser l’installation', text: 'Android demande votre accord pour que Kiva installe sa mise à jour. Une page de réglages va s’ouvrir : activez « Autoriser depuis cette source », puis revenez dans Kiva et appuyez de nouveau sur « Mettre à jour ».', ok: 'Ouvrir les réglages' });
+        if (go) await ouvrirReglagesInstallation();
+        return;
+      }
+      ok.style.opacity = '.7'; etiquette('Téléchargement… 0 %');
+      const r = await telechargerEtInstaller(info, (pct) => etiquette(`Téléchargement… ${pct} %`));
+      if (!r.ok) showToast(r.message);
+    } finally { occupe = false; ok.style.opacity = ''; etiquette(normal); }
+  }));
+  if (later) offs.push(intercept(later, () => { if (occupe) { showToast('Téléchargement en cours'); return; } etat.majRefusee = true; router.goBack(); }));
   return OFF(offs);
 };
 

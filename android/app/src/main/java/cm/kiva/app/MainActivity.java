@@ -7,6 +7,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(KivaIconPlugin.class);
+        registerPlugin(KivaUpdatePlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

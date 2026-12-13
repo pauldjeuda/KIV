@@ -1,10 +1,12 @@
 import { render, waitFor, cleanup, fireEvent } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
-const r = vi.hoisted(() => ({ ecouteur: null as null | ((c: boolean) => void), enLigne: true, maj: null as null | { versionCode: number; url: string }, ouverts: [] as string[] }));
+const r = vi.hoisted(() => ({ ecouteur: null as null | ((c: boolean) => void), enLigne: true, maj: null as null | typeof MAJ, ouverts: [] as string[] }));
+const MAJ = { versionCode: 99, version: '0.1.99', apkUrl: 'https://github.com/pauldjeuda/KIV/releases/download/v0.1.99/Kiva-v0.1.99.apk', sha256: 'a'.repeat(64), shaUrl: null, taille: 6291456 };
 vi.mock('./data/reseau', () => ({ enLigne: async () => r.enLigne, surChangement: (f: (c: boolean) => void) => { r.ecouteur = f; return () => { r.ecouteur = null; }; } }));
 vi.mock('./data/miseajour', () => ({ miseAJourDisponible: async () => r.maj, ouvrirLien: async (u: string) => { r.ouverts.push(u); } }));
 
+vi.mock('./data/installation', () => ({ installationPossible: () => false, autorise: async () => true, ouvrirReglagesInstallation: async () => {}, telechargerEtInstaller: async () => ({ ok: true }), nettoyer: async () => {} }));
 import App from './App';
 import { etat } from './data/etat';
 import { setState } from './data/store';
@@ -47,14 +49,14 @@ describe('hors connexion', () => {
 
 describe('mise à jour', () => {
   test('proposée quand une version plus récente existe, « Mettre à jour » ouvre le lien', async () => {
-    r.maj = { versionCode: 99, url: 'https://exemple.test/kiva.apk' };
+    r.maj = MAJ;
     const { container } = ouvrir('/tabs/accueil');
     await waitFor(() => expect(window.location.pathname).toBe('/etat/mise-a-jour'), { timeout: 8000 });
     fireEvent.click(await vu(container, 'a', /^Mettre à jour/));
-    await waitFor(() => expect(r.ouverts).toEqual(['https://exemple.test/kiva.apk']));
+    await waitFor(() => expect(r.ouverts).toEqual([MAJ.apkUrl]));
   }, 12000);
   test('« Plus tard » : plus reproposée pendant cette ouverture', async () => {
-    etat.maj = { versionCode: 99, url: 'https://exemple.test/kiva.apk' };
+    etat.maj = MAJ;
     const { container } = ouvrir('/etat/mise-a-jour');
     fireEvent.click(await vu(container, 'a', /^Plus tard/));
     expect(etat.majRefusee).toBe(true);

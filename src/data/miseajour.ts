@@ -1,7 +1,7 @@
 import { Capacitor } from '@capacitor/core';
-import { lireVersion, plusRecente, type MajInfo } from '../domain/update';
+import { lireRelease, plusRecente, type MajInfo } from '../domain/update';
 
-const URL_VERSION = 'https://firestore.googleapis.com/v1/projects/kiva-441ac/databases/(default)/documents/config/version';
+const URL_RELEASE = 'https://api.github.com/repos/pauldjeuda/KIV/releases/latest';
 
 /** Numéro de version installé (Android : versionCode). Dans le navigateur : inconnu, donc jamais de mise à jour proposée. */
 async function versionInstallee(): Promise<number> {
@@ -9,15 +9,15 @@ async function versionInstallee(): Promise<number> {
   try { return Number((await (await import('@capacitor/app')).App.getInfo()).build); } catch { return NaN; }
 }
 
-/** Renvoie la mise à jour disponible, ou null (à jour, hors connexion, document absent : jamais d'erreur visible). */
+/** Renvoie la mise à jour disponible, ou null (à jour, hors connexion, réponse douteuse : jamais d'erreur visible). */
 export async function miseAJourDisponible(): Promise<MajInfo | null> {
   try {
     const installee = await versionInstallee();
     if (!Number.isFinite(installee)) return null;
-    const ctrl = new AbortController(); const t = window.setTimeout(() => ctrl.abort(), 6000);
-    const r = await fetch(URL_VERSION, { signal: ctrl.signal, cache: 'no-store' }).finally(() => window.clearTimeout(t));
+    const ctrl = new AbortController(); const t = window.setTimeout(() => ctrl.abort(), 8000);
+    const r = await fetch(URL_RELEASE, { signal: ctrl.signal, cache: 'no-store', headers: { Accept: 'application/vnd.github+json' } }).finally(() => window.clearTimeout(t));
     if (!r.ok) return null;
-    const info = lireVersion(await r.json());
+    const info = lireRelease(await r.json());
     return plusRecente(info, installee) ? info : null;
   } catch { return null; }
 }
