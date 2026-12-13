@@ -62,9 +62,9 @@ describe('compte : Google', () => {
 });
 
 describe('compte : e-mail', () => {
-  test('le bouton E-mail ouvre la connexion', async () => {
+  test('le bouton Mot de passe ouvre la connexion', async () => {
     const { container } = await ouvrir('/compte');
-    fireEvent.click(await vu(container, 'a', /^E-mail$/));
+    fireEvent.click(await vu(container, 'a', /^Mot de passe$/));
     await waitFor(() => expect(window.location.pathname).toBe('/connexion'));
   });
   test('connexion : champs vérifiés avant tout appel', async () => {

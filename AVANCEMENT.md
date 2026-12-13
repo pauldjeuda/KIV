@@ -208,3 +208,8 @@ Vérifié dans un navigateur : 46 écrans, chaque bouton cliqué puis retour : a
 
 ## Moi : ligne de connexion toujours visible
 La ligne sous « Aide et urgence » est maintenant toujours là : « Se déconnecter » si un compte est connecté, « Se connecter » sinon (ouvre l'écran Compte). Elle était cachée sans compte, et collée sous la barre du bas (il fallait faire défiler). La déconnexion efface le compte du téléphone même si la déconnexion en ligne échoue ; les données restent sur le téléphone.
+
+## Code de connexion par e-mail (remplace le SMS simulé)
+- Écran Compte : champ « Adresse e-mail » à la place du téléphone ; le bouton « E-mail » devient « Mot de passe ».
+- Écran du code : 6 cases (au lieu de 4), adresse masquée, compte à rebours de 60 s, vrai renvoi, vrai contrôle. Le code 4921 n'existe plus.
+- Service d'envoi : script Google gratuit `docs/apps-script/Code.gs` (guide : `docs/CODE-EMAIL.md`). Testé ici en simulation (envoi, bon et mauvais code, 5 essais, rejeu refusé, signature du jeton). Pas encore testé avec un vrai Google : il manque l'URL du script (`URL_SERVICE_CODE` dans `src/data/codeMail.ts`).

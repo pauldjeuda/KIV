@@ -5,6 +5,7 @@ import { showToast } from '../components/toast';
 import { all, byText, choice, intercept, type Behavior } from './dom';
 import { goTo } from './go';
 import { withWait } from '../components/wait';
+import { demanderCode } from '../data/codeMail';
 import { connecterEmail, connecterGoogle, creerCompteEmail, envoyerReinitialisation, type Compte, type Resultat } from '../data/auth';
 import { prenomDepuisNom, verifierConnexion, verifierInscription, emailValide } from '../domain/auth';
 
@@ -18,7 +19,7 @@ function compteConnecte(router: Parameters<typeof goTo>[0], c: Compte) {
 /** Appel réseau avec garde contre le double appui ; le message d'erreur est montré tel quel. */
 function enCours<T>(a: HTMLElement, f: () => Promise<Resultat<T>>, ok: (v: T) => void) {
   if (a.dataset.busy) return;
-  a.dataset.busy = '1'; a.style.opacity = '.6'; showToast('Connexion en cours…');
+  a.dataset.busy = '1'; a.style.opacity = '.6'; showToast('Un instant…');
   void f().then((r) => {
     if (r.ok) ok(r.valeur); else if (!r.annule) showToast(r.message);
   }).finally(() => { delete a.dataset.busy; a.style.opacity = ''; });
@@ -40,13 +41,14 @@ const Compte: Behavior = (root, { router }) => {
   const offs: (() => void)[] = [];
   const go = byText(root, 'a', /^Recevoir le code/)[0];
   if (go) offs.push(intercept(go, () => {
-    if (input.value.replace(/\D/g, '').length < 8) { showToast('Entrez votre numéro (exemple : 6 12 34 56 78)'); input.focus(); return; }
-    withWait(900, () => router.push('/code-sms', 'forward'));
+    if (!emailValide(input.value)) { showToast('Entrez votre adresse e-mail (exemple : prenom@exemple.com)'); input.focus(); return; }
+    // le code part par e-mail ; on passe à l'écran suivant seulement s'il est bien parti
+    enCours(go, () => demanderCode(input.value), () => { showToast('Code envoyé : regardez vos e-mails'); router.push('/code-sms', 'forward'); });
   }));
   for (const a of byText(root, 'a', /^Continuer sans compte/)) offs.push(intercept(a, () => goTo(router, '/tabs/accueil')));
   // Google : vraie connexion Android. Sans réseau ou sans configuration, un message le dit et l'application reste utilisable.
   for (const a of byText(root, 'a', /Google$/)) offs.push(intercept(a, () => enCours(a, connecterGoogle, (c) => compteConnecte(router, c))));
-  for (const a of byText(root, 'a', /^E-mail$/)) offs.push(intercept(a, () => router.push('/connexion', 'forward')));
+  for (const a of byText(root, 'a', /^Mot de passe$/)) offs.push(intercept(a, () => router.push('/connexion', 'forward')));
   return () => offs.forEach((f) => f());
 };
 
