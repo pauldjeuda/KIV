@@ -1,5 +1,6 @@
 import { Capacitor } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
+import { tr } from '../i18n/tr';
 import { getAnalysis, getState } from './store';
 import { iso, today } from './dates';
 import { flagsOf, planReminders, KEYS } from '../domain/reminders';
@@ -30,7 +31,7 @@ export async function syncNotifications() {
     if (!plan.length || (await LocalNotifications.checkPermissions()).display !== 'granted') return;
     await LocalNotifications.schedule({
       notifications: plan.map((p) => ({
-        id: p.id, title: p.title, body: p.body,
+        id: p.id, title: tr(p.title), body: tr(p.body),
         schedule: p.at ? { at: new Date(p.at), allowWhileIdle: false } : { on: { hour: p.daily!.hour, minute: p.daily!.minute }, allowWhileIdle: false },
       })),
     });

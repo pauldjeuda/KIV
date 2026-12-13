@@ -1,6 +1,7 @@
 import { Capacitor } from '@capacitor/core';
 import { Filesystem, Directory } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
+import { tr } from '../i18n/tr';
 import { buildReport, type ReportInput } from '../domain/report';
 
 const FILE = 'kiva-rapport-medecin.pdf';
@@ -12,11 +13,11 @@ export async function makePdf(input: ReportInput): Promise<ArrayBuffer> {
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
   let y = 20;
   const room = (n: number) => { if (y + n > 280) { doc.addPage(); y = 20; } };
-  doc.setFont('helvetica', 'bold'); doc.setFontSize(18); doc.text(r.titre, 15, y); y += 10;
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(18); doc.text(tr(r.titre), 15, y); y += 10;
   for (const s of r.sections) {
-    room(14); doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.text(s.titre, 15, y); y += 7;
+    room(14); doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.text(tr(s.titre), 15, y); y += 7;
     doc.setFont('helvetica', 'normal'); doc.setFontSize(11);
-    for (const l of s.lignes) { for (const part of doc.splitTextToSize(l, 180) as string[]) { room(6); doc.text(part, 15, y); y += 5.5; } }
+    for (const l of s.lignes) { for (const part of doc.splitTextToSize(tr(l), 180) as string[]) { room(6); doc.text(part, 15, y); y += 5.5; } }
     y += 4;
   }
   return doc.output('arraybuffer');

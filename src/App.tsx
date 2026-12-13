@@ -13,6 +13,8 @@ import WaitHost from './components/WaitHost';
 import LockWatcher from './components/LockWatcher';
 import ReseauWatcher from './components/ReseauWatcher';
 import PromptHost from './components/PromptHost';
+import Traducteur from './i18n/Traducteur';
+import SelecteurLangue from './i18n/SelecteurLangue';
 
 setupIonicReact({ mode: 'md', animated: true, hardwareBackButton: false });
 
@@ -23,10 +25,12 @@ export default function App() {
         <AppRoutes />
         <LockWatcher />
         <ReseauWatcher />
+        <SelecteurLangue />
       </IonReactRouter>
       <ToastHost />
       <WaitHost />
       <PromptHost />
+      <Traducteur />
     </IonApp>
   );
 }

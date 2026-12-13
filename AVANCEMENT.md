@@ -235,3 +235,12 @@ La ligne sous « Aide et urgence » est maintenant toujours là : « Se déconne
 - Les nouvelles données (vaccins, mesures, visites) sont dans la sauvegarde chiffrée et l'export.
 - CALENDRIER D'EXEMPLE, NON VALIDÉ : à comparer au programme élargi de vaccination du Cameroun. Aucun jugement sur la croissance.
 - Tests : `src/domain/carnet.test.ts`, `src/etape12.test.tsx`.
+
+## Anglais [NOUVEAU]
+- Bouton « English / Français » sur le premier écran (Bienvenue) et dans « Moi », en haut au centre. Le changement recharge l'application ; le choix est gardé sur le téléphone. Le français reste la langue par défaut.
+- Méthode : les écrans restent écrits en français ; en anglais, un traducteur (src/i18n/Traducteur.tsx) remplace chaque texte affiché par sa traduction (dictionnaire src/i18n/en_ui.ts et src/i18n/parts/). Les textes avec un nombre ou un nom utilisent des modèles (`{}`). Un texte sans traduction reste en français (jamais de vide).
+- Les comportements des écrans continuent de chercher par texte français (`txt()` relit le texte d'origine). Les libellés d'accessibilité (aria-label : Fermer, Retour…) restent en français : les écrans s'en servent pour se repérer. Limite connue : un lecteur d'écran les lit en français.
+- Traduits aussi : articles (44), conseils (38), signes d'alerte (60), semaines 4 à 42, listes de nutrition, calendrier de vaccination, messages et fenêtres, notifications, SMS d'aide, rapport PDF, recherche d'articles (cherche aussi en anglais), dates (mois et jours).
+- Numéros d'urgence inchangés : 118, 117, 113 (jamais de SAMU ni de 119).
+- TRADUCTIONS FAITES SANS RELECTURE PAR UNE PERSONNE : à faire relire, surtout les textes de santé (qui restent des textes d'exemple, non validés).
+- Tests : `src/i18n/*.test.ts(x)` (tout le contenu est traduit, modèles, dates, pluriels, traducteur, bouton de langue).

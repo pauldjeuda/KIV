@@ -1,5 +1,7 @@
 // Articles embarqués. TEXTES D'EXEMPLE, EN ATTENTE DE RELECTURE MÉDICALE. Aucun diagnostic.
 import { ARTICLES_PLUS } from './articlesPlus';
+import { estAnglais } from '../i18n/lang';
+import { tr } from '../i18n/tr';
 export type Categorie = 'Cycle' | 'Grossesse' | 'Nutrition' | 'Bien-être' | 'Bébé' | 'Santé intime';
 export type Article = { id: string; titre: string; cat: Categorie; minutes: number; intro: string; sections: { h: string; p: string }[] };
 
@@ -40,6 +42,8 @@ export function chercher(q: string, cat: Categorie | null, masquerBebe: boolean)
     if (cat && a.cat !== cat) return false;
     if (masquerBebe && (a.cat === 'Bébé' || a.cat === 'Grossesse')) return false;
     if (!needle) return true;
-    return n(`${a.titre} ${a.cat} ${a.intro} ${a.sections.map((s) => s.h + ' ' + s.p).join(' ')}`).includes(needle);
+    const texte = `${a.titre} ${a.cat} ${a.intro} ${a.sections.map((s) => s.h + ' ' + s.p).join(' ')}`;
+    // en anglais, on cherche aussi dans la traduction affichée
+    return n(estAnglais ? `${texte} ${tr(a.titre)} ${tr(a.cat)} ${tr(a.intro)} ${a.sections.map((s) => tr(s.h) + ' ' + tr(s.p)).join(' ')}` : texte).includes(needle);
   });
 }

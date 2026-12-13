@@ -1,3 +1,4 @@
+import { tr } from '../i18n/tr';
 // Message d'aide envoyé à un proche : on choisit quoi partager.
 /** Numéro camerounais à 9 chiffres commençant par 6 : +237 ajouté. Sinon les chiffres saisis sont gardés. */
 export function normalizePhone(raw: string): string | null {
@@ -10,8 +11,8 @@ export function normalizePhone(raw: string): string | null {
 }
 export function buildMessage(text: string, o: { enceinte: boolean; position?: { lat: number; lon: number } | null }): string {
   const parts = [text.trim()];
-  if (o.enceinte) parts.push('Je suis enceinte.');
-  if (o.position) parts.push(`Ma position : https://maps.google.com/?q=${o.position.lat.toFixed(5)},${o.position.lon.toFixed(5)}`);
+  if (o.enceinte) parts.push(tr('Je suis enceinte.'));
+  if (o.position) parts.push(tr(`Ma position : https://maps.google.com/?q=${o.position.lat.toFixed(5)},${o.position.lon.toFixed(5)}`));
   return parts.filter(Boolean).join(' ');
 }
 export const smsUrl = (tel: string, body: string) => `sms:${tel}?body=${encodeURIComponent(body)}`;

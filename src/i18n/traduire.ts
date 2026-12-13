@@ -1,0 +1,59 @@
+import { DICT, MOTIFS } from './en';
+
+/**
+ * Traduction de l'interface : les écrans sont écrits en français ; en anglais, chaque texte affiché est remplacé
+ * par sa traduction (dictionnaire exact, puis modèles avec {} pour les textes qui contiennent un nombre ou un nom).
+ * Un texte sans traduction reste en français (jamais de texte vide) et est noté dans `window.__nonTraduits`.
+ */
+const MOIS: Record<string, string> = { janvier: 'January', février: 'February', mars: 'March', avril: 'April', mai: 'May', juin: 'June', juillet: 'July', août: 'August', septembre: 'September', octobre: 'October', novembre: 'November', décembre: 'December' };
+const JOURS: Record<string, string> = { dimanche: 'Sunday', lundi: 'Monday', mardi: 'Tuesday', mercredi: 'Wednesday', jeudi: 'Thursday', vendredi: 'Friday', samedi: 'Saturday' };
+const ABR: Record<string, string> = { janv: 'Jan', févr: 'Feb', avr: 'Apr', juil: 'Jul', sept: 'Sep', oct: 'Oct', nov: 'Nov', déc: 'Dec', lun: 'Mon', mar: 'Tue', mer: 'Wed', jeu: 'Thu', ven: 'Fri', sam: 'Sat', dim: 'Sun' };
+
+const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const modeles = MOTIFS.map(([fr, en]) => {
+  const parts = fr.split('{}');
+  return { re: new RegExp('^' + parts.map(esc).join('([\\s\\S]*?)') + '$'), en };
+});
+
+/** Dates écrites par l'application (« 5 décembre 2026 », « Mardi 12 », « mai 2026 ») : on remplace les noms de mois et de jours. */
+function dates(s: string): string | null {
+  let touche = false;
+  const r = s.replace(/\p{L}+/gu, (w) => { const k = w.toLowerCase(); const v = MOIS[k] ?? JOURS[k]; if (v) { touche = true; return v; } return w; });
+  return touche && !/[àâçéèêëîïôûùüœ]/i.test(r.replace(/\bé\b/g, '')) ? r : null;
+}
+
+export function traduire(texte: string): string | null {
+  const m = texte.match(/^(\s*)([\s\S]*?)(\s*)$/);
+  if (!m || !m[2]) return null;
+  const [, av, c, ap] = m;
+  const t = coeur(c);
+  return t === null ? null : av + t + ap;
+}
+
+function coeur(c: string): string | null {
+  const exact = DICT[c];
+  if (exact !== undefined) return exact;
+  for (const { re, en } of modeles) {
+    const x = c.match(re);
+    if (x) { let i = 0; return en.replace(/\{\}/g, () => { const g = x[++i] ?? ''; return coeur(g) ?? g; }); }
+  }
+  // plusieurs lignes ou plusieurs phrases séparées par une ligne vide
+  if (c.includes('\n')) {
+    const lignes = c.split('\n'); const out = lignes.map((l) => (l.trim() ? coeur(l.trim()) ?? l : l));
+    return out.some((x, i) => x !== lignes[i]) ? out.join('\n') : null;
+  }
+  // liste séparée par des virgules (« Crampes, Fatigue ») : chaque morceau est traduit
+  if (c.includes(', ')) {
+    const morceaux = c.split(', '); const out = morceaux.map((x) => coeur(x) ?? x);
+    if (out.some((x, i) => x !== morceaux[i])) return out.join(', ');
+  }
+  const d = dates(c);
+  if (d) return d;
+  const ab = ABR[c.toLowerCase().replace(/\.$/, '')];
+  return ab ?? null;
+}
+
+/** Pour les essais : un texte sans traduction qui ressemble à du français. */
+export const nonTraduits = new Set<string>();
+const FR = /[àâçéèêëîïôûùüœÀÉÈÊ]|\b(le|la|les|un|une|des|vous|votre|vos|pour|avec|dans|sur|pas|est|et|de|du|ce|cette|mon|mes|ma|je|jour|jours|semaine|règles|bébé|aucun|aucune|ajouter|supprimer|enregistrer)\b/i;
+export function noterNonTraduit(t: string) { const c = t.trim(); if (c.length > 2 && FR.test(c) && !/^\d/.test(c)) { nonTraduits.add(c); (window as unknown as { __nonTraduits?: string[] }).__nonTraduits = [...nonTraduits]; } }

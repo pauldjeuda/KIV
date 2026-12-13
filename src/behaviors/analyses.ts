@@ -6,7 +6,7 @@ import { iso, today } from '../data/dates';
 import { periods } from '../domain/periods';
 import { parse } from '../data/dates';
 import { gap } from '../domain/periods';
-import { byText, intercept, setShown, type Behavior } from './dom';
+import { byText, intercept, setShown, txt, type Behavior } from './dom';
 
 const ABR = ['Janv.', 'Févr.', 'Mars', 'Avr.', 'Mai', 'Juin', 'Juil.', 'Août', 'Sept.', 'Oct.', 'Nov.', 'Déc.'];
 const median = (a: number[]) => { const s = [...a].sort((x, y) => x - y); const m = s.length >> 1; return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2); };
@@ -16,7 +16,7 @@ const Analyses: Behavior = (root) => {
   const sub = byText(root, 'span,p,div', /^Sur vos \d+ derniers cycles\.$/)[0];
   const vals = [...root.querySelectorAll<HTMLElement>('span')].filter((s) => s.style.fontSize === '24px' && s.children.length === 0);
   const h2s = [...root.querySelectorAll('h2')];
-  const hBars = h2s.find((h) => h.textContent === 'Durée des cycles')!;
+  const hBars = h2s.find((h) => txt(h) === 'Durée des cycles')!;
   const bars = hBars.nextElementSibling as HTMLElement;
   const legend = bars.nextElementSibling as HTMLElement;
   const hSym = h2s.find((h) => /Avant vos règles/.test(h.textContent ?? ''))!;

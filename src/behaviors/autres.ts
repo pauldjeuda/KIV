@@ -1,6 +1,8 @@
 import { getState, setState, subscribe, wipeState, type Mode } from '../data/store';
 import { showToast } from '../components/toast';
 import { all, byText, intercept, txt, type Behavior } from './dom';
+import { LANG } from '../i18n/lang';
+import { origine } from '../i18n/Traducteur';
 import { goTo } from './go';
 import { lock, Code } from './verrou';
 import { askNotificationPermission, syncNotifications } from '../data/notifs';
@@ -184,7 +186,7 @@ async function restaurerSauvegarde() {
   if ('aucune' in r.valeur) { showToast('Aucune sauvegarde trouvée sur ce compte'); return; }
   if ('mauvaisMotDePasse' in r.valeur) { showToast('Mot de passe incorrect, ou copie abîmée'); return; }
   const { restauration: s } = r.valeur;
-  const quand = s.le ? new Date(s.le).toLocaleDateString('fr-FR') : 'date inconnue';
+  const quand = s.le ? new Date(s.le).toLocaleDateString(LANG === 'en' ? 'en-GB' : 'fr-FR') : 'date inconnue';
   const ok = await askConfirm({ title: 'Restaurer cette sauvegarde ?', text: `Sauvegarde du ${quand} : ${s.entries.length} saisie${s.entries.length > 1 ? 's' : ''}. Elle remplacera les données actuelles de ce téléphone.`, ok: 'Restaurer' });
   if (!ok) return;
   restoreData(s.entries, s.reglages); setState({ sauvegarde: true, sauvegardeLe: s.le || null }); showToast('Sauvegarde restaurée');
@@ -233,7 +235,7 @@ const Reglages: Behavior = (root, { router }) => {
   const sauvSous = byText(root, 'label', /^Sauvegarde chiffrée/)[0]?.querySelectorAll('span span')[1] as HTMLElement | undefined;
   const sync = () => {
     if (sauv) sauv.checked = getState().sauvegarde;
-    if (sauvSous) sauvSous.textContent = getState().sauvegardeLe ? `Dernière copie : ${new Date(getState().sauvegardeLe!).toLocaleDateString('fr-FR')}` : 'Désactivée par défaut';
+    if (sauvSous) sauvSous.textContent = getState().sauvegardeLe ? `Dernière copie : ${new Date(getState().sauvegardeLe!).toLocaleDateString(LANG === 'en' ? 'en-GB' : 'fr-FR')}` : 'Désactivée par défaut';
     if (code) code.checked = getState().code; if (intim) intim.checked = getState().intimite; if (empr) empr.checked = getState().empreinte; if (icone) icone.checked = getState().iconeDiscrete; };
   sync(); offs.push(subscribe(sync));
   const change = byText(root, 'a', /^Changer le code/)[0];
@@ -293,7 +295,7 @@ const MiseAJour: Behavior = (root, { router }) => {
   const ok = byText(root, 'a', /^Mettre à jour/)[0];
   const later = byText(root, 'a', /^Plus tard/)[0];
   const texte = ok?.firstChild as Text | null;
-  const normal = texte?.textContent ?? 'Mettre à jour';
+  const normal = (texte && origine.get(texte)) || texte?.textContent || 'Mettre à jour';
   let occupe = false;
   // [NOUVEAU] numéro et taille de la version annoncée
   const info = etat.maj;

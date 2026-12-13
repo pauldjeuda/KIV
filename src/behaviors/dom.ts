@@ -1,9 +1,17 @@
+import { origine } from '../i18n/Traducteur';
 // Outils pour donner vie aux écrans générés depuis les maquettes (le HTML reste celui de la maquette).
 export type Router = { push: (p: string, d?: any, a?: any) => void; goBack: () => void; canGoBack: () => boolean };
 export type Ctx = { router: Router };
 export type Behavior = (root: HTMLElement, ctx: Ctx) => void | (() => void);
 
-export const txt = (e: Element) => (e.textContent ?? '').replace(/\s+/g, ' ').trim();
+/** Texte d'un élément, toujours en français : en anglais, on relit le texte d'origine gardé par le traducteur. */
+export const txt = (e: Element) => {
+  if (!origine) return (e.textContent ?? '').replace(/\s+/g, ' ').trim();
+  let s = '';
+  const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
+  for (let n = w.nextNode(); n; n = w.nextNode()) s += origine.get(n) ?? n.nodeValue ?? '';
+  return s.replace(/\s+/g, ' ').trim();
+};
 export const all = (root: ParentNode, sel: string) => [...root.querySelectorAll<HTMLElement>(sel)];
 export const byText = (root: ParentNode, sel: string, re: RegExp) => all(root, sel).filter((e) => re.test(txt(e)));
 
