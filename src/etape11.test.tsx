@@ -29,6 +29,24 @@ const vu = (c: ParentNode, sel: string, re: RegExp) => waitFor(() => { const e =
 const ouvrir = async (path: string) => { window.history.pushState({}, '', path); return render(<App />); };
 const taper = (el: Element, v: string) => fireEvent.change(el, { target: { value: v } });
 
+describe('continuer sans compte', () => {
+  test('un ancien compte est oublié et déconnecté, pas affiché', async () => {
+    setState({ compte: COMPTE, prenom: 'Awa', sauvegarde: true });
+    const { container } = await ouvrir('/compte');
+    fireEvent.click(await vu(container, 'a', /^Continuer sans compte/));
+    await waitFor(() => expect(window.location.pathname).toBe('/tabs/accueil'));
+    expect(getState().compte).toBeNull(); expect(getState().sauvegarde).toBe(false); expect(getState().prenom).toBe('');
+    expect(a.appels).toContain('deco');
+  });
+  test('un prénom choisi à la main est gardé', async () => {
+    setState({ compte: COMPTE, prenom: 'Mimi' });
+    const { container } = await ouvrir('/compte');
+    fireEvent.click(await vu(container, 'a', /^Continuer sans compte/));
+    await waitFor(() => expect(getState().compte).toBeNull());
+    expect(getState().prenom).toBe('Mimi');
+  });
+});
+
 describe('compte : Google', () => {
   test('connexion réussie : compte gardé, prénom repris de Google, accueil', async () => {
     const { container } = await ouvrir('/compte');

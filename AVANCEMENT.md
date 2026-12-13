@@ -214,3 +214,4 @@ La ligne sous « Aide et urgence » est maintenant toujours là : « Se déconne
 - Écran du code : 6 cases (au lieu de 4), adresse masquée, compte à rebours de 60 s, vrai renvoi, vrai contrôle. Le code 4921 n'existe plus.
 - Service d'envoi : script Google gratuit `docs/apps-script/Code.gs` (guide : `docs/CODE-EMAIL.md`). Testé ici en simulation (envoi, bon et mauvais code, 5 essais, rejeu refusé, signature du jeton). Pas encore testé avec un vrai Google : il manque l'URL du script (`URL_SERVICE_CODE` dans `src/data/codeMail.ts`).
 - Adresse du script Google ajoutée (URL_SERVICE_CODE) : le code par e-mail est activé. Test réel à faire sur le téléphone.
+- « Continuer sans compte » déconnecte vraiment l'ancien compte (Firebase + téléphone) au lieu de le laisser affiché.

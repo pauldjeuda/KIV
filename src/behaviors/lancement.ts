@@ -6,7 +6,7 @@ import { all, byText, choice, intercept, type Behavior } from './dom';
 import { goTo } from './go';
 import { withWait } from '../components/wait';
 import { demanderCode } from '../data/codeMail';
-import { connecterEmail, connecterGoogle, creerCompteEmail, envoyerReinitialisation, type Compte, type Resultat } from '../data/auth';
+import { deconnecter, connecterEmail, connecterGoogle, creerCompteEmail, envoyerReinitialisation, type Compte, type Resultat } from '../data/auth';
 import { prenomDepuisNom, verifierConnexion, verifierInscription, emailValide } from '../domain/auth';
 
 /** Compte réussi : on garde seulement l'e-mail et le nom ; le prénom vient du compte s'il n'est pas déjà choisi. */
@@ -45,7 +45,16 @@ const Compte: Behavior = (root, { router }) => {
     // le code part par e-mail ; on passe à l'écran suivant seulement s'il est bien parti
     enCours(go, () => demanderCode(input.value), () => { showToast('Code envoyé : regardez vos e-mails'); router.push('/code-sms', 'forward'); });
   }));
-  for (const a of byText(root, 'a', /^Continuer sans compte/)) offs.push(intercept(a, () => goTo(router, '/tabs/accueil')));
+  // « Continuer sans compte » : on se déconnecte vraiment (sinon l'ancien compte réapparaît dans l'application)
+  for (const a of byText(root, 'a', /^Continuer sans compte/)) offs.push(intercept(a, () => {
+    const st = getState();
+    if (st.compte) {
+      void deconnecter().catch(() => undefined);
+      // le prénom repris de l'ancien compte part avec lui ; un prénom choisi à la main reste
+      setState({ compte: null, sauvegarde: false, sauvegardeLe: null, prenom: st.prenom === prenomDepuisNom(st.compte.nom) ? '' : st.prenom });
+    }
+    goTo(router, '/tabs/accueil');
+  }));
   // Google : vraie connexion Android. Sans réseau ou sans configuration, un message le dit et l'application reste utilisable.
   for (const a of byText(root, 'a', /Google$/)) offs.push(intercept(a, () => enCours(a, connecterGoogle, (c) => compteConnecte(router, c))));
   for (const a of byText(root, 'a', /^Mot de passe$/)) offs.push(intercept(a, () => router.push('/connexion', 'forward')));
