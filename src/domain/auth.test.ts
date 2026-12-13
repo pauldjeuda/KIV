@@ -19,3 +19,14 @@ describe('compte : règles', () => {
   });
   it('prénom depuis le compte', () => { expect(prenomDepuisNom('Awa Mbarga')).toBe('Awa'); expect(prenomDepuisNom(null)).toBe(''); });
 });
+
+describe('messages de connexion supplémentaires', () => {
+  it('mode non activé dans Firebase', () => expect(messageErreur({ code: 'auth/operation-not-allowed' }).texte).toMatch(/pas encore activé/));
+  it('clé, empreinte ou configuration', () => {
+    expect(messageErreur({ message: '10: Developer error' }).texte).toMatch(/refusée/);
+    expect(messageErreur({ code: 'auth/configuration-not-found' }).texte).toMatch(/pas encore configuré/);
+  });
+  it('aucun compte Google sur le téléphone', () => expect(messageErreur({ message: 'No credentials available' }).texte).toMatch(/Aucun compte Google/));
+  it('délai dépassé', () => expect(messageErreur({ code: 'timeout' }).texte).toMatch(/Pas de réponse/));
+  it('erreur inconnue : le code technique est montré pour qu’on puisse la diagnostiquer', () => expect(messageErreur({ code: 'auth/bizarre' }).texte).toContain('(auth/bizarre)'));
+});

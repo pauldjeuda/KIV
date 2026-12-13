@@ -171,3 +171,10 @@ Faits : suivi de l'activité sexuelle, code oublié par question secrète, empre
 - **Autorisation Android** : la première fois, Android demande d'« autoriser depuis cette source » : Kiva l'explique, ouvre la page de réglages, puis il faut revenir et appuyer de nouveau. Permission ajoutée : `REQUEST_INSTALL_PACKAGES`. Le fichier téléchargé est supprimé à l'ouverture suivante.
 - Mise à jour par-dessus l'ancienne version : possible parce que toutes les releases sont signées avec la même clé de test (`android/debug.keystore`).
 - Tests : 245 verts (lecture de la release, liens refusés, somme de contrôle, téléchargement simulé, écran). **À vérifier sur le téléphone** : voir le message de fin de session (installer une release, puis en publier une plus récente).
+
+### Correction : création de compte et connexion
+- **Cause trouvée pour l'e-mail** : le fournisseur « E-mail/Mot de passe » n'est pas activé dans Firebase (la console répond `OPERATION_NOT_ALLOWED` à une création de compte, testé depuis l'API avec la clé du projet ; le compte jetable n'a pas été créé). Il faut l'activer : Authentication, Méthode de connexion, E-mail/Mot de passe, Activer, Enregistrer. Google, lui, est bien activé côté serveur.
+- **Écran grisé** : une demande sans réponse laissait le bouton grisé pour toujours. Maintenant : message « Connexion en cours… », abandon automatique après 45 s (e-mail) ou 2 min (Google) avec un message clair, et le bouton redevient utilisable.
+- **Google** : sélecteur moderne d'Android d'abord ; si le téléphone ne sait pas l'afficher (erreur autre qu'annulation ou réseau), repli automatique sur l'ancien sélecteur de comptes.
+- **Messages** : « mode non activé », « clé ou empreinte non reconnue », « aucun compte Google sur le téléphone », « pas de réponse », et pour toute erreur inconnue le code technique est affiché entre parenthèses pour diagnostic.
+- Tests : 257 verts (plugin simulé : repli Google, annulation, délai, e-mail non activé). **À vérifier sur le téléphone** une fois E-mail/Mot de passe activé : création de compte, connexion, Google.

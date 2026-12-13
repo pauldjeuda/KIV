@@ -15,14 +15,26 @@ async function plugin() {
 type U = { uid: string; email?: string | null; displayName?: string | null; photoUrl?: string | null; providerData?: { providerId: string }[] } | null | undefined;
 const versCompte = (u: U): Compte | null => (u ? { uid: u.uid, email: u.email ?? '', nom: u.displayName ?? '', google: !!u.providerData?.some((p) => p.providerId === 'google.com'), photo: u.photoUrl ?? undefined } : null);
 
-async function run<T>(f: () => Promise<T>): Promise<Resultat<T>> {
-  try { return { ok: true, valeur: await f() }; } catch (e) {
+/** Une demande sans réponse ne bloque jamais l'écran : au bout de `ms`, elle est abandonnée avec un message. */
+const avecDelai = <T>(f: () => Promise<T>, ms: number) => new Promise<T>((ok, ko) => {
+  const t = setTimeout(() => ko(Object.assign(new Error('timeout'), { code: 'timeout' })), ms);
+  f().then((v) => { clearTimeout(t); ok(v); }, (e) => { clearTimeout(t); ko(e); });
+});
+async function run<T>(f: () => Promise<T>, ms = 45_000): Promise<Resultat<T>> {
+  try { return { ok: true, valeur: await avecDelai(f, ms) }; } catch (e) {
     const m = (e as { code?: string })?.code === 'unsupported' ? { texte: 'Les comptes ne marchent que sur le téléphone. Vous pouvez continuer sans compte.', annule: false } : messageErreur(e);
     return { ok: false, message: m.texte, annule: m.annule };
   }
 }
 
-export const connecterGoogle = () => run(async () => { const p = await plugin(); const r = await p.signInWithGoogle(); return versCompte(r.user)!; });
+/** Google : d'abord le sélecteur moderne d'Android ; si le téléphone ne sait pas l'afficher, repli sur l'ancien sélecteur de comptes. */
+export const connecterGoogle = () => run(async () => {
+  const p = await plugin();
+  try { return versCompte((await p.signInWithGoogle()).user)!; } catch (e) {
+    if (messageErreur(e).annule || /network|timeout|unavailable/i.test(String((e as { code?: string })?.code ?? ''))) throw e;
+    return versCompte((await p.signInWithGoogle({ useCredentialManager: false })).user)!;
+  }
+}, 120_000);
 export const connecterEmail = (email: string, mdp: string) => run(async () => { const p = await plugin(); const r = await p.signInWithEmailAndPassword({ email: email.trim(), password: mdp }); return versCompte(r.user)!; });
 export const creerCompteEmail = (email: string, mdp: string) => run(async () => { const p = await plugin(); const r = await p.createUserWithEmailAndPassword({ email: email.trim(), password: mdp }); return versCompte(r.user)!; });
 export const envoyerReinitialisation = (email: string) => run(async () => { const p = await plugin(); await p.sendPasswordResetEmail({ email: email.trim() }); });

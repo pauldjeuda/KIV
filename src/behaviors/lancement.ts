@@ -18,7 +18,7 @@ function compteConnecte(router: Parameters<typeof goTo>[0], c: Compte) {
 /** Appel réseau avec garde contre le double appui ; le message d'erreur est montré tel quel. */
 function enCours<T>(a: HTMLElement, f: () => Promise<Resultat<T>>, ok: (v: T) => void) {
   if (a.dataset.busy) return;
-  a.dataset.busy = '1'; a.style.opacity = '.6';
+  a.dataset.busy = '1'; a.style.opacity = '.6'; showToast('Connexion en cours…');
   void f().then((r) => {
     if (r.ok) ok(r.valeur); else if (!r.annule) showToast(r.message);
   }).finally(() => { delete a.dataset.busy; a.style.opacity = ''; });
