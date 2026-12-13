@@ -21,23 +21,25 @@ Les maquettes (`design/ecrans/*.html`) ont été converties en composants React 
 - Tests : 51 (routes, saisie).
 
 ## Reste à faire
-- Rien de bloquant. Voir « Écarts connus ».
-- Écrans de pregnancy : le texte « 22 semaines » ne suit pas encore la semaine choisie (seul l'écran 8, 22 ou 36 change).
+- Rien de bloquant : les 8 étapes de BACKEND.md (section G) et les 4 points de la section E sont faits.
+- Non demandé, à décider : réécrire en vrais composants React les écrans encore pilotés par `src/behaviors/*.ts` (ils cherchent des textes dans la page). Cela rendrait le code plus solide mais risque de changer l'apparence ; l'ensemble marche et est testé tel quel.
+- À vérifier sur le téléphone (je ne peux pas le faire ici) : base chiffrée, notifications, GPS, SMS, PDF partagé, fenêtre d'empreinte, changement d'icône.
+- Contenus médicaux : textes d'exemple, en attente de relecture par une sage-femme ou un médecin.
 
 ## Écarts connus
 - Barre du bas : les onglets Explorer et Moi sont orange quand ils sont actifs (la maquette les laisse bleu-gris, incohérent avec Accueil et Calendrier).
 - Écran Toast : montré en /demo sans la barre du bas (le toast réel s'affiche par-dessus).
 - Verrouillage : désactivé par défaut (la maquette le montre activé), pour ne pas vous bloquer.
 - Sur petits écrans (hauteur < 760 px) la page entière défile ; les maquettes supposent 844 px de haut.
-- Accueil : la bande « Pour vous aujourd'hui » et les articles sont statiques (textes d'exemple).
+- « Rendez-vous médicaux » (Rappels) ne programme rien : voir étape 5.
 
 ## Décisions
 - Écrans générés plutôt que réécrits à la main : fidélité maximale aux maquettes (script supprimé depuis).
 - Le « + » de la barre du bas est posé par-dessus la barre.
-- Dates : le calendrier part d'un cycle d'exemple de 28 jours (jour 21 aujourd'hui).
+- Dates : plus aucun cycle d'exemple ; sans règles notées, l'accueil dit « notez vos règles ». Les données d'exemple n'existent que dans /demo.
 
 ## Dernière release vérifiée
-https://github.com/pauldjeuda/KIV/releases/tag/v0.1.8 (APK 5,5 Mo, pipeline verte). Chaque push produit une nouvelle release : prenez la plus récente (« Latest »).
+https://github.com/pauldjeuda/KIV/releases/tag/v0.1.21 (pipeline verte, 164 tests). Chaque push produit une nouvelle release : prenez la plus récente (« Latest »).
 
 ## À vérifier sur votre téléphone
 Installation par-dessus l'ancienne version, bouton retour Android, vibration, encoche et barre de gestes, appel des numéros 118/117/113, SMS à un proche, rendu des polices.
