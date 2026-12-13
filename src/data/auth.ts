@@ -30,8 +30,11 @@ export const deconnecter = () => run(async () => { const p = await plugin(); awa
 export const compteActuel = () => run(async () => versCompte((await (await plugin()).getCurrentUser()).user));
 
 /** Supprime le compte en ligne. `mdp` sert à se réauthentifier pour un compte e-mail ; un compte Google repasse par la fenêtre Google. */
-export const supprimerCompteEnLigne = (google: boolean, email: string, mdp: string) => run(async () => {
+export const supprimerCompteEnLigne = (google: boolean, email: string, mdp: string, avantSuppression?: (uid: string) => Promise<boolean>) => run(async () => {
   const p = await plugin();
   if (google) await p.signInWithGoogle(); else await p.signInWithEmailAndPassword({ email, password: mdp });
+  // la copie chiffrée en ligne part avant le compte (les règles exigent d'être connectée pour l'effacer)
+  const u = (await p.getCurrentUser()).user;
+  if (u && avantSuppression) { const r = await avantSuppression(u.uid); if (!r) throw Object.assign(new Error('network'), { code: 'auth/network-request-failed' }); }
   await p.deleteUser();
 });

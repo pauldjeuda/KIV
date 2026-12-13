@@ -28,6 +28,8 @@ export function messageErreur(e: unknown): { texte: string; annule: boolean } {
   if (/invalid-email/.test(code)) return t('Cette adresse e-mail n’est pas valide');
   if (/invalid-credential|wrong-password|user-not-found|invalid-login/.test(code)) return t('E-mail ou mot de passe incorrect');
   if (/too-many-requests/.test(code)) return t('Trop d’essais. Réessayez dans quelques minutes.');
+  if (/permission[-_ ]denied|PERMISSION_DENIED/i.test(code + msg)) return t('Accès refusé par la base en ligne. Vérifiez que vous êtes connectée et que les règles Firestore sont publiées.');
+  if (/not[-_ ]found|does not exist|NOT_FOUND/i.test(code + msg) && /firestore|database|datastore/i.test(msg)) return t('La base en ligne (Firestore) n’est pas encore créée dans la console Firebase.');
   if (/user-disabled/.test(code)) return t('Ce compte est désactivé');
   if (/requires-recent-login/.test(code)) return t('Pour votre sécurité, reconnectez-vous puis recommencez');
   if (/no .*client.?id|default_web_client_id|google-services|not.*configured/i.test(msg)) return t('La connexion Google n’est pas encore configurée dans cette version');

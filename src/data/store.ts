@@ -41,6 +41,8 @@ export type State = {
   /** « Suivre l'activité sexuelle » : désactivé par défaut */
   intimite: boolean;
   empreinte: boolean;
+  sauvegarde: boolean;
+  sauvegardeLe: string | null;
   compte: { uid: string; email: string; nom: string; google: boolean; photo?: string } | null;
   iconeDiscrete: boolean;
   onboarded: boolean;
@@ -53,11 +55,11 @@ export type State = {
 };
 
 const KEY = 'kiva.state';
-export const DEFAULTS: State = { mode: 'cycle', lmp: null, semaineVue: null, valise: [], rdv: [], questions: [], naissance: null, bebeLog: [], moral: [], ressenti: '', perte: null, masquerBebe: false, cycleDepuis: null, ouvrirPerte: false, contacts: [], prenom: '', intimite: false, empreinte: false, compte: null, iconeDiscrete: false, onboarded: false, entries: [], rappels: {}, code: false, objectif: 'cycle', calendrierOuvert: false };
+export const DEFAULTS: State = { mode: 'cycle', lmp: null, semaineVue: null, valise: [], rdv: [], questions: [], naissance: null, bebeLog: [], moral: [], ressenti: '', perte: null, masquerBebe: false, cycleDepuis: null, ouvrirPerte: false, contacts: [], prenom: '', intimite: false, empreinte: false, sauvegarde: false, sauvegardeLe: null, compte: null, iconeDiscrete: false, onboarded: false, entries: [], rappels: {}, code: false, objectif: 'cycle', calendrierOuvert: false };
 let state: State = { ...DEFAULTS };
 const listeners = new Set<() => void>();
 
-const SETTINGS_KEYS = ['mode', 'lmp', 'semaineVue', 'valise', 'rdv', 'questions', 'naissance', 'bebeLog', 'moral', 'ressenti', 'perte', 'masquerBebe', 'cycleDepuis', 'ouvrirPerte', 'contacts', 'prenom', 'intimite', 'empreinte', 'compte', 'iconeDiscrete', 'onboarded', 'rappels', 'code', 'objectif', 'calendrierOuvert'] as const;
+const SETTINGS_KEYS = ['mode', 'lmp', 'semaineVue', 'valise', 'rdv', 'questions', 'naissance', 'bebeLog', 'moral', 'ressenti', 'perte', 'masquerBebe', 'cycleDepuis', 'ouvrirPerte', 'contacts', 'prenom', 'intimite', 'empreinte', 'sauvegarde', 'sauvegardeLe', 'compte', 'iconeDiscrete', 'onboarded', 'rappels', 'code', 'objectif', 'calendrierOuvert'] as const;
 type SettingsKey = (typeof SETTINGS_KEYS)[number];
 
 async function persistSettings(p: Partial<State>) {
@@ -95,6 +97,10 @@ export async function loadState() {
   } catch { /* démarre avec les valeurs par défaut */ }
 }
 export const getState = () => state;
+/** Remplace les données de ce téléphone par celles d'une sauvegarde (saisies et réglages connus seulement). */
+export function restoreData(entries: Entry[], reglages: Record<string, unknown>) {
+  setState({ ...(reglages as Partial<State>), entries, onboarded: true });
+}
 export function setState(p: Partial<State>) {
   const before = state.entries;
   state = { ...state, ...p };

@@ -13,6 +13,10 @@ import { enLigne } from '../data/reseau';
 import { ouvrirLien } from '../data/miseajour';
 import { etat } from '../data/etat';
 import { deconnecter, supprimerCompteEnLigne } from '../data/auth';
+import { lire, sauvegarder, supprimerCopie } from '../data/sauvegarde';
+import { askChoice } from '../components/prompt';
+import { restoreData } from '../data/store';
+import { motDePasseValide } from '../domain/cryptoBackup';
 
 const OFF = (offs: (() => void)[]) => () => offs.forEach((f) => f());
 
@@ -135,9 +139,57 @@ const Rappels: Behavior = (root, { router }) => {
   return OFF(offs);
 };
 
+async function faireSauvegarde(mdp: string): Promise<boolean> {
+  const r = await sauvegarder(mdp);
+  if (!r.ok) { if (!r.annule) showToast(r.message); return false; }
+  setState({ sauvegardeLe: r.valeur }); showToast('Sauvegarde chiffrée enregistrée'); return true;
+}
+async function activerSauvegarde() {
+  if (!getState().compte) { showToast('Connectez-vous d’abord à un compte (page Moi, ou écran Compte)'); return; }
+  const ok = await askConfirm({ title: 'Sauvegarder sur votre compte ?', text: 'Une copie de vos données sera envoyée à Google (Firebase), hébergé hors du Cameroun. Elle est chiffrée sur votre téléphone avec un mot de passe que Kiva ne reçoit jamais : si vous le perdez, la sauvegarde sera illisible et personne ne pourra la récupérer. Version d’essai : n’utilisez que des données fictives.', ok: 'J’accepte' });
+  if (!ok) return;
+  const mdp = await askText({ title: 'Choisissez un mot de passe de sauvegarde', text: '8 caractères au moins. Différent de votre code. Notez-le : il ne peut pas être retrouvé.', secret: true, placeholder: 'Mot de passe', ok: 'Continuer' });
+  if (!mdp) return;
+  if (!motDePasseValide(mdp)) { showToast('Le mot de passe doit avoir au moins 8 caractères'); return; }
+  const conf = await askText({ title: 'Confirmez le mot de passe', secret: true, placeholder: 'Mot de passe', ok: 'Sauvegarder' });
+  if (conf === null) return;
+  if (conf !== mdp) { showToast('Les deux mots de passe ne sont pas les mêmes'); return; }
+  if (await faireSauvegarde(mdp)) setState({ sauvegarde: true });
+}
+async function arreterSauvegarde() {
+  const c = await askChoice({ title: 'Arrêter la sauvegarde', text: 'Que faire de la copie chiffrée en ligne ?', choices: ['Supprimer la copie en ligne', 'Garder la copie en ligne'] });
+  if (c === null) return;
+  if (/^Supprimer/.test(c)) {
+    const r = await supprimerCopie();
+    if (!r.ok) { showToast(r.message); return; }
+    showToast('Copie en ligne supprimée');
+  }
+  setState({ sauvegarde: false, sauvegardeLe: c.startsWith('Supprimer') ? null : getState().sauvegardeLe });
+}
+async function restaurerSauvegarde() {
+  if (!getState().compte) { showToast('Connectez-vous d’abord à votre compte'); return; }
+  const mdp = await askText({ title: 'Mot de passe de sauvegarde', text: 'Celui choisi quand vous avez activé la sauvegarde.', secret: true, placeholder: 'Mot de passe', ok: 'Chercher' });
+  if (!mdp) return;
+  const r = await lire(mdp);
+  if (!r.ok) { if (!r.annule) showToast(r.message); return; }
+  if ('aucune' in r.valeur) { showToast('Aucune sauvegarde trouvée sur ce compte'); return; }
+  if ('mauvaisMotDePasse' in r.valeur) { showToast('Mot de passe incorrect, ou copie abîmée'); return; }
+  const { restauration: s } = r.valeur;
+  const quand = s.le ? new Date(s.le).toLocaleDateString('fr-FR') : 'date inconnue';
+  const ok = await askConfirm({ title: 'Restaurer cette sauvegarde ?', text: `Sauvegarde du ${quand} : ${s.entries.length} saisie${s.entries.length > 1 ? 's' : ''}. Elle remplacera les données actuelles de ce téléphone.`, ok: 'Restaurer' });
+  if (!ok) return;
+  restoreData(s.entries, s.reglages); setState({ sauvegarde: true, sauvegardeLe: s.le || null }); showToast('Sauvegarde restaurée');
+}
+
 const Reglages: Behavior = (root, { router }) => {
   const offs = switches(root, 'reglage:', (label, on) => {
     if (/^Suivre l.activité sexuelle/.test(label)) { setState({ intimite: on }); return; }
+    if (/^Sauvegarde chiffrée/.test(label)) {
+      const cb = byText(root, 'label', /^Sauvegarde chiffrée/)[0]?.querySelector('input');
+      if (cb) cb.checked = getState().sauvegarde;
+      void (on ? activerSauvegarde() : arreterSauvegarde());
+      return;
+    }
     if (/^Icône discrète/.test(label)) {
       void (async () => {
         const ok = await changerIcone(on);
@@ -168,13 +220,27 @@ const Reglages: Behavior = (root, { router }) => {
   const intim = byText(root, 'label', /^Suivre l.activité sexuelle/)[0]?.querySelector('input');
   const empr = byText(root, 'label', /^Empreinte digitale/)[0]?.querySelector('input');
   const icone = byText(root, 'label', /^Icône discrète/)[0]?.querySelector('input');
-  const sync = () => { if (code) code.checked = getState().code; if (intim) intim.checked = getState().intimite; if (empr) empr.checked = getState().empreinte; if (icone) icone.checked = getState().iconeDiscrete; };
+  const sauv = byText(root, 'label', /^Sauvegarde chiffrée/)[0]?.querySelector('input');
+  const sauvSous = byText(root, 'label', /^Sauvegarde chiffrée/)[0]?.querySelectorAll('span span')[1] as HTMLElement | undefined;
+  const sync = () => {
+    if (sauv) sauv.checked = getState().sauvegarde;
+    if (sauvSous) sauvSous.textContent = getState().sauvegardeLe ? `Dernière copie : ${new Date(getState().sauvegardeLe!).toLocaleDateString('fr-FR')}` : 'Désactivée par défaut';
+    if (code) code.checked = getState().code; if (intim) intim.checked = getState().intimite; if (empr) empr.checked = getState().empreinte; if (icone) icone.checked = getState().iconeDiscrete; };
   sync(); offs.push(subscribe(sync));
   const change = byText(root, 'a', /^Changer le code/)[0];
   if (change) offs.push(intercept(change, () => {
     if (!getState().code) { showToast('Activez d’abord le code de verrouillage'); return; }
     lock.mode = 'change'; router.push('/code', 'forward');
   }));
+  const maintenant = byText(root, 'a', /^Sauvegarder maintenant/)[0];
+  if (maintenant) offs.push(intercept(maintenant, async () => {
+    if (!getState().sauvegarde) { showToast('Activez d’abord la sauvegarde chiffrée'); return; }
+    const mdp = await askText({ title: 'Mot de passe de sauvegarde', text: 'Celui que vous avez choisi pour la sauvegarde.', secret: true, placeholder: 'Mot de passe', ok: 'Sauvegarder' });
+    if (!mdp) return;
+    await faireSauvegarde(mdp);
+  }));
+  const restaurer = byText(root, 'a', /^Restaurer ma sauvegarde/)[0];
+  if (restaurer) offs.push(intercept(restaurer, () => { void restaurerSauvegarde(); }));
   const exp = byText(root, 'a', /^Exporter mes données/)[0];
   if (exp) offs.push(intercept(exp, async () => {
     const ok = await askConfirm({ title: 'Exporter vos données ?', text: 'Le fichier n’est pas chiffré : toute personne qui l’ouvre peut lire vos données de santé. Gardez-le en lieu sûr.', ok: 'Exporter' });
@@ -195,7 +261,7 @@ const Supprimer: Behavior = (root, { router }) => {
     if (c) {
       let mdp = '';
       if (!c.google) { const v = await askText({ title: 'Votre mot de passe', text: 'Pour supprimer votre compte, confirmez votre mot de passe.', secret: true, placeholder: 'Mot de passe', ok: 'Supprimer' }); if (!v) return; mdp = v; }
-      const r = await supprimerCompteEnLigne(c.google, c.email, mdp);
+      const r = await supprimerCompteEnLigne(c.google, c.email, mdp, async (uid) => { const x = await supprimerCopie(uid); return x.ok || /pas encore créée/.test(x.message); });
       if (!r.ok) { if (!r.annule) showToast(r.message); return; }
     }
     await wipeState(); router.push('/splash', 'root', 'replace'); window.setTimeout(() => showToast('Toutes vos données ont été effacées'), 400);
