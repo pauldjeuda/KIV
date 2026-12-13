@@ -1,4 +1,5 @@
 import { Capacitor } from '@capacitor/core';
+import { FirebaseAuthentication } from '@capacitor-firebase/authentication';
 import { messageErreur } from '../domain/auth';
 
 /**
@@ -10,12 +11,16 @@ export type Resultat<T = void> = { ok: true; valeur: T } | { ok: false; message:
 
 /** Dernière étape atteinte : si rien ne répond, le message dit où ça s'est arrêté. */
 let etape = 'départ';
-async function plugin() {
+/**
+ * Le plugin Firebase. IMPORTANT : ne jamais le renvoyer depuis une fonction `async` ni l'attendre avec `await` :
+ * un plugin Capacitor répond « oui » à n'importe quel nom de méthode, y compris `then`, et JavaScript attendrait alors
+ * sa réponse pour toujours (c'était la cause du blocage de la connexion).
+ */
+function plugin() {
   etape = 'chargement du service';
   if (!Capacitor.isNativePlatform()) throw Object.assign(new Error('Comptes disponibles sur le téléphone seulement'), { code: 'unsupported' });
-  const p = (await import('@capacitor-firebase/authentication')).FirebaseAuthentication;
   etape = 'réponse de Firebase';
-  return p;
+  return FirebaseAuthentication;
 }
 type U = { uid: string; email?: string | null; displayName?: string | null; photoUrl?: string | null; providerData?: { providerId: string }[] } | null | undefined;
 const versCompte = (u: U): Compte | null => (u ? { uid: u.uid, email: u.email ?? '', nom: u.displayName ?? '', google: !!u.providerData?.some((p) => p.providerId === 'google.com'), photo: u.photoUrl ?? undefined } : null);
@@ -37,21 +42,21 @@ async function run<T>(f: () => Promise<T>, ms = 30_000): Promise<Resultat<T>> {
 
 /** Google : d'abord le sélecteur moderne d'Android ; si le téléphone ne sait pas l'afficher, repli sur l'ancien sélecteur de comptes. */
 export const connecterGoogle = () => run(async () => {
-  const p = await plugin();
+  const p = plugin();
   try { return versCompte((await p.signInWithGoogle()).user)!; } catch (e) {
     if (messageErreur(e).annule || /network|timeout|unavailable/i.test(String((e as { code?: string })?.code ?? ''))) throw e;
     return versCompte((await p.signInWithGoogle({ useCredentialManager: false })).user)!;
   }
 }, 120_000);
-export const connecterEmail = (email: string, mdp: string) => run(async () => { const p = await plugin(); const r = await p.signInWithEmailAndPassword({ email: email.trim(), password: mdp }); return versCompte(r.user)!; });
-export const creerCompteEmail = (email: string, mdp: string) => run(async () => { const p = await plugin(); const r = await p.createUserWithEmailAndPassword({ email: email.trim(), password: mdp }); return versCompte(r.user)!; });
-export const envoyerReinitialisation = (email: string) => run(async () => { const p = await plugin(); await p.sendPasswordResetEmail({ email: email.trim() }); });
-export const deconnecter = () => run(async () => { const p = await plugin(); await p.signOut(); });
-export const compteActuel = () => run(async () => versCompte((await (await plugin()).getCurrentUser()).user));
+export const connecterEmail = (email: string, mdp: string) => run(async () => { const p = plugin(); const r = await p.signInWithEmailAndPassword({ email: email.trim(), password: mdp }); return versCompte(r.user)!; });
+export const creerCompteEmail = (email: string, mdp: string) => run(async () => { const p = plugin(); const r = await p.createUserWithEmailAndPassword({ email: email.trim(), password: mdp }); return versCompte(r.user)!; });
+export const envoyerReinitialisation = (email: string) => run(async () => { const p = plugin(); await p.sendPasswordResetEmail({ email: email.trim() }); });
+export const deconnecter = () => run(async () => { const p = plugin(); await p.signOut(); });
+export const compteActuel = () => run(async () => versCompte((await (plugin()).getCurrentUser()).user));
 
 /** Supprime le compte en ligne. `mdp` sert à se réauthentifier pour un compte e-mail ; un compte Google repasse par la fenêtre Google. */
 export const supprimerCompteEnLigne = (google: boolean, email: string, mdp: string, avantSuppression?: (uid: string) => Promise<boolean>) => run(async () => {
-  const p = await plugin();
+  const p = plugin();
   if (google) await p.signInWithGoogle(); else await p.signInWithEmailAndPassword({ email, password: mdp });
   // la copie chiffrée en ligne part avant le compte (les règles exigent d'être connectée pour l'effacer)
   const u = (await p.getCurrentUser()).user;

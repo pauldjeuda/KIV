@@ -1,4 +1,5 @@
 import { Capacitor } from '@capacitor/core';
+import { FirebaseFirestore } from '@capacitor-firebase/firestore';
 import { messageErreur } from '../domain/auth';
 import { chiffrer, dechiffrer, type Paquet } from '../domain/cryptoBackup';
 import { buildBackup, readBackup, tropGros, type Restauration } from '../domain/backup';
@@ -9,9 +10,9 @@ import type { Resultat } from './auth';
  * Sauvegarde chiffrée dans Firestore : users/<identifiant>/backup/latest.
  * Le chiffrement se fait ici, sur le téléphone ; le serveur ne reçoit qu'un bloc illisible et la date.
  */
-async function fs() {
+function fs() { // jamais async ni attendu : voir auth.ts
   if (!Capacitor.isNativePlatform()) throw Object.assign(new Error('unsupported'), { code: 'unsupported' });
-  return (await import('@capacitor-firebase/firestore')).FirebaseFirestore;
+  return FirebaseFirestore;
 }
 const ref = (uid: string) => `users/${uid}/backup/latest`;
 async function run<T>(f: () => Promise<T>): Promise<Resultat<T>> {
@@ -28,14 +29,14 @@ export const sauvegarder = (mdp: string) => run(async () => {
   const paquet = await chiffrer(buildBackup(entries, etat as Record<string, unknown>, new Date().toISOString()), mdp);
   if (tropGros(paquet)) throw Object.assign(new Error('taille'), { code: 'taille' });
   const le = new Date().toISOString();
-  await (await fs()).setDocument({ reference: ref(uid), data: { ...paquet, le } });
+  await fs().setDocument({ reference: ref(uid), data: { ...paquet, le } });
   return le;
 });
 
 export type Lecture = { restauration: Restauration } | { mauvaisMotDePasse: true } | { aucune: true };
 export const lire = (mdp: string) => run<Lecture>(async () => {
   const uid = uidOu();
-  const { snapshot } = await (await fs()).getDocument<Paquet & { le: string }>({ reference: ref(uid) });
+  const { snapshot } = await fs().getDocument<Paquet & { le: string }>({ reference: ref(uid) });
   if (!snapshot.data) return { aucune: true };
   const clair = await dechiffrer(snapshot.data, mdp);
   const r = clair ? readBackup(clair) : null;
@@ -45,5 +46,5 @@ export const lire = (mdp: string) => run<Lecture>(async () => {
 /** Supprime la copie en ligne. « Déjà absente » n'est pas une erreur. */
 export const supprimerCopie = (uid?: string) => run(async () => {
   const id = uid ?? uidOu();
-  try { await (await fs()).deleteDocument({ reference: ref(id) }); } catch (e) { if (!/not[-_ ]found/i.test(String((e as Error)?.message ?? e))) throw e; }
+  try { await fs().deleteDocument({ reference: ref(id) }); } catch (e) { if (!/not[-_ ]found/i.test(String((e as Error)?.message ?? e))) throw e; }
 });

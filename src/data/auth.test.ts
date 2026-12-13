@@ -2,13 +2,16 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 const p = vi.hoisted(() => ({ appels: [] as string[], google: [] as Array<() => Promise<unknown>>, email: null as null | (() => Promise<unknown>) }));
 vi.mock('@capacitor/core', async (orig) => ({ ...(await orig<typeof import('@capacitor/core')>()), Capacitor: { isNativePlatform: () => true, getPlatform: () => 'android' } }));
-vi.mock('@capacitor-firebase/authentication', () => ({
-  FirebaseAuthentication: {
+/** Comme un vrai plugin Capacitor : répond à N'IMPORTE QUEL nom, y compris `then` (qui, pris pour une promesse, ne répond jamais). */
+vi.mock('@capacitor-firebase/authentication', () => {
+  const impl: Record<string, unknown> = {
     signInWithGoogle: async (o?: { useCredentialManager?: boolean }) => { p.appels.push(`google:${o?.useCredentialManager === false ? 'ancien' : 'moderne'}`); return p.google.shift()!(); },
     signInWithEmailAndPassword: async () => p.email!(),
     createUserWithEmailAndPassword: async () => p.email!(),
-  },
-}));
+  };
+  const FirebaseAuthentication = new Proxy({}, { get: (_, prop: string) => (prop === 'then' ? () => new Promise(() => {}) : impl[prop] ?? (async () => undefined)) });
+  return { FirebaseAuthentication };
+});
 import { connecterEmail, connecterGoogle, creerCompteEmail } from './auth';
 
 const USER = { user: { uid: 'u1', email: 'a@b.cm', displayName: 'Awa Mbarga', photoUrl: 'https://p.test/a.jpg', providerData: [{ providerId: 'google.com' }] } };

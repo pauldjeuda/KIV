@@ -2,14 +2,15 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 const base = vi.hoisted(() => ({ docs: new Map<string, unknown>(), echec: null as null | Error }));
 vi.mock('@capacitor/core', async (orig) => ({ ...(await orig<typeof import('@capacitor/core')>()), Capacitor: { isNativePlatform: () => true, getPlatform: () => 'android' } }));
-vi.mock('@capacitor-firebase/firestore', () => ({
-  FirebaseFirestore: {
+vi.mock('@capacitor-firebase/firestore', () => {
+  const impl: Record<string, unknown> = {
     setDocument: async ({ reference, data }: { reference: string; data: unknown }) => { if (base.echec) throw base.echec; base.docs.set(reference, data); },
     getDocument: async ({ reference }: { reference: string }) => { if (base.echec) throw base.echec; return { snapshot: { data: base.docs.get(reference) ?? null } }; },
     deleteDocument: async ({ reference }: { reference: string }) => { if (base.echec) throw base.echec; base.docs.delete(reference); },
-  },
-}));
-
+  };
+  // comme un vrai plugin Capacitor : toute propriété, y compris `then`, est « une méthode »
+  return { FirebaseFirestore: new Proxy({}, { get: (_, prop: string) => (prop === 'then' ? () => new Promise(() => {}) : impl[prop]) }) };
+});
 vi.mock('./db', async () => { const { memoryDb } = await import('./db/memory'); const d = memoryDb(); return { openDb: async () => d, forgetDb: () => {} }; });
 import { lire, sauvegarder, supprimerCopie } from './sauvegarde';
 import { addEntries, getState, setState } from './store';
