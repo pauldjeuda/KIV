@@ -75,7 +75,7 @@ describe('explorer', () => {
 });
 
 describe('Moi', () => {
-  test('compteurs réels et prénom choisi par vous', async () => {
+  test('compteurs réels ; « Bonjour » seul sans prénom, avec le prénom du compte sinon', async () => {
     setState({ contacts: [{ id: 1, nom: 'A', tel: '+237612345678' }, { id: 2, nom: 'B', tel: '+237612345679' }], rappels: { 'rappel:Boire de l’eau': true } });
     window.history.pushState({}, '', '/tabs/moi');
     const { container } = render(<App />);
@@ -83,8 +83,8 @@ describe('Moi', () => {
     expect(container.textContent).toContain('1 rappel actif');
     expect(container.querySelector('h1')!.textContent).toBe('Bonjour');
     expect(container.textContent).not.toContain('Amina');
-    fireEvent.click(find(container, 'button', /^Indiquer mon prénom/));
-    await answer('Awa');
+    expect(container.textContent).not.toMatch(/mon prénom/);
+    setState({ prenom: 'Awa' });
     await waitFor(() => expect(container.querySelector('h1')!.textContent).toBe('Bonjour, Awa'));
   });
 });

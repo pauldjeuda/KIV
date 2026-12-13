@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { closePrompt, onPrompt, type PromptReq } from './prompt';
 
 /** [NOUVEAU] Fenêtre de saisie d'un texte (rappel, note). */
@@ -9,7 +10,8 @@ export default function PromptHost() {
   if (!r) return null;
   const done = (val: string | null) => { r.resolve(val); closePrompt(); };
   const btn = { border: 0, borderRadius: 24, minHeight: 48, padding: '0 20px', fontFamily: "'Nunito',sans-serif", fontWeight: 800, fontSize: 15 } as const;
-  return (
+  // dans <body> : sinon le « + » de la barre du bas (aussi dans <body>) passe par-dessus la fenêtre
+  return createPortal(
     <div role="dialog" aria-modal="true" aria-label={r.title} style={{ position: 'fixed', inset: 0, zIndex: 100000, background: 'rgba(18,31,73,.45)', display: 'flex', alignItems: 'flex-end' }} onClick={() => done(null)}>
       <div onClick={(e) => e.stopPropagation()} style={{ width: '100%', background: '#FEFAEF', borderRadius: '28px 28px 0 0', padding: '24px 20px calc(20px + env(safe-area-inset-bottom))', display: 'flex', flexDirection: 'column', gap: 14, color: '#121F49' }}>
         <h2 style={{ margin: 0, fontFamily: "'Baloo 2',sans-serif", fontWeight: 800, fontSize: 22 }}>{r.title}</h2>
@@ -28,6 +30,7 @@ export default function PromptHost() {
           {!r.choices && <button type="button" disabled={!!r.date && !v} onClick={() => done(r.confirm ? '' : v.trim())} style={{ ...btn, background: '#EA6122', color: '#fff' }}>{r.ok ?? 'Enregistrer'}</button>}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

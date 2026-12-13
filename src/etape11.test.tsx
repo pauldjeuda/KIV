@@ -2,7 +2,7 @@ import { render, waitFor, cleanup, fireEvent } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 const a = vi.hoisted(() => ({
-  google: null as unknown, email: null as unknown, creer: null as unknown, reset: null as unknown, suppr: null as unknown, appels: [] as string[],
+  google: null as unknown, deco: { ok: true, valeur: undefined } as unknown, email: null as unknown, creer: null as unknown, reset: null as unknown, suppr: null as unknown, appels: [] as string[],
 }));
 const COMPTE = { uid: 'u1', email: 'a@b.cm', nom: 'Awa Mbarga', google: true };
 vi.mock('./data/auth', () => ({
@@ -11,7 +11,7 @@ vi.mock('./data/auth', () => ({
   creerCompteEmail: async (e: string, m: string) => { a.appels.push(`creer:${e}:${m}`); return a.creer; },
   envoyerReinitialisation: async (e: string) => { a.appels.push(`reset:${e}`); return a.reset; },
   supprimerCompteEnLigne: async () => { a.appels.push('suppr'); return a.suppr; },
-  deconnecter: async () => { a.appels.push('deco'); return { ok: true, valeur: undefined }; },
+  deconnecter: async () => { a.appels.push('deco'); return a.deco; },
   compteActuel: async () => ({ ok: true, valeur: null }),
 }));
 
@@ -20,7 +20,7 @@ import { getState, setState } from './data/store';
 
 const OK = (v: unknown) => ({ ok: true, valeur: v });
 beforeEach(() => {
-  a.appels = []; a.google = OK(COMPTE); a.email = OK({ ...COMPTE, google: false, nom: '' }); a.creer = OK({ ...COMPTE, google: false, nom: '' });
+  a.appels = []; a.deco = OK(undefined); a.google = OK(COMPTE); a.email = OK({ ...COMPTE, google: false, nom: '' }); a.creer = OK({ ...COMPTE, google: false, nom: '' });
   a.reset = OK(undefined); a.suppr = OK(undefined); setState({ compte: null, prenom: '', onboarded: false });
 });
 afterEach(() => cleanup());
@@ -146,36 +146,64 @@ describe('suppression du compte', () => {
 });
 
 describe('après la connexion : page Moi', () => {
-  test('sans compte : aucune carte de compte', async () => {
+  const carte = async (c: ParentNode) => (await waitFor(() => { const e = c.querySelector<HTMLElement>('div[data-nv]'); expect(e).toBeTruthy(); return e!; }));
+  test('plus de bouton « prénom » ni de ligne « Démo » dans Moi', async () => {
     const { container } = await ouvrir('/tabs/moi');
-    await waitFor(() => expect(container.querySelector('h1')).toBeTruthy());
-    expect(find(container, '[data-nv] button', /Me déconnecter/)).toBeTruthy();
-    expect((find(container, '[data-nv] button', /Me déconnecter/).closest('[data-nv]') as HTMLElement).style.display).toBe('none');
+    await carte(container);
+    expect(container.textContent).not.toMatch(/mon prénom/);
+    expect(container.textContent).not.toMatch(/Démo/);
   });
-  test('avec compte : nom, e-mail, fournisseur et photo', async () => {
+  test('sans compte : ni carte ni « Se déconnecter »', async () => {
+    const { container } = await ouvrir('/tabs/moi');
+    expect((await carte(container)).style.display).toBe('none');
+    expect((await vu(container, 'a', /^Se déconnecter/)).style.display).toBe('none');
+  });
+  test('avec compte : nom, e-mail, fournisseur, photo, et ligne « Se déconnecter »', async () => {
     setState({ compte: { ...COMPTE, photo: 'https://exemple.test/p.jpg' } });
     const { container } = await ouvrir('/tabs/moi');
-    const card = await waitFor(() => { const b = find(container, '[data-nv] button', /Me déconnecter/); expect(b).toBeTruthy(); return b.closest('[data-nv]') as HTMLElement; });
-    expect(card.style.display).toBe('flex');
-    expect(card.textContent).toContain('Awa Mbarga');
-    expect(card.textContent).toContain('a@b.cm'); expect(card.textContent).toContain('Connectée avec Google');
-    expect(card.querySelector('img')?.getAttribute('src')).toBe('https://exemple.test/p.jpg');
+    const c = await carte(container);
+    expect(c.style.display).toBe('flex');
+    expect(c.textContent).toContain('Awa Mbarga'); expect(c.textContent).toContain('a@b.cm'); expect(c.textContent).toContain('Connectée avec Google');
+    expect(c.querySelector('img')?.getAttribute('src')).toBe('https://exemple.test/p.jpg');
+    expect(c.querySelector('button')).toBeNull();
+    expect((await vu(container, 'a', /^Se déconnecter/)).style.display).not.toBe('none');
   });
   test('sans photo : l’initiale du nom', async () => {
     setState({ compte: { ...COMPTE, google: false } });
     const { container } = await ouvrir('/tabs/moi');
-    const card = await waitFor(() => { const b = find(container, '[data-nv] button', /Me déconnecter/); expect(b).toBeTruthy(); return b.closest('[data-nv]') as HTMLElement; });
-    expect(card.querySelector('img')).toBeNull();
-    expect(card.textContent).toContain('A');
-    expect(card.textContent).toContain('Connectée par e-mail');
+    const c = await carte(container);
+    expect(c.querySelector('img')).toBeNull(); expect(c.textContent).toContain('A'); expect(c.textContent).toContain('Connectée par e-mail');
   });
-  test('déconnexion : confirmée, le compte est oublié mais les données restent', async () => {
-    setState({ compte: COMPTE, prenom: 'Awa' });
+  test('la fenêtre de déconnexion est hors de l’application (le « + » ne passe pas dessus)', async () => {
+    setState({ compte: COMPTE });
     const { container } = await ouvrir('/tabs/moi');
-    fireEvent.click(await waitFor(() => { const b = find(container, '[data-nv] button', /Me déconnecter/); expect(b).toBeTruthy(); return b; }));
-    fireEvent.click(await waitFor(() => { const b = find(document.body, '[role=dialog] button', /^Me déconnecter$/); expect(b).toBeTruthy(); return b; }));
+    fireEvent.click(await vu(container, 'a', /^Se déconnecter/));
+    const d = await vu(document.body, '[role=dialog]', /Vous déconnecter/);
+    expect(d.parentElement).toBe(document.body);
+  });
+  test('déconnexion : confirmée, compte oublié, retour à l’écran Compte, données gardées', async () => {
+    setState({ compte: COMPTE, prenom: 'Awa', sauvegarde: true });
+    const { container } = await ouvrir('/tabs/moi');
+    fireEvent.click(await vu(container, 'a', /^Se déconnecter/));
+    fireEvent.click(await vu(document.body, '[role=dialog] button', /^Me déconnecter$/));
     await waitFor(() => expect(getState().compte).toBeNull());
-    expect(getState().prenom).toBe('Awa');
-    expect(a.appels).toContain('deco');
+    expect(a.appels).toContain('deco'); expect(getState().prenom).toBe('Awa'); expect(getState().sauvegarde).toBe(false);
+    await waitFor(() => expect(window.location.pathname).toBe('/compte'));
+  });
+  test('déconnexion annulée : rien ne change', async () => {
+    setState({ compte: COMPTE });
+    const { container } = await ouvrir('/tabs/moi');
+    fireEvent.click(await vu(container, 'a', /^Se déconnecter/));
+    fireEvent.click(await vu(document.body, '[role=dialog] button', /^Annuler$/));
+    expect(getState().compte).not.toBeNull(); expect(a.appels).not.toContain('deco');
+  });
+  test('déconnexion impossible (erreur) : on reste connectée avec un message', async () => {
+    setState({ compte: COMPTE }); a.deco = { ok: false, message: 'Pas de réseau pour le moment.', annule: false };
+    const { container } = await ouvrir('/tabs/moi');
+    fireEvent.click(await vu(container, 'a', /^Se déconnecter/));
+    fireEvent.click(await vu(document.body, '[role=dialog] button', /^Me déconnecter$/));
+    await waitFor(() => expect(a.appels).toContain('deco'));
+    await waitFor(() => expect(document.body.textContent).toContain('Pas de réseau'));
+    expect(getState().compte).not.toBeNull();
   });
 });

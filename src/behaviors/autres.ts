@@ -41,13 +41,7 @@ const prenomOuEmail = (e: string) => e.split('@')[0] || 'Mon compte';
 
 const Profil: Behavior = (root, { router }) => {
   const offs: (() => void)[] = [];
-  // [NOUVEAU] prénom : choisi par vous, jamais inventé
-  const nameBtn = document.createElement('button'); nameBtn.type = 'button'; nameBtn.dataset.nv = '1';
-  nameBtn.style.cssText = 'border:0;background:#FFFFFF;border-radius:20px;min-height:44px;padding:0 16px;font-family:inherit;font-weight:800;font-size:14px;color:#121F49;align-self:flex-start;margin-top:6px';
-  root.querySelector('h1')?.parentElement?.appendChild(nameBtn);
-  offs.push(() => nameBtn.remove());
-  offs.push(intercept(nameBtn, async () => { const v = await askText({ title: 'Votre prénom', placeholder: 'Comment voulez-vous qu’on vous appelle ?', initial: getState().prenom, ok: 'Enregistrer' }); if (v !== null) setState({ prenom: v.slice(0, 30) }); }));
-  // [NOUVEAU] compte : e-mail connecté et « Me déconnecter » (vos données restent sur le téléphone)
+  // [NOUVEAU] compte connecté : photo, nom, e-mail (la déconnexion est la ligne « Se déconnecter » plus bas)
   const card = document.createElement('div'); card.dataset.nv = '1';
   card.style.cssText = 'display:flex;align-items:center;gap:12px;min-height:66px;flex-shrink:0;padding:6px 14px 6px 8px;border-radius:30px;background:#FFFFFF';
   const avatar = document.createElement('span');
@@ -55,20 +49,10 @@ const Profil: Behavior = (root, { router }) => {
   const infos = document.createElement('span'); infos.style.cssText = 'flex:1;min-width:0;display:flex;flex-direction:column';
   const l1 = document.createElement('span'); l1.style.cssText = 'font-weight:800;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
   const l2 = document.createElement('span'); l2.style.cssText = 'font-size:12px;color:#365766;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
-  const acc = document.createElement('button'); acc.type = 'button';
-  acc.style.cssText = 'border:0;background:#FEFAEF;border-radius:20px;min-height:40px;padding:0 12px;font-family:inherit;font-weight:800;font-size:12px;color:#121F49;flex-shrink:0';
-  acc.textContent = 'Me déconnecter';
   const l3 = document.createElement('span'); l3.style.cssText = 'font-size:11px;font-weight:700;color:#365766';
-  infos.append(l1, l2, l3); card.append(avatar, infos, acc);
+  infos.append(l1, l2, l3); card.append(avatar, infos);
   root.querySelector('h1')?.parentElement?.parentElement?.nextElementSibling?.children[0]?.after(card);
   offs.push(() => card.remove());
-  offs.push(intercept(acc, async () => {
-    const ok = await askConfirm({ title: 'Vous déconnecter ?', text: 'Vos données restent sur ce téléphone. Vous pourrez vous reconnecter plus tard.', ok: 'Me déconnecter' });
-    if (!ok) return;
-    const r = await deconnecter();
-    if (!r.ok && !r.annule) { showToast(r.message); return; }
-    setState({ compte: null }); showToast('Déconnectée');
-  }));
   const render = () => {
     const c = getState().compte;
     card.style.display = c ? 'flex' : 'none';
@@ -90,20 +74,36 @@ const Profil: Behavior = (root, { router }) => {
     const n = Object.values(flagsOf(st.rappels)).filter(Boolean).length;
     const rap = row(/^Mes rappels/); if (rap) rap.textContent = n ? `${n} rappel${n > 1 ? 's' : ''} actif${n > 1 ? 's' : ''}` : 'Aucun rappel actif';
     const h1 = root.querySelector('h1'); if (h1) h1.textContent = st.prenom ? `Bonjour, ${st.prenom}` : 'Bonjour';
-    if (nameBtn) nameBtn.textContent = st.prenom ? 'Changer mon prénom' : 'Indiquer mon prénom';
   };
   render(); offs.push(subscribe(render));
-  // accès à la page démo depuis Moi
+  // [NOUVEAU] « Se déconnecter » (visible seulement avec un compte connecté), sous « Aide et urgence »
   const last = byText(root, 'a', /^Aide et urgence/)[0];
-  if (last && !root.querySelector('[data-demo]')) {
+  if (last && !root.querySelector('[data-sortie]')) {
     const c = last.cloneNode(true) as HTMLElement;
-    c.dataset.demo = '1'; c.removeAttribute('href');
+    c.dataset.sortie = '1'; c.removeAttribute('href'); c.style.cursor = 'pointer';
     const spans = c.querySelectorAll('span span');
-    (spans[0] as HTMLElement).textContent = 'Démo : tous les écrans';
-    (spans[1] as HTMLElement).textContent = 'Parcourir chaque écran du prototype';
-    c.style.cursor = 'pointer';
+    (spans[0] as HTMLElement).textContent = 'Se déconnecter';
+    (spans[1] as HTMLElement).textContent = 'Vos données restent sur ce téléphone';
+    const icone = c.querySelectorAll('svg')[0];
+    if (icone) icone.innerHTML = '<path d="M9 4H5v16h4M16 8l4 4-4 4M20 12H9" fill="none" stroke="#121F49" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>';
     last.after(c);
-    offs.push(intercept(c, () => router.push('/demo', 'forward')));
+    const affichage = c.style.display;
+    const montrer = () => { c.style.display = getState().compte ? affichage : 'none'; };
+    montrer(); offs.push(subscribe(montrer)); offs.push(() => c.remove());
+    let occupe = false;
+    offs.push(intercept(c, async () => {
+      if (occupe) return;
+      occupe = true;
+      try {
+        const ok = await askConfirm({ title: 'Vous déconnecter ?', text: 'Vos données restent sur ce téléphone. Vous pourrez vous reconnecter plus tard.', ok: 'Me déconnecter' });
+        if (!ok) return;
+        const r = await deconnecter();
+        if (!r.ok) { if (!r.annule) showToast(r.message); return; }
+        setState({ compte: null, sauvegarde: false, sauvegardeLe: null });
+        showToast('Vous êtes déconnectée');
+        router.push('/compte', 'root', 'replace');
+      } finally { occupe = false; }
+    }));
   }
   return OFF(offs);
 };
