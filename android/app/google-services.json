@@ -12,7 +12,12 @@
           "package_name": "cm.kiva.app"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "439662337728-d3qb1gususcbofg0nuutk5hkl6tt4334.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyDw1YZNQtSqG-gGTKUglg45Zk_Dy8_ka7c"
@@ -20,7 +25,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "439662337728-d3qb1gususcbofg0nuutk5hkl6tt4334.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }
