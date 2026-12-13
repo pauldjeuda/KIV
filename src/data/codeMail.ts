@@ -7,7 +7,7 @@ import type { Compte, Resultat } from './auth';
  * il ne reçoit que l'adresse e-mail et le code. Aucune donnée de santé.
  * Collez ici l'adresse « application Web » donnée par Google après le déploiement du script.
  */
-export const URL_SERVICE_CODE = '';
+export const URL_SERVICE_CODE = 'https://script.google.com/macros/s/AKfycbzPaIqhLJ9ah-Kw1GjRxqotlEW35ztFjQ-lcL5To10s8RyyctOk32OIgDkJIyH4vX_LDA/exec';
 /** Réglages modifiables par les tests. */
 export const config = { url: URL_SERVICE_CODE, natif: () => Capacitor.isNativePlatform() };
 export const CODE_LONGUEUR = 6;
