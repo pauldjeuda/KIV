@@ -50,8 +50,8 @@ describe('connexion (plugin simulé)', () => {
     vi.useFakeTimers();
     p.email = () => new Promise(() => {});
     const attente = connecterEmail('a@b.cm', 'motdepasse1');
-    await vi.advanceTimersByTimeAsync(46_000);
+    await vi.advanceTimersByTimeAsync(31_000);
     const r = await attente; vi.useRealTimers();
-    expect(!r.ok && r.message).toMatch(/Pas de réponse/);
+    expect(!r.ok && r.message).toMatch(/Pas de réponse.*étape : réponse de Firebase/);
   });
 });

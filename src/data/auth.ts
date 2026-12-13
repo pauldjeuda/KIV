@@ -8,9 +8,14 @@ import { messageErreur } from '../domain/auth';
 export type Compte = { uid: string; email: string; nom: string; google: boolean; photo?: string };
 export type Resultat<T = void> = { ok: true; valeur: T } | { ok: false; message: string; annule: boolean };
 
+/** Dernière étape atteinte : si rien ne répond, le message dit où ça s'est arrêté. */
+let etape = 'départ';
 async function plugin() {
+  etape = 'chargement du service';
   if (!Capacitor.isNativePlatform()) throw Object.assign(new Error('Comptes disponibles sur le téléphone seulement'), { code: 'unsupported' });
-  return (await import('@capacitor-firebase/authentication')).FirebaseAuthentication;
+  const p = (await import('@capacitor-firebase/authentication')).FirebaseAuthentication;
+  etape = 'réponse de Firebase';
+  return p;
 }
 type U = { uid: string; email?: string | null; displayName?: string | null; photoUrl?: string | null; providerData?: { providerId: string }[] } | null | undefined;
 const versCompte = (u: U): Compte | null => (u ? { uid: u.uid, email: u.email ?? '', nom: u.displayName ?? '', google: !!u.providerData?.some((p) => p.providerId === 'google.com'), photo: u.photoUrl ?? undefined } : null);
@@ -20,9 +25,12 @@ const avecDelai = <T>(f: () => Promise<T>, ms: number) => new Promise<T>((ok, ko
   const t = setTimeout(() => ko(Object.assign(new Error('timeout'), { code: 'timeout' })), ms);
   f().then((v) => { clearTimeout(t); ok(v); }, (e) => { clearTimeout(t); ko(e); });
 });
-async function run<T>(f: () => Promise<T>, ms = 45_000): Promise<Resultat<T>> {
+async function run<T>(f: () => Promise<T>, ms = 30_000): Promise<Resultat<T>> {
+  etape = 'départ';
   try { return { ok: true, valeur: await avecDelai(f, ms) }; } catch (e) {
-    const m = (e as { code?: string })?.code === 'unsupported' ? { texte: 'Les comptes ne marchent que sur le téléphone. Vous pouvez continuer sans compte.', annule: false } : messageErreur(e);
+    const code = (e as { code?: string })?.code;
+    const m = code === 'unsupported' ? { texte: 'Les comptes ne marchent que sur le téléphone. Vous pouvez continuer sans compte.', annule: false } : messageErreur(e);
+    if (code === 'timeout') m.texte += ` (étape : ${etape})`;
     return { ok: false, message: m.texte, annule: m.annule };
   }
 }
