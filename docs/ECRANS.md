@@ -12,7 +12,7 @@ Le nom de fichier renvoie à `design/ecrans/<nom>.html`.
 |---|---|---|---|
 | Lancement | /splash | Splash | page, 2 s puis /bienvenue (ou l'accueil si déjà fait) |
 | Lancement | /bienvenue, /confidentialite, /ensemble, /objectif | Bienvenue, Confidentialite, Ensemble, Objectif | pages en suite |
-| Compte | /compte, /code-sms, /connexion, /recuperation | Compte, Otp, Connexion, Recuperation | pages ; OtpErreur = état d'erreur de /code-sms (tout code autre que 4921) |
+| Compte | /compte, /code-sms, /connexion, /recuperation | Compte (e-mail, code par e-mail), Otp, Connexion, Recuperation | pages ; OtpErreur = état d'erreur de /code-sms (tout code autre que 4921) |
 | Compte | (après le code) | PermNotif | feuille |
 | Accueil | /tabs/accueil | Accueil | mode cycle |
 | Accueil | /tabs/accueil (grossesse) | Grossesse8, Grossesse22, Grossesse36 | **un seul écran** piloté par la semaine (4 à 42) |

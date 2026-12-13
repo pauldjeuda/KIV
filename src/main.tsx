@@ -13,6 +13,6 @@ void loadState().then(() => {
   const later = () => { window.clearTimeout(t); t = window.setTimeout(() => void syncNotifications(), 1500); };
   subscribe(later); later();
   // si le compte a été fermé depuis ailleurs, on l'oublie ici (sans réseau, rien ne change)
-  if (getState().compte) void compteActuel().then((r) => { const actuel = getState().compte; if (!r.ok || !actuel) return; setState({ compte: r.valeur ? { ...actuel, ...r.valeur, photo: r.valeur.photo ?? actuel.photo } : null }); });
+  if (getState().compte) void compteActuel().then((r) => { const actuel = getState().compte; if (!r.ok || !actuel) return; const v = r.valeur; setState({ compte: v ? { ...actuel, uid: v.uid, email: v.email || actuel.email, nom: v.nom || actuel.nom, google: v.google || actuel.google, photo: v.photo ?? actuel.photo } : null }); });
   createRoot(document.getElementById('root')!).render(<App />);
 });

@@ -6,7 +6,7 @@ import { messageErreur } from '../domain/auth';
  * Compte Firebase : connexion native (Google, e-mail). Seuls l'e-mail et le nom du compte sont connus ;
  * aucune donnée de santé n'est envoyée. Dans le navigateur, les comptes n'existent pas.
  */
-export type Compte = { uid: string; email: string; nom: string; google: boolean; photo?: string };
+export type Compte = { uid: string; email: string; nom: string; google: boolean; photo?: string; /** compte créé avec le code reçu par e-mail : pas de mot de passe */ code?: boolean };
 export type Resultat<T = void> = { ok: true; valeur: T } | { ok: false; message: string; annule: boolean };
 
 /** Dernière étape atteinte : si rien ne répond, le message dit où ça s'est arrêté. */
@@ -55,9 +55,10 @@ export const deconnecter = () => run(async () => { const p = plugin(); await p.s
 export const compteActuel = () => run(async () => versCompte((await (plugin()).getCurrentUser()).user));
 
 /** Supprime le compte en ligne. `mdp` sert à se réauthentifier pour un compte e-mail ; un compte Google repasse par la fenêtre Google. */
-export const supprimerCompteEnLigne = (google: boolean, email: string, mdp: string, avantSuppression?: (uid: string) => Promise<boolean>) => run(async () => {
+export const supprimerCompteEnLigne = (google: boolean, email: string, mdp: string, avantSuppression?: (uid: string) => Promise<boolean>, dejaReconnectee = false) => run(async () => {
   const p = plugin();
-  if (google) await p.signInWithGoogle(); else await p.signInWithEmailAndPassword({ email, password: mdp });
+  // compte par code e-mail : la connexion toute fraîche par le code (faite avant) tient lieu de réauthentification
+  if (!dejaReconnectee) { if (google) await p.signInWithGoogle(); else await p.signInWithEmailAndPassword({ email, password: mdp }); }
   // la copie chiffrée en ligne part avant le compte (les règles exigent d'être connectée pour l'effacer)
   const u = (await p.getCurrentUser()).user;
   if (u && avantSuppression) { const r = await avantSuppression(u.uid); if (!r) throw Object.assign(new Error('network'), { code: 'auth/network-request-failed' }); }

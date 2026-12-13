@@ -14,7 +14,7 @@ import * as cm from './data/codeMail';
 const appels: any[] = [];
 let reponses: any[] = [];
 beforeEach(() => {
-  appels.length = 0; reponses = []; n.jetons.length = 0; cm.oublierEmail(); cm.config.url = 'https://exemple.test/s'; cm.config.natif = () => true;
+  appels.length = 0; reponses = []; n.jetons.length = 0; cm.oublierEmail(); cm.config.url = 'https://exemple.test/s'; cm.config.natif = () => true; cm.config.requeteNative = () => false;
   setState({ compte: null, prenom: '', onboarded: false });
   vi.stubGlobal('fetch', async (_u: string, o: any) => { appels.push(JSON.parse(o.body)); return { json: async () => reponses.shift() ?? { ok: true } }; });
 });
@@ -80,5 +80,33 @@ describe('écrans Compte et code', () => {
     fireEvent.click(find(document.body, 'a', /^Valider/));
     await waitFor(() => expect(document.body.textContent).toContain('Ce code ne correspond pas. Vérifiez l’e-mail.'));
     expect(getState().compte).toBeNull();
+  });
+});
+
+describe('requête native sur le téléphone', () => {
+  test('la réponse du service est lue (objet ou texte) ; une réponse illisible = souci technique', async () => {
+    cm.config.requeteNative = () => true;
+    const post = vi.fn(); cm.config.postNatif = post;
+    post.mockResolvedValueOnce({ data: { ok: true } });
+    expect((await cm.demanderCode('a@b.cm')).ok).toBe(true);
+    post.mockResolvedValueOnce({ data: '{"ok":false,"erreur":"attendre"}' });
+    expect((await cm.demanderCode('a@b.cm'))).toMatchObject({ ok: false, message: expect.stringMatching(/une minute/) });
+    post.mockResolvedValueOnce({ data: '<html>' });
+    expect((await cm.demanderCode('a@b.cm'))).toMatchObject({ ok: false });
+    expect(appels).toHaveLength(0); // pas de fetch du navigateur
+  });
+});
+
+describe('suppression d’un compte créé par code e-mail', () => {
+  test('pas de mot de passe demandé : un nouveau code est envoyé puis demandé', async () => {
+    setState({ compte: { uid: 'm1', email: 'awa@b.cm', nom: '', google: false, code: true } });
+    window.history.pushState({}, '', '/tabs/moi/supprimer');
+    render(<App />);
+    const del = await waitFor(() => { const a = find(document.body, 'a', /^Supprimer définitivement/); expect(a).toBeTruthy(); return a; });
+    fireEvent.click(del);
+    await waitFor(() => expect(document.body.textContent).toContain('saisissez le code envoyé'));
+    expect(appels[0]).toEqual({ action: 'envoyer', email: 'awa@b.cm' });
+    expect(document.body.textContent).not.toContain('Votre mot de passe');
+    expect(getState().compte).not.toBeNull();
   });
 });

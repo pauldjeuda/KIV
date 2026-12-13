@@ -215,3 +215,10 @@ La ligne sous « Aide et urgence » est maintenant toujours là : « Se déconne
 - Service d'envoi : script Google gratuit `docs/apps-script/Code.gs` (guide : `docs/CODE-EMAIL.md`). Testé ici en simulation (envoi, bon et mauvais code, 5 essais, rejeu refusé, signature du jeton). Pas encore testé avec un vrai Google : il manque l'URL du script (`URL_SERVICE_CODE` dans `src/data/codeMail.ts`).
 - Adresse du script Google ajoutée (URL_SERVICE_CODE) : le code par e-mail est activé. Test réel à faire sur le téléphone.
 - « Continuer sans compte » déconnecte vraiment l'ancien compte (Firebase + téléphone) au lieu de le laisser affiché.
+
+## Revue générale : manques trouvés et corrigés
+- Compte créé par code e-mail : la suppression du compte demandait un mot de passe qu'il n'a pas. Maintenant : un nouveau code est envoyé et demandé.
+- Compte créé par code e-mail : au démarrage, l'e-mail du compte était effacé (Firebase ne le connaît pas). Corrigé : l'e-mail gardé sur le téléphone n'est plus écrasé par une valeur vide.
+- Envoi du code sur le téléphone : requête native (évite un blocage possible du navigateur intégré avec Google).
+- Sécurité : jsPDF 3 -> 4.2.1 (faille critique signalée ; changement de version majeure, rapport PDF testé). Restent 6 alertes « high » dans Firebase/grpc (code serveur, non utilisé dans l'application) : à surveiller, pas de correctif sans changer de version majeure de Capacitor Firebase.
+- Documentation (ECRANS.md) mise à jour.

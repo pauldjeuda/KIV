@@ -1,4 +1,4 @@
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, CapacitorHttp } from '@capacitor/core';
 import { FirebaseAuthentication } from '@capacitor-firebase/authentication';
 import type { Compte, Resultat } from './auth';
 
@@ -9,7 +9,8 @@ import type { Compte, Resultat } from './auth';
  */
 export const URL_SERVICE_CODE = 'https://script.google.com/macros/s/AKfycbzPaIqhLJ9ah-Kw1GjRxqotlEW35ztFjQ-lcL5To10s8RyyctOk32OIgDkJIyH4vX_LDA/exec';
 /** Réglages modifiables par les tests. */
-export const config = { url: URL_SERVICE_CODE, natif: () => Capacitor.isNativePlatform() };
+export const config = { url: URL_SERVICE_CODE, natif: () => Capacitor.isNativePlatform(), requeteNative: () => Capacitor.isNativePlatform(),
+  postNatif: (url: string, data: string) => CapacitorHttp.post({ url, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, data, responseType: 'json', connectTimeout: 20_000, readTimeout: 20_000 }) as Promise<{ data: unknown }> };
 export const CODE_LONGUEUR = 6;
 
 /** Adresse qui attend son code (gardée en mémoire seulement). */
@@ -31,12 +32,20 @@ const MESSAGES: Record<string, string> = {
 
 async function appeler(corps: object): Promise<{ ok: boolean; erreur?: string; token?: string }> {
   if (!config.url) return { ok: false, erreur: 'config' };
-  const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 20_000);
   try {
-    // « text/plain » évite la pré-vérification des navigateurs : le script Google ne la gère pas
-    const r = await fetch(config.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(corps), signal: ctrl.signal });
-    return await r.json();
-  } catch { return { ok: false, erreur: 'reseau' }; } finally { clearTimeout(t); }
+    // sur le téléphone : requête native (pas de blocage « CORS », les redirections de Google sont suivies)
+    if (config.requeteNative()) {
+      const r = await config.postNatif(config.url, JSON.stringify(corps));
+      const d = typeof r.data === 'string' ? JSON.parse(r.data) : r.data;
+      return d && typeof d === 'object' ? d : { ok: false, erreur: 'technique' };
+    }
+    const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 20_000);
+    try {
+      // « text/plain » évite la pré-vérification des navigateurs : le script Google ne la gère pas
+      const r = await fetch(config.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(corps), signal: ctrl.signal });
+      return await r.json();
+    } finally { clearTimeout(t); }
+  } catch { return { ok: false, erreur: 'reseau' }; }
 }
 const message = (c?: string) => c === 'config' ? 'L’envoi du code par e-mail n’est pas encore activé. Utilisez Google ou le mot de passe pour l’instant.'
   : c === 'reseau' ? 'Pas de réseau pour le moment. Vérifiez votre connexion.' : MESSAGES[c ?? ''] ?? MESSAGES.technique;
@@ -62,6 +71,6 @@ export async function verifierCode(code: string): Promise<Resultat<Compte>> {
     const u = (await p.signInWithCustomToken({ token: r.token })).user;
     if (!u) return { ok: false, message: message('technique'), annule: false };
     enAttente = '';
-    return { ok: true, valeur: { uid: u.uid, email, nom: '', google: false } };
+    return { ok: true, valeur: { uid: u.uid, email, nom: '', google: false, code: true } };
   } catch { return { ok: false, message: 'La connexion a échoué. Demandez un nouveau code.', annule: false }; }
 }

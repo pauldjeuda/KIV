@@ -5,6 +5,7 @@ import { goTo } from './go';
 import { lock, Code } from './verrou';
 import { askNotificationPermission, syncNotifications } from '../data/notifs';
 import { flagsOf, KEYS } from '../domain/reminders';
+import { demanderCode, masquer, verifierCode } from '../data/codeMail';
 import { normalizePhone } from '../domain/sms';
 import { exportData } from '../data/exporter';
 import { askConfirm, askText } from '../components/prompt';
@@ -268,8 +269,18 @@ const Supprimer: Behavior = (root, { router }) => {
     // avec un compte : réauthentification, suppression du compte en ligne, puis effacement local. Rien n'est effacé si le compte n'a pas pu être supprimé.
     if (c) {
       let mdp = '';
-      if (!c.google) { const v = await askText({ title: 'Votre mot de passe', text: 'Pour supprimer votre compte, confirmez votre mot de passe.', secret: true, placeholder: 'Mot de passe', ok: 'Supprimer' }); if (!v) return; mdp = v; }
-      const r = await supprimerCompteEnLigne(c.google, c.email, mdp, async (uid) => { const x = await supprimerCopie(uid); return x.ok || /pas encore créée/.test(x.message); });
+      let reconnectee = false;
+      if (c.code) {
+        // compte par code e-mail : pas de mot de passe ; un nouveau code prouve que c'est bien vous
+        const e = await demanderCode(c.email);
+        if (!e.ok) { showToast(e.message); return; }
+        const saisi = await askText({ title: 'Code reçu par mail', text: `Pour supprimer votre compte, saisissez le code envoyé à ${masquer(c.email)}.`, placeholder: '6 chiffres', ok: 'Supprimer' });
+        if (!saisi) return;
+        const v = await verifierCode(saisi.replace(/\D/g, ''));
+        if (!v.ok) { showToast(v.message); return; }
+        reconnectee = true;
+      } else if (!c.google) { const v = await askText({ title: 'Votre mot de passe', text: 'Pour supprimer votre compte, confirmez votre mot de passe.', secret: true, placeholder: 'Mot de passe', ok: 'Supprimer' }); if (!v) return; mdp = v; }
+      const r = await supprimerCompteEnLigne(c.google, c.email, mdp, async (uid) => { const x = await supprimerCopie(uid); return x.ok || /pas encore créée/.test(x.message); }, reconnectee);
       if (!r.ok) { if (!r.annule) showToast(r.message); return; }
     }
     await wipeState(); router.push('/splash', 'root', 'replace'); window.setTimeout(() => showToast('Toutes vos données ont été effacées'), 400);

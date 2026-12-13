@@ -45,7 +45,7 @@ export type State = {
   empreinte: boolean;
   sauvegarde: boolean;
   sauvegardeLe: string | null;
-  compte: { uid: string; email: string; nom: string; google: boolean; photo?: string } | null;
+  compte: { uid: string; email: string; nom: string; google: boolean; photo?: string; code?: boolean } | null;
   iconeDiscrete: boolean;
   onboarded: boolean;
   entries: Entry[];
