@@ -28,6 +28,8 @@ export const logoDemo: Behavior = (root, { router }) => {
   return () => { stop(); target.removeEventListener('pointerdown', start); target.removeEventListener('pointerup', stop); target.removeEventListener('pointerleave', stop); target.removeEventListener('pointercancel', stop); };
 };
 
+const prenomOuEmail = (e: string) => e.split('@')[0] || 'Mon compte';
+
 const Profil: Behavior = (root, { router }) => {
   const offs: (() => void)[] = [];
   // [NOUVEAU] prénom : choisi par vous, jamais inventé
@@ -37,10 +39,20 @@ const Profil: Behavior = (root, { router }) => {
   offs.push(() => nameBtn.remove());
   offs.push(intercept(nameBtn, async () => { const v = await askText({ title: 'Votre prénom', placeholder: 'Comment voulez-vous qu’on vous appelle ?', initial: getState().prenom, ok: 'Enregistrer' }); if (v !== null) setState({ prenom: v.slice(0, 30) }); }));
   // [NOUVEAU] compte : e-mail connecté et « Me déconnecter » (vos données restent sur le téléphone)
-  const acc = document.createElement('button'); acc.type = 'button'; acc.dataset.nv = '1';
-  acc.style.cssText = nameBtn.style.cssText;
-  root.querySelector('h1')?.parentElement?.appendChild(acc);
-  offs.push(() => acc.remove());
+  const card = document.createElement('div'); card.dataset.nv = '1';
+  card.style.cssText = 'display:flex;align-items:center;gap:12px;min-height:66px;flex-shrink:0;padding:6px 14px 6px 8px;border-radius:30px;background:#FFFFFF';
+  const avatar = document.createElement('span');
+  avatar.style.cssText = 'width:52px;height:52px;border-radius:26px;background:#CDD9CE;display:flex;align-items:center;justify-content:center;font:800 22px "Baloo 2",sans-serif;color:#365766;overflow:hidden;flex-shrink:0';
+  const infos = document.createElement('span'); infos.style.cssText = 'flex:1;min-width:0;display:flex;flex-direction:column';
+  const l1 = document.createElement('span'); l1.style.cssText = 'font-weight:800;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
+  const l2 = document.createElement('span'); l2.style.cssText = 'font-size:12px;color:#365766;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
+  const acc = document.createElement('button'); acc.type = 'button';
+  acc.style.cssText = 'border:0;background:#FEFAEF;border-radius:20px;min-height:40px;padding:0 12px;font-family:inherit;font-weight:800;font-size:12px;color:#121F49;flex-shrink:0';
+  acc.textContent = 'Me déconnecter';
+  const l3 = document.createElement('span'); l3.style.cssText = 'font-size:11px;font-weight:700;color:#365766';
+  infos.append(l1, l2, l3); card.append(avatar, infos, acc);
+  root.querySelector('h1')?.parentElement?.parentElement?.nextElementSibling?.children[0]?.after(card);
+  offs.push(() => card.remove());
   offs.push(intercept(acc, async () => {
     const ok = await askConfirm({ title: 'Vous déconnecter ?', text: 'Vos données restent sur ce téléphone. Vous pourrez vous reconnecter plus tard.', ok: 'Me déconnecter' });
     if (!ok) return;
@@ -49,8 +61,17 @@ const Profil: Behavior = (root, { router }) => {
     setState({ compte: null }); showToast('Déconnectée');
   }));
   const render = () => {
-    acc.style.display = getState().compte ? '' : 'none';
-    acc.textContent = getState().compte ? `Me déconnecter (${getState().compte!.email || 'compte'})` : '';
+    const c = getState().compte;
+    card.style.display = c ? 'flex' : 'none';
+    if (c) {
+      l1.textContent = c.nom || prenomOuEmail(c.email); l2.textContent = c.email; l3.textContent = c.google ? 'Connectée avec Google' : 'Connectée par e-mail';
+      const ini = (c.nom || c.email || '?').trim().charAt(0).toUpperCase();
+      if (c.photo) {
+        const img = document.createElement('img'); img.src = c.photo; img.alt = ''; img.referrerPolicy = 'no-referrer'; img.style.cssText = 'width:100%;height:100%;object-fit:cover';
+        img.onerror = () => { avatar.textContent = ini; };
+        avatar.replaceChildren(img);
+      } else avatar.textContent = ini;
+    }
     const obj = byText(root, 'a', /^Mon objectif/)[0];
     const sub = obj?.querySelectorAll('span span')[1] as HTMLElement | undefined;
     if (sub) sub.textContent = MODE_LABEL[getState().mode];

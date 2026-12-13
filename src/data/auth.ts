@@ -5,15 +5,15 @@ import { messageErreur } from '../domain/auth';
  * Compte Firebase : connexion native (Google, e-mail). Seuls l'e-mail et le nom du compte sont connus ;
  * aucune donnée de santé n'est envoyée. Dans le navigateur, les comptes n'existent pas.
  */
-export type Compte = { uid: string; email: string; nom: string; google: boolean };
+export type Compte = { uid: string; email: string; nom: string; google: boolean; photo?: string };
 export type Resultat<T = void> = { ok: true; valeur: T } | { ok: false; message: string; annule: boolean };
 
 async function plugin() {
   if (!Capacitor.isNativePlatform()) throw Object.assign(new Error('Comptes disponibles sur le téléphone seulement'), { code: 'unsupported' });
   return (await import('@capacitor-firebase/authentication')).FirebaseAuthentication;
 }
-type U = { uid: string; email?: string | null; displayName?: string | null; providerData?: { providerId: string }[] } | null | undefined;
-const versCompte = (u: U): Compte | null => (u ? { uid: u.uid, email: u.email ?? '', nom: u.displayName ?? '', google: !!u.providerData?.some((p) => p.providerId === 'google.com') } : null);
+type U = { uid: string; email?: string | null; displayName?: string | null; photoUrl?: string | null; providerData?: { providerId: string }[] } | null | undefined;
+const versCompte = (u: U): Compte | null => (u ? { uid: u.uid, email: u.email ?? '', nom: u.displayName ?? '', google: !!u.providerData?.some((p) => p.providerId === 'google.com'), photo: u.photoUrl ?? undefined } : null);
 
 async function run<T>(f: () => Promise<T>): Promise<Resultat<T>> {
   try { return { ok: true, valeur: await f() }; } catch (e) {

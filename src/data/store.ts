@@ -41,7 +41,7 @@ export type State = {
   /** « Suivre l'activité sexuelle » : désactivé par défaut */
   intimite: boolean;
   empreinte: boolean;
-  compte: { uid: string; email: string; nom: string; google: boolean } | null;
+  compte: { uid: string; email: string; nom: string; google: boolean; photo?: string } | null;
   iconeDiscrete: boolean;
   onboarded: boolean;
   entries: Entry[];

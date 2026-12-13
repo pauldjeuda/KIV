@@ -144,3 +144,38 @@ describe('suppression du compte', () => {
     expect(window.location.pathname).toBe('/tabs/moi/supprimer');
   });
 });
+
+describe('après la connexion : page Moi', () => {
+  test('sans compte : aucune carte de compte', async () => {
+    const { container } = await ouvrir('/tabs/moi');
+    await waitFor(() => expect(container.querySelector('h1')).toBeTruthy());
+    expect(find(container, '[data-nv] button', /Me déconnecter/)).toBeTruthy();
+    expect((find(container, '[data-nv] button', /Me déconnecter/).closest('[data-nv]') as HTMLElement).style.display).toBe('none');
+  });
+  test('avec compte : nom, e-mail, fournisseur et photo', async () => {
+    setState({ compte: { ...COMPTE, photo: 'https://exemple.test/p.jpg' } });
+    const { container } = await ouvrir('/tabs/moi');
+    const card = await waitFor(() => { const b = find(container, '[data-nv] button', /Me déconnecter/); expect(b).toBeTruthy(); return b.closest('[data-nv]') as HTMLElement; });
+    expect(card.style.display).toBe('flex');
+    expect(card.textContent).toContain('Awa Mbarga');
+    expect(card.textContent).toContain('a@b.cm'); expect(card.textContent).toContain('Connectée avec Google');
+    expect(card.querySelector('img')?.getAttribute('src')).toBe('https://exemple.test/p.jpg');
+  });
+  test('sans photo : l’initiale du nom', async () => {
+    setState({ compte: { ...COMPTE, google: false } });
+    const { container } = await ouvrir('/tabs/moi');
+    const card = await waitFor(() => { const b = find(container, '[data-nv] button', /Me déconnecter/); expect(b).toBeTruthy(); return b.closest('[data-nv]') as HTMLElement; });
+    expect(card.querySelector('img')).toBeNull();
+    expect(card.textContent).toContain('A');
+    expect(card.textContent).toContain('Connectée par e-mail');
+  });
+  test('déconnexion : confirmée, le compte est oublié mais les données restent', async () => {
+    setState({ compte: COMPTE, prenom: 'Awa' });
+    const { container } = await ouvrir('/tabs/moi');
+    fireEvent.click(await waitFor(() => { const b = find(container, '[data-nv] button', /Me déconnecter/); expect(b).toBeTruthy(); return b; }));
+    fireEvent.click(await waitFor(() => { const b = find(document.body, '[role=dialog] button', /^Me déconnecter$/); expect(b).toBeTruthy(); return b; }));
+    await waitFor(() => expect(getState().compte).toBeNull());
+    expect(getState().prenom).toBe('Awa');
+    expect(a.appels).toContain('deco');
+  });
+});
