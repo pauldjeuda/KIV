@@ -1,5 +1,7 @@
 import { getPregnancy, getState, setState, subscribe, weekShown, type Rdv } from '../data/store';
-import { semaine } from '../content/semaines';
+import { reperesBebe, semaine } from '../content/semaines';
+import dessinT1 from '../assets/Grossesse8-2.svg';
+import dessinT3 from '../assets/Grossesse36-2.svg';
 import { monthYear, validDue, validLmp, lmpFromDue } from '../domain/pregnancy';
 import { askDate, askInfo, askText } from '../components/prompt';
 import { voirArticle } from './explorer';
@@ -28,6 +30,9 @@ export async function askPregnancyDate(): Promise<boolean> {
   return true;
 }
 
+const SANS_DATE = 'Indiquez vos dates pour voir la semaine en cours.';
+const boutonDates = () => { const b = document.createElement('button'); b.type = 'button'; b.dataset.nv = '1'; b.textContent = 'Indiquer mes dates'; b.style.cssText = 'border:0;background:#EA6122;border-radius:26px;min-height:52px;padding:0 20px;font-family:inherit;font-weight:800;font-size:17px;color:#FFFFFF;flex-shrink:0'; return b; };
+
 const fmtDate = (d: string) => { const x = parse(d); return `${x.getDate()} ${MOIS[x.getMonth()]}`; };
 
 const Grossesse: Behavior = (root, { router }) => {
@@ -50,15 +55,33 @@ const Grossesse: Behavior = (root, { router }) => {
   btn.style.cssText = 'border:0;background:#FFFFFF;border-radius:20px;min-height:44px;padding:0 16px;font-family:inherit;font-weight:800;font-size:14px;color:#121F49;align-self:flex-start;margin-top:6px';
   sub.after(btn);
   offs.push(intercept(btn, () => { void askPregnancyDate(); }));
+  // terme largement dépassé : on demande ce qu'il en est au lieu de continuer à compter
+  const suite = document.createElement('div'); suite.dataset.nv = '1';
+  suite.style.cssText = 'display:none;flex-direction:column;gap:8px;align-self:stretch';
+  const suiteBtn = (label: string, fn: () => void) => { const b = btn.cloneNode(false) as HTMLButtonElement; b.textContent = label; b.style.alignSelf = 'stretch'; b.style.margin = '0'; suite.appendChild(b); offs.push(intercept(b, fn)); };
+  suiteBtn('Mon bébé est né', () => { void babyIsBorn(); });
+  suiteBtn('Ma grossesse s’est arrêtée', () => router.push('/perte', 'forward'));
+  btn.after(suite); offs.push(() => { suite.remove(); btn.remove(); });
+  const decouvrir = byText(root, 'a', /^Découvrir mon bébé/)[0];
+  // l'image du fruit n'est montrée que lorsqu'elle correspond à la comparaison écrite
+  const fruit = sizeLine?.previousElementSibling as HTMLElement | SVGElement | null | undefined;
+  const FRUIT = /haricot/.test(txt(sizeLine ?? root)) ? 'haricot' : /plantain/.test(txt(sizeLine ?? root)) ? 'plantain' : 'ananas';
+  const mouv = cards.find((c) => /^Ses mouvements/.test(txt(c)))?.querySelectorAll('span span')[1] as HTMLElement | undefined;
+  const bebeImg = root.querySelector('[alt^="Illustration du bébé"],[aria-label^="Illustration du bébé"]');
 
   const render = () => {
     const st = getState();
     const p = getPregnancy(st);
     const sizeEl = sizeLine?.parentElement as HTMLElement | undefined;
-    if (!p) {
+    // compteur de la valise : toujours le vrai, même sans date ou après le terme
+    const v = valCard ? ([...valCard.querySelectorAll('span span')] as HTMLElement[]) : null;
+    if (v?.[1]) v[1].textContent = `${st.valise.length} élément${st.valise.length > 1 ? 's' : ''} sur ${VALISE_N} prêts`;
+    suite.style.display = p?.overdue ? 'flex' : 'none';
+    if (decouvrir) setShown(decouvrir, !!p && !p.overdue);
+    if (!p || p.overdue) {
       h1.firstChild!.textContent = 'Votre grossesse '; if (sa) setShown(sa, false);
-      sub.textContent = 'Indiquez la date pour voir les semaines';
-      btn.textContent = 'Indiquer mes dates';
+      sub.textContent = p ? 'La date du terme est passée. Avez-vous accouché ? Si vous êtes toujours enceinte, contactez votre maternité aujourd’hui.' : 'Indiquez la date pour voir les semaines';
+      btn.textContent = p ? 'Changer mes dates' : 'Indiquer mes dates';
       sp.forEach((c) => { c.textContent = '–'; c.style.cssText = css.off; });
       if (sizeEl) setShown(sizeEl, false);
       return;
@@ -71,19 +94,19 @@ const Grossesse: Behavior = (root, { router }) => {
     const start = Math.min(36, Math.max(4, w - 3));
     sp.forEach((c, i) => { c.textContent = String(start + i); c.style.cssText = start + i === w ? css.on : css.off; });
     if (sizeEl) setShown(sizeEl, true);
+    if (fruit) setShown(fruit as HTMLElement, s.comme.includes(FRUIT));
+    if (mouv) mouv.textContent = w < 18 ? 'Souvent ressentis entre 18 et 22 SA' : 'Vous commencez à les sentir';
+    bebeImg?.setAttribute(bebeImg.tagName === 'IMG' ? 'alt' : 'aria-label', `Illustration du bébé à ${w} semaines`);
     if (sizeLine) sizeLine.innerHTML = `Environ <b>${s.taille}</b>, comme ${s.comme}<br>Poids : <b>${s.poids}</b>`;
     // carte 1 : prochain rendez-vous noté, sinon suggestion de la semaine (3e trimestre : la valise, avec son vrai compteur)
     const next = st.rdv.filter((r) => !r.fait && r.date >= iso(today())).sort((a, b) => a.date.localeCompare(b.date))[0];
     const [t1, t2] = [...(suiviCard?.querySelectorAll('span span') ?? [])] as HTMLElement[];
     if (t1 && t2) { t1.textContent = next ? next.titre : s.titreCarte; t2.textContent = next ? fmtDate(next.date) : s.sousCarte; }
-    const v = valCard ? ([...valCard.querySelectorAll('span span')] as HTMLElement[]) : null;
-    if (v?.[1]) v[1].textContent = `${st.valise.length} élément${st.valise.length > 1 ? 's' : ''} sur ${VALISE_N} prêts`;
   };
   // depuis l'accueil, on regarde toujours la semaine en cours
   for (const a of all(root, 'a[href^="/grossesse/"]')) { const h = () => { if (getState().semaineVue !== null) setState({ semaineVue: null }); }; a.addEventListener('click', h, true); offs.push(() => a.removeEventListener('click', h, true)); }
   render();
   offs.push(subscribe(render));
-  void router;
   return OFF(offs);
 };
 
@@ -91,24 +114,46 @@ export const VALISE_N = 10;
 
 /** « Votre bébé » : taille, poids, semaines restantes de la semaine regardée. */
 const BebeContenu: Behavior = (root, { router }) => {
+  // repères de la maquette, trouvés une seule fois (ils peuvent ensuite afficher « – »)
+  const stat = (label: RegExp) => all(root, 'span').find((x) => label.test(txt(x)))?.previousElementSibling as HTMLElement | null | undefined;
+  const [vTaille, vPoids, vReste] = [stat(/^Taille$/), stat(/^Poids$/), stat(/^Semaines restantes$/)];
+  const infos = all(root, 'a').filter((a) => /^Son (visage|ouïe)/.test(txt(a)));
+  const lien = byText(root, 'a', /^Cette semaine pour vous/)[0];
+  const img = root.querySelector<HTMLImageElement>('img[alt^="Illustration"]');
+  const dates = boutonDates(); root.querySelector('h1')!.parentElement!.after(dates);
+  // image selon la période : les dessins existants sont posés dans le cercle de l'illustration principale
+  const cadre = document.createElement('div'); cadre.dataset.nv = '1';
+  cadre.style.cssText = 'position:absolute;left:50%;top:61px;width:292px;height:292px;margin-left:-146px;display:none';
+  const dessin = document.createElement('img'); dessin.alt = ''; dessin.draggable = false; dessin.style.cssText = 'display:block;width:100%;height:100%';
+  cadre.appendChild(dessin); img?.after(cadre);
   const render = () => {
-    const w = weekShown(), s = semaine(w), p = getPregnancy();
+    const w = weekShown(), p = getPregnancy();
+    dates.style.display = w === null ? '' : 'none';
+    infos.forEach((a) => setShown(a, w !== null)); if (lien) setShown(lien, w !== null);
+    if (w === null) {
+      const t = root.querySelector('h1')!; t.textContent = 'Votre bébé'; if (t.nextElementSibling) t.nextElementSibling.textContent = SANS_DATE;
+      for (const v of [vTaille, vPoids, vReste]) if (v) v.textContent = '–';
+      cadre.style.display = 'none'; img?.setAttribute('alt', 'Illustration d’un bébé');
+      return;
+    }
+    const s = semaine(w), r = reperesBebe(w);
+    const src = w <= 13 ? dessinT1 : w >= 28 ? dessinT3 : null;
+    cadre.style.display = src ? 'block' : 'none'; if (src) dessin.src = src;
+    infos.forEach((a) => { const d = a.querySelectorAll('span span')[1] as HTMLElement | undefined; if (d) d.textContent = /visage/.test(txt(a)) ? r.visage[0] : r.ouie[0]; });
     const h1 = root.querySelector('h1'); if (h1) { h1.textContent = `Votre bébé à ${w} SA`; if (h1.nextElementSibling) h1.nextElementSibling.textContent = s.bebe; }
-    const set = (re: RegExp, v: string) => { const e = all(root, 'span').find((x) => re.test(txt(x)) && !x.children.length); if (e) e.textContent = v; };
-    set(/^[\d,]+ (cm|mm)$/, s.taille);
-    set(/^(\d+|moins de 1) (g|kg)$|^[\d,]+ kg$|^moins de 1 g$/, s.poids);
-    const rest = all(root, 'span').find((x) => /^Semaines restantes$/.test(txt(x)))?.previousElementSibling;
-    if (rest) rest.textContent = p ? String(Math.max(0, 40 - w)) : '–';
-    const img = root.querySelector('img[alt^="Illustration"]'); if (img) img.setAttribute('alt', `Illustration du bébé à ${w} semaines`);
+    if (vTaille) vTaille.textContent = s.taille;
+    if (vPoids) vPoids.textContent = s.poids;
+    if (vReste) vReste.textContent = p ? String(Math.max(0, 40 - w)) : '–';
+    if (img) img.setAttribute('alt', `Illustration du bébé à ${w} semaines`);
   };
   render();
   // « Son visage » et « Son ouïe » : une courte explication (texte d'exemple, estimations)
-  const offs = [subscribe(render)];
-  const INFO: [RegExp, string, string][] = [
-    [/^Son visage/, 'Son visage', 'Vers le milieu de la grossesse, le visage se précise : les cils et les sourcils se dessinent, les paupières se forment. Ces repères sont des estimations, chaque grossesse avance à son rythme.'],
-    [/^Son ouïe/, 'Son ouïe', 'Vers la fin du 2e trimestre, le bébé commence à percevoir les sons : votre voix, les battements de votre cœur, les bruits de la maison. Parlez-lui, chantez : cela vous fait du bien à toutes les deux. Ces repères sont des estimations.'],
+  const offs = [subscribe(render), () => { dates.remove(); cadre.remove(); }];
+  offs.push(intercept(dates, () => { void askPregnancyDate(); }));
+  const INFO: [RegExp, string][] = [
+    [/^Son visage/, 'Son visage'], [/^Son ouïe/, 'Son ouïe'],
   ];
-  for (const a of all(root, 'a')) { const m = INFO.find(([re]) => re.test(txt(a))); if (m) offs.push(intercept(a, () => { void askInfo({ title: m[1], text: `${m[2]}\n\nTexte d’exemple, non validé par un professionnel de santé.` }); })); }
+  for (const a of all(root, 'a')) { const m = INFO.find(([re]) => re.test(txt(a))); if (m) offs.push(intercept(a, () => { const r = reperesBebe(weekShown() ?? 20); void askInfo({ title: m[1], text: `${m[1] === 'Son visage' ? r.visage[1] : r.ouie[1]}\n\nTexte d’exemple, non validé par un professionnel de santé.` }); })); }
   void router;
   return () => offs.forEach((f) => f());
 };
@@ -120,24 +165,32 @@ const SemaineContenu: Behavior = (root, { router }) => {
   let on = 0;
   const p = root.querySelector('h1')?.nextElementSibling;
   const onCss = tabs[0].style.cssText, offCss = tabs[1].style.cssText;
+  const zone = tabs[0].parentElement as HTMLElement;
+  const dates = boutonDates(); zone.before(dates);
+  // la page suit la semaine choisie ; sans date connue, on la demande au lieu d'en inventer une
+  const contenu = () => { const w = weekShown(); return w === null ? null : semaine(w); };
   const show = () => {
     // la page reste en mémoire quand on revient en arrière : la semaine est relue à chaque affichage
-    const w = weekShown(), s = semaine(w);
-    if (p) p.textContent = `Votre corps à ${w} SA.`;
+    const s = contenu();
+    dates.style.display = s ? 'none' : '';
+    setShown(zone, !!s); cards.forEach((c) => setShown(c, !!s));
+    if (p) p.textContent = s ? `Votre corps à ${s.sa} SA.` : SANS_DATE;
+    if (!s) return;
     const list = [s.corps, s.conseils, s.demander][on];
     tabs.forEach((b, i) => { b.setAttribute('aria-pressed', String(i === on)); b.style.cssText = i === on ? onCss : offCss; });
     cards.forEach((c, i) => { const [a, b] = [...c.querySelectorAll('span span')] as HTMLElement[]; a.textContent = list[i][0]; b.textContent = list[i][1]; });
   };
   show();
   const offs = tabs.map((b, i) => intercept(b, () => { on = i; show(); }));
-  offs.push(subscribe(show));
+  offs.push(subscribe(show), () => dates.remove());
+  offs.push(intercept(dates, () => { void askPregnancyDate(); }));
   // toucher une carte : l'article correspondant s'il existe, sinon l'explication complète de la carte
   const ART: Record<string, string> = { 'Jambes lourdes': 'jambes-lourdes', 'Bien manger': 'fer', 'Mieux dormir': 'sommeil', Sommeil: 'sommeil', Boire: 'hydratation', Valise: 'valise', Repos: 'sommeil', 'Premier rendez-vous': 'cpn', Examens: 'cpn',
     'Moustiquaire': 'paludisme-grossesse', 'Prévention du paludisme': 'paludisme-grossesse', 'Fer et acide folique': 'anemie-grossesse', 'Dépistages': 'depistages-grossesse', 'Compter les mouvements': 'mouvements', 'Une alimentation variée': 'manger-enceinte',
     'Cuissons sûres': 'aliments-eviter', 'Boire de l’eau propre': 'eau-propre', 'Signes du travail': 'plan-naissance', 'Préparer le transport': 'plan-naissance', 'Se préparer à allaiter': 'allaitement-exclusif', 'La valise': 'valise', 'Médicaments et plantes': 'plantes-remedes', 'Nausées': 'nausees', 'Un rendez-vous régulier': 'cpn' };
   offs.push(...cards.map((c, i) => intercept(c, () => {
     const [a, b] = [...c.querySelectorAll('span span')].map((x) => txt(x));
-    const plus = [semaine(weekShown()).corps, semaine(weekShown()).conseils, semaine(weekShown()).demander][on][i]?.[2];
+    const plus = ((s) => s && [s.corps, s.conseils, s.demander][on][i]?.[2])(contenu());
     if (ART[a]) { voirArticle(router, ART[a]); return; }
     if (plus) { void askInfo({ title: a, text: `${plus}\n\nTexte d’exemple, non validé par un professionnel de santé.` }); return; }
     void askInfo({ title: a, text: `${b}.\n\nSi cela vous inquiète ou si cela dure, parlez-en à votre sage-femme. Texte d’exemple, non validé par un professionnel de santé.` });

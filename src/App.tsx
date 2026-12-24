@@ -12,6 +12,7 @@ import ToastHost from './components/ToastHost';
 import WaitHost from './components/WaitHost';
 import LockWatcher from './components/LockWatcher';
 import ReseauWatcher from './components/ReseauWatcher';
+import EcritureHost from './components/EcritureHost';
 import PromptHost from './components/PromptHost';
 import Traducteur from './i18n/Traducteur';
 import SelecteurLangue from './i18n/SelecteurLangue';
@@ -28,6 +29,7 @@ export default function App() {
         <SelecteurLangue />
       </IonReactRouter>
       <ToastHost />
+      <EcritureHost />
       <WaitHost />
       <PromptHost />
       <Traducteur />

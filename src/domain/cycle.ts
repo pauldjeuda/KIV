@@ -21,7 +21,10 @@ export type Analysis = {
   cycleLength: number;
   /** true quand la durée vient de la valeur par défaut (28 jours). */
   isDefault: boolean;
+  /** Durée des règles : médiane des 6 dernières séries terminées, sinon 5 jours. */
   periodLength: number;
+  /** true quand la durée des règles vient de la valeur par défaut. */
+  periodIsDefault: boolean;
   spread: number;
   nextStart: string | null;
   /** Fourchette de la prochaine date quand les cycles varient. */
@@ -41,8 +44,11 @@ export type Analysis = {
   missingHint: boolean;
 };
 
-/** `starts` : premiers jours de règles (AAAA-MM-JJ), `today` : date du jour. */
-export function analyse(starts: string[], today: string): Analysis {
+export const MAX_PERIOD = 14;
+
+/** `starts` : premiers jours de règles (AAAA-MM-JJ), `today` : date du jour, `durees` : durées en jours des règles terminées. */
+export function analyse(starts: string[], today: string, durees: number[] = []): Analysis {
+  const per = durees.filter((n) => n >= 1 && n <= MAX_PERIOD).slice(-6);
   const s = [...new Set(starts)].sort();
   const gaps = s.slice(1).map((d, i) => gap(d, s[i]));
   const valid = gaps.filter((g) => g >= MIN_CYCLE && g <= MAX_CYCLE).slice(-6);
@@ -62,7 +68,7 @@ export function analyse(starts: string[], today: string): Analysis {
   const ref = isDefault ? DEFAULT_CYCLE : cycleLength;
   const missingHint = gaps.slice(-1).some((g) => g >= ref * 1.8 && g <= ref * 2.2) || (lastStart !== null && gap(today, lastStart) >= ref * 1.8 && gap(today, lastStart) <= ref * 2.2);
   return {
-    lastStart, cycles: valid, cycleLength, isDefault, periodLength: DEFAULT_PERIOD, spread,
+    lastStart, cycles: valid, cycleLength, isDefault, periodLength: per.length ? median(per) : DEFAULT_PERIOD, periodIsDefault: !per.length, spread,
     nextStart, nextRange, reliable, ovulation,
     fertile: ovulation ? [plus(ovulation, -5), plus(ovulation, 1)] : null,
     ovulationRange, daysUntilNext, delayDays, consultAdvice: delayDays > 7, missingHint,

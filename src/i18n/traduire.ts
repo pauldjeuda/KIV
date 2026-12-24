@@ -33,6 +33,11 @@ export function traduire(texte: string): string | null {
 function coeur(c: string): string | null {
   const exact = DICT[c];
   if (exact !== undefined) return exact;
+  // détail d'une saisie (« Règles : Flux moyen · brun ») : chaque morceau est traduit séparément
+  if (c.length < 200 && c.includes(' · ')) {
+    const morceaux = c.split(' · '); const out = morceaux.map((x) => coeur(x));
+    if (out.every((x, i) => x !== null || /^[\d\s.,/:h–-]*$/.test(morceaux[i]))) return out.map((x, i) => x ?? morceaux[i]).join(' · ');
+  }
   for (const { re, en } of modeles) {
     const x = c.match(re);
     if (x) { let i = 0; return en.replace(/\{\}/g, () => { const g = x[++i] ?? ''; return coeur(g) ?? g; }); }

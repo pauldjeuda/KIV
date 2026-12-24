@@ -9,7 +9,6 @@ import { gap } from '../domain/periods';
 import { byText, intercept, setShown, txt, type Behavior } from './dom';
 
 const ABR = ['Janv.', 'Févr.', 'Mars', 'Avr.', 'Mai', 'Juin', 'Juil.', 'Août', 'Sept.', 'Oct.', 'Nov.', 'Déc.'];
-const median = (a: number[]) => { const s = [...a].sort((x, y) => x - y); const m = s.length >> 1; return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2); };
 
 /** Tendances calculées sur les règles et symptômes notés. Moins de 2 cycles : message « pas assez de cycles ». */
 const Analyses: Behavior = (root) => {
@@ -46,7 +45,8 @@ const Analyses: Behavior = (root) => {
     if (sub) sub.textContent = `Sur vos ${rows.length} derniers cycles.`;
     const lens = rows.map((r) => r.len);
     vals[0].textContent = `${an.cycleLength} j`;
-    vals[1].textContent = `${median(rows.map((r) => r.per))} j`;
+    // même durée que celle utilisée pour les prévisions ; « — » tant qu'aucune série complète n'est notée
+    vals[1].textContent = an.periodIsDefault ? '—' : `${an.periodLength} j`;
     vals[2].textContent = `± ${Math.round((Math.max(...lens) - Math.min(...lens)) / 2)} j`;
     const max = Math.max(...lens);
     bars.innerHTML = '';

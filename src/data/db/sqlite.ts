@@ -56,6 +56,17 @@ export async function sqliteDb(): Promise<KivaDb> {
     },
     async setSetting(key, value) { await db.run('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?);', [key, value]); },
     async removeSetting(key) { await db.run('DELETE FROM settings WHERE key = ?;', [key]); },
+    async replaceAll(es, st) {
+      // executeSet ouvre une transaction : en cas d'erreur, rien n'est modifié
+      await db.executeSet([
+        { statement: 'DELETE FROM entries WHERE id IS NOT NULL;', values: [] },
+        ...es.map((e) => ({
+          statement: 'INSERT OR REPLACE INTO entries (id, date, kind, label, detail, flux) VALUES (?, ?, ?, ?, ?, ?);',
+          values: [e.id, e.date, e.kind, e.label, e.detail, e.flux ?? null],
+        })),
+        ...Object.entries(st).map(([k, v]) => ({ statement: 'INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?);', values: [k, v] })),
+      ], true);
+    },
     async wipe() {
       await db.close();
       await sqlite.closeConnection(NAME, false).catch(() => undefined);

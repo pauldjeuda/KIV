@@ -28,19 +28,6 @@ const OFF = (offs: (() => void)[]) => () => offs.forEach((f) => f());
 
 const MODE_LABEL: Record<Mode, string> = { cycle: 'Suivre mon cycle', grossesse: 'Suivre ma grossesse', naissance: 'Après l’accouchement' };
 
-/** Appui long sur le logo : ouvre la page /demo. */
-export const logoDemo: Behavior = (root, { router }) => {
-  const logo = root.querySelector('svg[aria-label*=Kiva i], svg[role=img]') as SVGElement | null;
-  const target = (logo ?? root.querySelector('svg')) as SVGElement | null;
-  if (!target) return;
-  let t: number | undefined;
-  const start = () => { t = window.setTimeout(() => router.push('/demo', 'forward'), 700); };
-  const stop = () => window.clearTimeout(t);
-  target.addEventListener('pointerdown', start); target.addEventListener('pointerup', stop); target.addEventListener('pointerleave', stop); target.addEventListener('pointercancel', stop);
-  target.style.touchAction = 'manipulation';
-  return () => { stop(); target.removeEventListener('pointerdown', start); target.removeEventListener('pointerup', stop); target.removeEventListener('pointerleave', stop); target.removeEventListener('pointercancel', stop); };
-};
-
 const prenomOuEmail = (e: string) => e.split('@')[0] || 'Mon compte';
 
 const Profil: Behavior = (root, { router }) => {
@@ -189,7 +176,8 @@ async function restaurerSauvegarde() {
   const quand = s.le ? new Date(s.le).toLocaleDateString(LANG === 'en' ? 'en-GB' : 'fr-FR') : 'date inconnue';
   const ok = await askConfirm({ title: 'Restaurer cette sauvegarde ?', text: `Sauvegarde du ${quand} : ${s.entries.length} saisie${s.entries.length > 1 ? 's' : ''}. Elle remplacera les données actuelles de ce téléphone.`, ok: 'Restaurer' });
   if (!ok) return;
-  restoreData(s.entries, s.reglages); setState({ sauvegarde: true, sauvegardeLe: s.le || null }); showToast('Sauvegarde restaurée');
+  if (!(await restoreData(s.entries, s.reglages))) { showToast('La restauration n’a pas pu se faire : vos données actuelles n’ont pas changé'); return; }
+  setState({ sauvegarde: true, sauvegardeLe: s.le || null }); showToast('Sauvegarde restaurée');
 }
 
 const Reglages: Behavior = (root, { router }) => {
@@ -254,7 +242,7 @@ const Reglages: Behavior = (root, { router }) => {
   if (restaurer) offs.push(intercept(restaurer, () => { void restaurerSauvegarde(); }));
   const exp = byText(root, 'a', /^Exporter mes données/)[0];
   if (exp) offs.push(intercept(exp, async () => {
-    const ok = await askConfirm({ title: 'Exporter vos données ?', text: 'Le fichier n’est pas chiffré : toute personne qui l’ouvre peut lire vos données de santé. Gardez-le en lieu sûr.', ok: 'Exporter' });
+    const ok = await askConfirm({ title: 'Exporter vos données ?', text: 'Le fichier n’est pas chiffré : toute personne qui l’ouvre peut lire vos données de santé. Gardez-le en lieu sûr. Votre compte, les numéros de vos proches, votre code et votre texte privé n’y figurent pas.', ok: 'Exporter' });
     if (!ok) return;
     try { await exportData(); showToast('Fichier prêt'); } catch { showToast('L’export n’a pas pu se faire'); }
   }));

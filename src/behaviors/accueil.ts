@@ -1,5 +1,5 @@
 import { getAnalysis, getState, setState, subscribe } from '../data/store';
-import { addDays, iso, mondayOf, today } from '../data/dates';
+import { addDays, iso, longDate, mondayOf, parse, today } from '../data/dates';
 import { cycleDayOf, phaseOf } from '../domain/cycle';
 import { resetChosenDate } from './saisie';
 import { voirArticle } from './explorer';
@@ -70,7 +70,9 @@ const Accueil: Behavior = (root, { router }) => {
       const c = card.cloneNode(false) as HTMLElement;
       c.setAttribute('data-saisie', '1');
       c.style.background = '#D6EBFC';
-      c.innerHTML = `<span style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;font-weight:800;color:#365766">VOTRE DERNIÈRE SAISIE</span><span style="font-family:'Baloo 2',sans-serif;font-weight:800;font-size:18px;line-height:1.15">${KIND[last.kind]}</span><span style="font-size:13px;line-height:1.4">${last.detail || last.label}</span></span>`;
+      c.innerHTML = `<span style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;font-weight:800;color:#365766">VOTRE DERNIÈRE SAISIE</span><span style="font-family:'Baloo 2',sans-serif;font-weight:800;font-size:18px;line-height:1.15">${KIND[last.kind]}</span><span data-detail style="font-size:13px;line-height:1.4"></span></span>`;
+      // texte écrit par la personne : jamais interprété comme du HTML
+      c.querySelector('[data-detail]')!.textContent = last.detail || longDate(parse(last.date));
       card.before(c);
     }
   };

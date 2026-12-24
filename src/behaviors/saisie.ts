@@ -2,7 +2,8 @@ import { addEntries, getState, undoLast } from '../data/store';
 import { addDays, iso, mondayOf, MOIS, today, cap, parse, diffDays } from '../data/dates';
 import { showToast } from '../components/toast';
 import { askChoice, askText } from '../components/prompt';
-import { all, byText, choice, intercept, type Behavior, type Router, txt } from './dom';
+import { detailRegles } from '../domain/regles';
+import { all, byText, intercept, type Behavior, type Router, txt } from './dom';
 
 let dirty = false;
 let chosenDate = iso(today());
@@ -19,8 +20,14 @@ function closers(root: HTMLElement, router: Router, offs: (() => void)[]) {
   offs.push(() => window.removeEventListener('kiva:back', h));
 }
 
+/** Choix facultatif : rien au départ ; toucher de nouveau le choix fait l'annule. */
+function facultatif(buttons: HTMLElement[], paint: (i: number) => void, onChange: (i: number) => void) {
+  let s = -1; paint(-1);
+  return buttons.map((b, i) => intercept(b, () => { s = s === i ? -1 : i; dirty = true; paint(s); onChange(s); }));
+}
+
 /** Puces à choix unique avec coche (comme « Aujourd'hui » dans la maquette). */
-function checkChips(buttons: HTMLElement[], onPick: (i: number) => boolean | void, expose?: { paint?: (i: number) => void }) {
+function chipPainter(buttons: HTMLElement[]) {
   const on = buttons.find((b) => b.getAttribute('aria-pressed') === 'true') ?? buttons[0];
   const check = (buttons.find((b) => b.querySelector('svg')) ?? on).querySelector('svg')?.outerHTML ?? '';
   const onBorder = on.style.borderColor;
@@ -30,6 +37,10 @@ function checkChips(buttons: HTMLElement[], onPick: (i: number) => boolean | voi
     b.querySelector('svg')?.remove();
     if (i === sel) b.insertAdjacentHTML('afterbegin', check);
   });
+  return paint;
+}
+function checkChips(buttons: HTMLElement[], onPick: (i: number) => boolean | void, expose?: { paint?: (i: number) => void }) {
+  const paint = chipPainter(buttons);
   if (expose) expose.paint = paint;
   return buttons.map((b, i) => intercept(b, () => { if (onPick(i) !== false) paint(i); }));
 }
@@ -107,7 +118,9 @@ const Saisie: Behavior = (root, { router }) => {
   }
   const go = byText(root, 'a', /^Mes règles ont commencé/)[0];
   if (go) offs.push(intercept(go, () => {
-    addEntries([{ date: chosenDate, kind: 'regles', label: 'Règles', detail: 'Flux moyen', flux: 'moyen' }]);
+    if (getState().entries.some((e) => e.kind === 'regles' && e.date === chosenDate)) { showToast('Vos règles sont déjà notées ce jour-là'); return; }
+    // le flux n'a pas été demandé : on ne l'invente pas
+    addEntries([{ date: chosenDate, kind: 'regles', label: 'Règles', detail: '' }]);
     router.push('/saisie/enregistre', 'forward');
   }));
   return OFF(offs);
@@ -155,23 +168,25 @@ const Regles: Behavior = (root, { router }) => {
     if (isFuture(d)) { showToast('Vous ne pouvez pas noter un jour à venir'); return; }
     sel.has(key) ? sel.delete(key) : sel.add(key); dirty = true; paint2();
   })));
-  let f = Math.max(0, flux.findIndex((b) => b.getAttribute('aria-pressed') === 'true'));
-  offs.push(choice(flux, f, (i) => { f = i; dirty = true; }));
+  // flux, couleur, caillots : facultatifs, rien de précoché
+  let f = -1, c = -1, k = -1;
+  const fOn = flux.find((b) => b.getAttribute('aria-pressed') === 'true') ?? flux[0], fOff = flux.find((b) => b !== fOn)!;
+  const fx = { on: [fOn.style.background, fOn.style.borderColor], off: [fOff.style.background, fOff.style.borderColor] };
+  offs.push(...facultatif(flux, (s) => flux.forEach((b, i) => { b.setAttribute('aria-pressed', String(i === s)); [b.style.background, b.style.borderColor] = fx[i === s ? 'on' : 'off']; }), (i) => { f = i; }));
   // couleurs : anneau autour de la pastille choisie
-  let c = Math.max(0, coul.findIndex((b) => b.getAttribute('aria-pressed') === 'true'));
-  const ring = coul[c].querySelector('span')!.style.boxShadow;
-  const noRing = coul.find((_, i) => i !== c)!.querySelector('span')!.style.boxShadow;
-  const onW = coul[c].style.fontWeight, offW = coul.find((_, i) => i !== c)!.style.fontWeight;
-  const paintC = () => coul.forEach((b, i) => { b.setAttribute('aria-pressed', String(i === c)); b.style.fontWeight = i === c ? onW : offW; (b.querySelector('span') as HTMLElement).style.boxShadow = i === c ? ring : noRing; });
-  coul.forEach((b, i) => offs.push(intercept(b, () => { c = i; dirty = true; paintC(); })));
-  let k = Math.max(0, caill.findIndex((b) => b.getAttribute('aria-pressed') === 'true'));
-  offs.push(...checkChips(caill, (i) => { k = i; dirty = true; }));
+  const cOn = coul.find((b) => b.getAttribute('aria-pressed') === 'true') ?? coul[0], cOff = coul.find((b) => b !== cOn)!;
+  const ring = cOn.querySelector('span')!.style.boxShadow, noRing = cOff.querySelector('span')!.style.boxShadow;
+  const onW = cOn.style.fontWeight, offW = cOff.style.fontWeight;
+  offs.push(...facultatif(coul, (s) => coul.forEach((b, i) => { b.setAttribute('aria-pressed', String(i === s)); b.style.fontWeight = i === s ? onW : offW; (b.querySelector('span') as HTMLElement).style.boxShadow = i === s ? ring : noRing; }), (i) => { c = i; }));
+  offs.push(...facultatif(caill, chipPainter(caill), (i) => { k = i; }));
   const save = byText(root, 'a', /^Enregistrer/)[0];
   if (save) offs.push(intercept(save, () => {
     if (!sel.size) { showToast('Touchez au moins un jour'); return; }
-    const detail = `Flux ${txt(flux[f]).toLowerCase()} · ${txt(coul[c]).toLowerCase()} · caillots : ${txt(caill[k]).toLowerCase()}`;
+    const lu = (l: HTMLElement[], i: number) => (i < 0 ? undefined : txt(l[i]));
+    const detail = detailRegles({ fluxTexte: lu(flux, f), couleur: lu(coul, c), caillots: lu(caill, k) });
+    const fl = f < 0 ? undefined : (['traces', 'leger', 'moyen', 'abondant'] as const)[f];
     const dates = [...sel].sort();
-    addEntries(dates.map((date) => ({ date, kind: 'regles' as const, label: 'Règles', detail, flux: (['traces', 'leger', 'moyen', 'abondant'] as const)[f] })));
+    addEntries(dates.map((date) => ({ date, kind: 'regles' as const, label: 'Règles', detail, ...(fl ? { flux: fl } : {}) })));
     resetChosenDate();
     router.push('/saisie/enregistre', 'forward');
   }));
@@ -187,12 +202,19 @@ const Symptomes: Behavior = (root, { router }) => {
   offs.push(...multiTiles(tiles, () => {}));
   const range = root.querySelector<HTMLInputElement>('input[type=range]');
   const out = byText(root, 'span', /^\d+ sur \d+$/)[0];
-  if (range && out) { const h = () => { out.textContent = `${range.value} sur ${range.max || 10}`; dirty = true; }; range.addEventListener('input', h); offs.push(() => range.removeEventListener('input', h)); }
+  // la douleur n'est notée que si le curseur a été touché
+  let douleur = false;
+  if (range && out) {
+    range.value = '0'; range.style.opacity = '.45'; out.textContent = 'Non notée';
+    const h = () => { douleur = true; range.style.opacity = ''; out.textContent = `${range.value} sur ${range.max || 10}`; dirty = true; };
+    range.addEventListener('input', h); range.addEventListener('click', h);
+    offs.push(() => { range.removeEventListener('input', h); range.removeEventListener('click', h); });
+  }
   const save = byText(root, 'a', /^Enregistrer/)[0];
   if (save) offs.push(intercept(save, () => {
     const names = tiles.filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => txt(b));
     if (!names.length) { showToast('Choisissez au moins un symptôme'); return; }
-    addEntries([{ date, kind: 'symptomes', label: 'Symptômes', detail: `${names.join(', ')} · douleur ${range?.value ?? 4}/10` }]);
+    addEntries([{ date, kind: 'symptomes', label: 'Symptômes', detail: `${names.join(', ')}${douleur && range ? ` · douleur ${range.value}/10` : ''}` }]);
     resetChosenDate();
     router.push('/saisie/enregistre', 'forward');
   }));

@@ -7,6 +7,8 @@ import { all, byText, intercept, type Behavior } from './dom';
 
 const KIND_LABEL: Record<string, string> = { regles: 'Règles', symptomes: 'Symptômes', humeur: 'Humeur', note: 'Note', intimite: 'Intimité' };
 
+const resume = (e: { kind: string; detail: string }) => (e.detail ? `${KIND_LABEL[e.kind]} : ${e.detail}` : KIND_LABEL[e.kind]);
+
 const Calendrier: Behavior = (root, { router }) => {
   const grids = all(root, 'div').filter((d) => d.style.display === 'grid' && d.style.gridTemplateColumns.includes('repeat(7'));
   const grid = grids[1];
@@ -67,7 +69,7 @@ const Calendrier: Behavior = (root, { router }) => {
       for (const e of listOn(iso(selected))) {
         const row = document.createElement('div');
         row.style.cssText = 'display:flex;align-items:center;gap:8px;background:#fff;border-radius:16px;padding:8px 8px 8px 14px;font-size:13px;line-height:1.35';
-        const t = document.createElement('span'); t.style.flex = '1'; t.textContent = `${KIND_LABEL[e.kind]} : ${e.detail || e.label}`;
+        const t = document.createElement('span'); t.style.flex = '1'; t.textContent = resume(e);
         row.appendChild(t);
         const mk = (label: string, fn: () => void) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.style.cssText = 'border:0;background:#FEFAEF;border-radius:14px;min-height:44px;padding:0 12px;font-weight:800;font-size:13px;color:#121F49'; b.onclick = fn; row.appendChild(b); };
         if (e.kind === 'note') mk('Modifier', async () => { const v = await askText({ title: 'Modifier', initial: e.detail }); if (v) editEntry(e.id, { detail: v }); });
@@ -78,7 +80,7 @@ const Calendrier: Behavior = (root, { router }) => {
         });
         list.appendChild(row);
       }
-      l2.textContent = es.length ? es.map((e) => `${KIND_LABEL[e.kind]} : ${e.detail || e.label}`).join(' · ').slice(0, 90) : 'Aucune saisie ce jour-là';
+      l2.textContent = es.length ? es.map(resume).join(' · ').slice(0, 90) : 'Aucune saisie ce jour-là';
     }
   };
   render();

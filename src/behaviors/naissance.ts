@@ -1,6 +1,7 @@
 import { endPregnancy, getState, setState, subscribe } from '../data/store';
 import { syncNotifications } from '../data/notifs';
-import { askConfirm, askDate, askText } from '../components/prompt';
+import { askChoice, askConfirm, askDate, askText } from '../components/prompt';
+import { KEYS } from '../domain/reminders';
 import { showToast } from '../components/toast';
 import { iso, today } from '../data/dates';
 import { ago, dayOfLife, fmtDuration, lastOf, moralAlert, summary, type BabyLog, type LogKind, type Mood } from '../domain/baby';
@@ -148,9 +149,17 @@ const Perte: Behavior = (root, { router }) => {
   const st0 = getState();
   stop.checked = !!st0.perte; hide.checked = st0.masquerBebe; pause.checked = false;
   const ok = byText(root, 'a', /^Confirmer mes choix/)[0];
-  return ok ? intercept(ok, () => {
+  return ok ? intercept(ok, async () => {
     const d = iso(today());
-    if (stop.checked) { endPregnancy(d); setState({ mode: 'cycle', perte: { date: d }, naissance: null }); }
+    if (stop.checked) {
+      // un enfant est déjà suivi : c'est la personne qui décide, son carnet n'est jamais arrêté d'office
+      if (getState().naissance) {
+        const c = await askChoice({ title: 'Le suivi de votre enfant', text: 'Vous suivez aussi un enfant dans Kiva. Que souhaitez-vous faire de son suivi ?', choices: ['Garder son suivi', 'Arrêter son suivi'] });
+        if (c === null) return;
+        if (/^Arrêter/.test(c)) { setState({ naissance: null, rappels: { ...getState().rappels, [KEYS.vaccins]: false } }); void syncNotifications(); }
+      }
+      endPregnancy(d); setState({ mode: 'cycle', perte: { date: d } });
+    }
     if (hide.checked) setState({ masquerBebe: true });
     if (pause.checked) { setState({ rappels: Object.fromEntries(Object.keys(getState().rappels).map((k) => [k, false])) }); void syncNotifications(); }
     showToast(stop.checked || hide.checked || pause.checked ? 'Vos choix sont enregistrés' : 'Aucun changement');

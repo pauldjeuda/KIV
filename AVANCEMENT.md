@@ -244,3 +244,30 @@ La ligne sous « Aide et urgence » est maintenant toujours là : « Se déconne
 - Numéros d'urgence inchangés : 118, 117, 113 (jamais de SAMU ni de 119).
 - TRADUCTIONS FAITES SANS RELECTURE PAR UNE PERSONNE : à faire relire, surtout les textes de santé (qui restent des textes d'exemple, non validés).
 - Tests : `src/i18n/*.test.ts(x)` (tout le contenu est traduit, modèles, dates, pluriels, traducteur, bouton de langue).
+
+## Corrections de l'audit : lots 1 et 2 (branche `corrections/lots-1-2`)
+### Lot 1 : protéger les données
+1. `/demo` : n'existe plus dans l'application installée (développement seulement). L'appui long sur le logo, `resetState()` et le bouton qui effaçait les vraies données sont supprimés.
+2. Restauration : `replaceAll()` remplace les saisies et les réglages en une seule transaction. En cas d'erreur, rien ne change.
+3. Base illisible : écran « Vos données ne s'ouvrent pas » avec « Réessayer » ; aucune écriture n'est permise dans cet état. La reprise de l'ancien état recommence si elle a été interrompue.
+4. Écritures : file d'attente dans l'ordre (`src/data/ecritures.ts`). Un échec affiche un bandeau rouge jusqu'à « Réessayer ».
+5. Sauvegarde : numéro de la sage-femme ajouté.
+6. Export : sans compte, sans numéros des proches ni de la sage-femme, sans code ni texte privé ; la fenêtre le dit.
+7. Règles : une seule saisie par jour. Noter de nouveau un jour complète la saisie. Les anciens doublons strictement identiques sont retirés au démarrage.
+8. Perte de grossesse avec un enfant déjà suivi : la personne choisit de garder ou d'arrêter son suivi.
+### Lot 2 : rien d'inventé
+9. Douleur, flux, couleur, caillots : rien au départ ; seul ce qui a été touché est enregistré.
+10 à 12. Textes corrigés : Compte, Hors connexion, Accès oublié.
+13. « Votre bébé » et « Cette semaine » sans date : la date est demandée.
+14. Après 42 semaines : « Avez-vous accouché ? » avec les suites possibles.
+15. Image du bébé selon le trimestre (dessins existants), « Son visage », « Son ouïe » et mouvements selon la semaine ; image du fruit montrée seulement si elle correspond au texte. TEXTES D'EXEMPLE, NON VALIDÉS.
+16. Durée des règles : médiane des 6 dernières séries terminées d'au moins 2 jours, sinon 5 jours.
+### Corrigé au passage
+- Une note contenant du code HTML était interprétée sur l'accueil : elle s'affiche maintenant comme du texte.
+- Choisir un flux changeait le dessin des gouttes.
+### Vérifié
+- Tests et construction ; parcours dans Chromium sur la version de production, 390 x 844.
+- **À vérifier sur le téléphone** : ouverture de la base après mise à jour, restauration d'une sauvegarde, saisie des règles. SQLite chiffré n'est pas testable ici.
+### Limites
+- Les « douleur 4/10 » et couleurs déjà enregistrées avant cette version ne peuvent pas être distinguées de vraies saisies : elles ne sont pas modifiées.
+- 3 dessins de bébé seulement (un par trimestre) : des illustrations par étape restent à faire.

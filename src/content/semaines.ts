@@ -39,3 +39,17 @@ export function semaine(sa: number): Semaine {
   const r = repere(w); const t = T[w <= 13 ? 1 : w <= 27 ? 2 : 3];
   return { sa: w, taille: fmtCm(r.cm), poids: fmtG(r.g), comme: r.comme, bebe: SPECIAL[w] ?? t.bebe, corps: t.corps, conseils: conseilsDe(w), demander: t.demander, titreCarte: t.carte[0], sousCarte: t.carte[1] };
 }
+
+type Repere = readonly [court: string, long: string];
+const EST = ' Ces repères sont des estimations, chaque grossesse avance à son rythme.';
+/** « Son visage » et « Son ouïe » selon la semaine : jamais un stade qui n'est pas encore atteint. TEXTES D'EXEMPLE, NON VALIDÉS. */
+export function reperesBebe(w: number): { visage: Repere; ouie: Repere } {
+  const visage: Repere = w <= 13 ? ['Il se forme peu à peu', 'Au premier trimestre, le visage se forme peu à peu : les yeux, le nez et la bouche prennent leur place.' + EST]
+    : w < 20 ? ['Les traits se précisent', 'Au début du 2e trimestre, les traits du visage se précisent. Les paupières restent fermées.' + EST]
+    : w < 28 ? ['Cils et sourcils se dessinent', 'Vers le milieu de la grossesse, le visage se précise : les cils et les sourcils se dessinent, les paupières se forment.' + EST]
+    : ['Il ouvre et ferme les yeux', 'Au 3e trimestre, le bébé peut ouvrir et fermer les yeux. Son visage s’arrondit.' + EST];
+  const ouie: Repere = w < 18 ? ['Ses oreilles se forment', 'À ce stade, les oreilles se forment. Le bébé n’entend pas encore.' + EST]
+    : w < 26 ? ['Il commence à percevoir les sons', 'Autour du milieu de la grossesse, le bébé commence peu à peu à percevoir les sons.' + EST]
+    : ['Parlez-lui, chantez', 'Vers la fin du 2e trimestre, le bébé commence à percevoir les sons : votre voix, les battements de votre cœur, les bruits de la maison. Parlez-lui, chantez : cela vous fait du bien à tous les deux.' + EST];
+  return { visage, ouie };
+}

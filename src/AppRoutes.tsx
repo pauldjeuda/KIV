@@ -42,6 +42,10 @@ const PLAIN = ['Bienvenue', 'Confidentialite', 'Ensemble', 'Objectif', 'Compte',
   'PostBebe', 'Carnet', 'Moral', 'PostSignes', 'Perte', 'PerteCorps', 'PerteSoutien', 'Aide', 'Signes', 'Proche', 'Soutien',
   'Code', 'HorsLigne', 'Erreur', 'MiseAJour'];
 
+// Galerie des écrans : en développement seulement. IonRouterOutlet n'accepte que des <Route> : jamais `false` ni `null` comme enfant
+// (sinon écran blanc, visible seulement dans la version de production).
+const ROUTES_DEMO = import.meta.env.DEV ? [<Route key="demo" path="/demo" element={<Demo />} />, <Route key="demo-ecran" path="/demo/:name" element={<DemoScreen />} />] : [];
+
 function Tabs() {
   return (
     <IonTabs>
@@ -74,10 +78,9 @@ export default function AppRoutes() {
     <IonRouterOutlet animation={kivaAnimation}>
       <Route path="/splash" element={<SplashPage />} />
       <Route path="/" element={<Navigate to="/splash" replace />} />
-      {PLAIN.map((n) => <Route key={n} path={ROUTES[n]} element={S(n)} />)}
+      {[...PLAIN.map((n) => <Route key={n} path={ROUTES[n]} element={S(n)} />), ...ROUTES_DEMO]}
       <Route path="/code-sms" element={<CodeSmsPage />} />
-      <Route path="/demo" element={<Demo />} />
-      <Route path="/demo/:name" element={<DemoScreen />} />
+      <Route path="*" element={<Navigate to="/splash" replace />} />
       <Route path="/tabs/*" element={<Tabs />} />
     </IonRouterOutlet>
     </>

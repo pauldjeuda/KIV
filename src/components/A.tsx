@@ -8,7 +8,7 @@ import { goTo } from '../behaviors/go';
 /** Lien des maquettes : navigue vers la route correspondante ; un lien vers soi-même = « Bientôt disponible ». */
 export default function A({ to, soon, children, style, ...rest }: { to: string; soon?: boolean; children?: ReactNode; style?: CSSProperties; [k: string]: unknown }) {
   const router = useIonRouter();
-  const path = ROUTES[to] ?? '/demo';
+  const path = ROUTES[to] ?? '/tabs/accueil';
   return (
     <a
       {...rest}

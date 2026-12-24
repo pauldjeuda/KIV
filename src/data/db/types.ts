@@ -12,6 +12,8 @@ export interface KivaDb {
   getSetting(key: string): Promise<string | null>;
   setSetting(key: string, value: string): Promise<void>;
   removeSetting(key: string): Promise<void>;
+  /** Remplace toutes les saisies et les réglages donnés, en une seule transaction : tout passe, ou rien ne change. */
+  replaceAll(es: Entry[], settings: Record<string, string>): Promise<void>;
   /** Efface réellement toutes les données (et le fichier de base sur le téléphone). */
   wipe(): Promise<void>;
 }

@@ -8,9 +8,14 @@ export { memoryDb };
 let current: Promise<KivaDb> | null = null;
 /** Ouvre la base : SQLite chiffré sur le téléphone, mémoire (copie dans le navigateur) ailleurs. */
 export function openDb(): Promise<KivaDb> {
-  current ??= Capacitor.isNativePlatform()
-    ? import('./sqlite').then((m) => m.sqliteDb())
-    : Promise.resolve(memoryDb('kiva.db.web'));
+  if (!current) {
+    const p: Promise<KivaDb> = Capacitor.isNativePlatform()
+      ? import('./sqlite').then((m) => m.sqliteDb())
+      : Promise.resolve(memoryDb('kiva.db.web'));
+    current = p;
+    // une ouverture ratée n'est pas gardée : le prochain accès réessaie vraiment
+    p.catch(() => { if (current === p) current = null; });
+  }
   return current;
 }
 /** Après un effacement, la base sera rouverte (neuve) au prochain accès. */

@@ -31,7 +31,7 @@ Le nom de fichier renvoie à `design/ecrans/<nom>.html`.
 | Moi | feuille / plein écran | Supprimer, Code | confirmation ; verrouillage simulé (code 1234) |
 | États | composants réutilisables | Chargement, HorsLigne, Erreur, Vide | squelette, pages d'état |
 | Système | feuille | MiseAJour | visible depuis /demo |
-| Outil | /demo | | liste de **tous** les écrans et états, ouverte par un appui long sur le logo de l'accueil et depuis Moi |
+| Outil | /demo | | liste de tous les écrans, **en développement seulement** (`npm run dev`) ; absente de l'application installée, sans action sur les données |
 
 Bibliotheque, Main et Icons sont des références (illustrations, logo, icône de l'app), pas des écrans.
 Les liens `<a href>` de chaque maquette indiquent où mène chaque bouton. Un lien vers soi-même signifie « pas encore défini » : afficher un toast « Bientôt disponible », aucun bouton mort.

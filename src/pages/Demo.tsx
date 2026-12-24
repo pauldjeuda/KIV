@@ -1,8 +1,6 @@
 import { IonPage, useIonRouter } from '@ionic/react';
 import { ROUTES } from '../data/routes';
 import { TITLES } from '../screens';
-import { resetState } from '../data/store';
-import { showToast } from '../components/toast';
 
 const GROUPS: [string, string[]][] = [
   ['Lancement', ['Splash', 'Bienvenue', 'Confidentialite', 'Ensemble', 'Objectif']],
@@ -20,6 +18,7 @@ const GROUPS: [string, string[]][] = [
   ['Animations', ['AnimSplash', 'AnimAttente', 'AnimBebe', 'AnimSucces']],
 ];
 
+/** Galerie de tous les écrans : outil de développement (`npm run dev`), absent de l'application installée. Ne touche jamais aux données. */
 export default function Demo() {
   const router = useIonRouter();
   const open = (name: string) => router.push(`/demo/${name}`, 'forward');
@@ -29,7 +28,6 @@ export default function Demo() {
         <button type="button" onClick={() => router.goBack()} style={{ border: 0, background: '#FFDAD9', borderRadius: 24, minHeight: 48, padding: '0 18px', fontWeight: 800, fontSize: 14 }}>← Retour</button>
         <h1 style={{ margin: '14px 0 4px', fontFamily: "'Baloo 2', sans-serif", fontWeight: 800, fontSize: 28 }}>Démo : tous les écrans</h1>
         <p style={{ margin: '0 0 16px', fontSize: 14, lineHeight: 1.4 }}>Chaque ligne ouvre l’écran tel que dans la maquette. Les routes réelles de l’application sont indiquées en gris.</p>
-        <button type="button" onClick={() => { void resetState().then(() => showToast('Données effacées')); }} style={{ border: 0, background: '#121F49', color: '#fff', borderRadius: 24, minHeight: 48, padding: '0 18px', fontWeight: 800, fontSize: 14, marginBottom: 12 }}>Effacer les données d’exemple</button>
         {GROUPS.map(([g, names]) => (
           <section key={g} style={{ marginTop: 18 }}>
             <h2 style={{ margin: '0 0 8px', fontFamily: "'Baloo 2', sans-serif", fontWeight: 800, fontSize: 20 }}>{g}</h2>

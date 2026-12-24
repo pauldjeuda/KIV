@@ -1,7 +1,7 @@
 import type { ComponentType } from 'react';
 
 type Mod = { default: ComponentType; meta: { name: string; title: string; hadTabBar: boolean } };
-const mods = import.meta.glob<Mod>('./pages/**/*.tsx', { eager: true });
+const mods = import.meta.glob<Mod>(['./pages/**/*.tsx', '!./pages/Demo.tsx'], { eager: true });
 
 /** Tous les écrans générés depuis les maquettes, par nom de maquette. */
 export const SCREENS: Record<string, ComponentType> = {};
