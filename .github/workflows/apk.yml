@@ -146,7 +146,8 @@ jobs:
           mkdir -p Payload && cp -R build-ios/Build/Products/Release-iphoneos/App.app Payload/
           test -s Payload/App.app/public/index.html
           lipo -archs Payload/App.app/App
-          plutil -p Payload/App.app/Info.plist | grep -E 'Identifier|ShortVersion|MinimumOS|FaceID|Location'
+          ls Payload/App.app/PlugIns Payload/App.app/GoogleService-Info.plist || true
+          plutil -p Payload/App.app/Info.plist | grep -E 'googleusercontent|Identifier|ShortVersion|MinimumOS|FaceID|Location'
           zip -qry "$IPA" Payload && ls -lh "$IPA"
           echo "IPA=$IPA" >> "$GITHUB_ENV"
       - uses: actions/upload-artifact@v4
