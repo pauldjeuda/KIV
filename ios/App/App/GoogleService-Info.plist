@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CLIENT_ID</key>
+	<string>439662337728-6j80jid7cgbd4jpu62grd159c1dsco32.apps.googleusercontent.com</string>
+	<key>REVERSED_CLIENT_ID</key>
+	<string>com.googleusercontent.apps.439662337728-6j80jid7cgbd4jpu62grd159c1dsco32</string>
+	<key>ANDROID_CLIENT_ID</key>
+	<string>439662337728-3aa5nkbodrjpbo7c5f5vn8ea7nf6r3g7.apps.googleusercontent.com</string>
+	<key>API_KEY</key>
+	<string>AIzaSyC6XymvK-X5u4C4YvEymKL4J_1FYjHYQgA</string>
+	<key>GCM_SENDER_ID</key>
+	<string>439662337728</string>
+	<key>PLIST_VERSION</key>
+	<string>1</string>
+	<key>BUNDLE_ID</key>
+	<string>cm.kiva.app</string>
+	<key>PROJECT_ID</key>
+	<string>kiva-441ac</string>
+	<key>STORAGE_BUCKET</key>
+	<string>kiva-441ac.firebasestorage.app</string>
+	<key>IS_ADS_ENABLED</key>
+	<false></false>
+	<key>IS_ANALYTICS_ENABLED</key>
+	<false></false>
+	<key>IS_APPINVITE_ENABLED</key>
+	<true></true>
+	<key>IS_GCM_ENABLED</key>
+	<true></true>
+	<key>IS_SIGNIN_ENABLED</key>
+	<true></true>
+	<key>GOOGLE_APP_ID</key>
+	<string>1:439662337728:ios:7bec76838430208d381725</string>
+	<key>DATABASE_URL</key>
+	<string>https://kiva-441ac-default-rtdb.firebaseio.com</string>
+</dict>
+</plist>

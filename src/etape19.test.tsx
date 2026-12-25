@@ -98,6 +98,8 @@ describe('comptes sur iPhone', () => {
   test('sans le module de Facebook, et le fichier de Firebase est copié s’il existe', () => {
     expect(readFileSync('capacitor.config.ts', 'utf8')).toContain("'@capacitor-firebase/authentication': ['Google']");
     const p = readFileSync('ios/App/App.xcodeproj/project.pbxproj', 'utf8'); expect(p).toContain('REVERSED_CLIENT_ID'); expect(p).toContain('cm.kiva.app.widget');
+    const f = readFileSync('ios/App/App/GoogleService-Info.plist', 'utf8'), id = JSON.parse(readFileSync('android/app/google-services.json', 'utf8')).project_info.project_id;
+    expect(f).toContain('<string>cm.kiva.app</string>'); expect(f).toContain(`<string>${id}</string>`); // même projet que sur Android
   });
 });
 

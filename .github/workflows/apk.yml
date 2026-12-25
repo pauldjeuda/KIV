@@ -187,6 +187,8 @@ jobs:
           cd captures
           "$HOME/.maestro/bin/maestro" --device "$SIM" test ../ios/essai/parcours.yaml < /dev/null 2>&1 | tee -a journal.txt
           test "${PIPESTATUS[0]}" -eq 0
+          "$HOME/.maestro/bin/maestro" --device "$SIM" test ../ios/essai/comptes.yaml < /dev/null 2>&1 | tee -a journal.txt
+          test "${PIPESTATUS[0]}" -eq 0
       # les captures sont rangées dans la branche « captures-ios », remplacée à chaque essai
       - name: Garder les captures
         if: always() && startsWith(github.ref, 'refs/heads/ios/') && github.ref != 'refs/heads/ios/publier'

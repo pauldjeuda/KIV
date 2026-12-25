@@ -330,5 +330,5 @@ Suite du document « Ce qui manque et ce qui peut être amélioré ». Contient 
 - **Langues** : pidgin camerounais (essai, non relu) pour les menus et les boutons ; les messages de santé restent en anglais. Le bouton de langue ouvre une liste. Outil pour les autres langues : `docs/LANGUES.md`.
 - **Widget** (Android et iPhone) : la date et « Noter ». Aucune donnée, aucun mot de santé ; le code est toujours demandé. Mêmes raccourcis avec un appui long sur l'icône.
 - **Centres de santé** (`/aide/centres`) : liste embarquée, tirée d'OpenStreetMap, avec recherche, région et distance. Se rafraîchit avec Actions > « Liste des centres de santé ». Elle est incomplète : l'écran le dit.
-- **Comptes iPhone** : tout est prêt ; il manque `GoogleService-Info.plist` (`docs/IPHONE.md`).
+- **Comptes iPhone** : activés, le fichier Firebase est en place (`docs/IPHONE.md`) ; à essayer sur un vrai iPhone.
 - **Robots** : contrôle Cloudflare Turnstile, éteint tant que les clés ne sont pas créées (`docs/ANTI-ROBOT.md`).

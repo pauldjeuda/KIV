@@ -1,6 +1,6 @@
 import { Capacitor } from '@capacitor/core';
 import { FirebaseAuthentication } from '@capacitor-firebase/authentication';
-import { comptesInclus, COMPTES_IPHONE } from './plateforme';
+import { comptesInclus, COMPTES_IPHONE, surIphone } from './plateforme';
 import { messageErreur } from '../domain/auth';
 
 /**
@@ -46,7 +46,7 @@ async function run<T>(f: () => Promise<T>, ms = 30_000): Promise<Resultat<T>> {
 export const connecterGoogle = () => run(async () => {
   const p = plugin();
   try { return versCompte((await p.signInWithGoogle()).user)!; } catch (e) {
-    if (messageErreur(e).annule || /network|timeout|unavailable/i.test(String((e as { code?: string })?.code ?? ''))) throw e;
+    if (surIphone() || messageErreur(e).annule || /network|timeout|unavailable/i.test(String((e as { code?: string })?.code ?? ''))) throw e;
     return versCompte((await p.signInWithGoogle({ useCredentialManager: false })).user)!;
   }
 }, 120_000);

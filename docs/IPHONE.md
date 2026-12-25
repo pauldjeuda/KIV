@@ -18,19 +18,18 @@ Limites d'un compte gratuit : l'application s'ouvre pendant **7 jours**, puis il
 Il faut le programme développeur d'Apple (99 USD par an). Il donne TestFlight (essais par lien) et l'App Store. La signature pourra alors se faire automatiquement dans GitHub.
 
 ## Différences avec Android
-- **Comptes et sauvegarde en ligne : prêts, il manque un fichier de Firebase** (voir plus bas).
+- **Comptes : activés** (voir plus bas). La sauvegarde en ligne attend les règles Firestore.
 - **Widget** : le même que sur Android. Appui long sur l'icône : « Noter » et « Aide ». Sideloadly demande parfois s'il faut garder les « app extensions » : c'est le widget. Si l'installation échoue, retirez-les ; Kiva marche sans.
 - **Mises à jour** : l'application ne se met pas à jour seule, Apple l'interdit. Il faut réinstaller le nouveau fichier.
 - **Icône discrète** : sur iPhone, le nom d'une application ne peut pas changer.
 - **Empreinte** : c'est Face ID ou Touch ID, selon l'iPhone.
 
-## Activer les comptes
-1. Ouvrez https://console.firebase.google.com/project/kiva-441ac/settings/general. **Ajouter une application**, icône Apple.
-2. Identifiant du lot : `cm.kiva.app`. Nom : Kiva. Laissez l'App Store ID vide.
-3. **Télécharger GoogleService-Info.plist**, puis « Suivant » jusqu'au bout. Les étapes de code affichées par Firebase sont déjà faites.
-4. Donnez-moi ce fichier. Il va dans `ios/App/App/`. Ce n'est pas un secret, comme `google-services.json`.
+## Les comptes
+L'application Apple `cm.kiva.app` est déclarée dans le projet Firebase `kiva-441ac`. Son fichier est `ios/App/App/GoogleService-Info.plist`. Ce n'est pas un secret, comme `google-services.json`.
 
-Tout le reste est automatique : les modules Firebase s'ajoutent (sans celui de Facebook), le fichier est copié dans l'application et l'adresse de retour de Google est déclarée. La construction et le démarrage ont été essayés dans un simulateur avec un faux fichier ; **la connexion réelle reste à essayer** avec le vrai.
+À la construction, tout est automatique : les modules Firebase s'ajoutent (sans celui de Facebook), le fichier est copié dans l'application et l'adresse de retour de Google est déclarée. Sans ce fichier, Kiva se construit sans comptes.
+
+`ios/essai/comptes.yaml` vérifie dans un simulateur que Firebase répond et que la fenêtre Google s'ouvre. **Une connexion complète reste à essayer sur un vrai iPhone.**
 
 Pour l'App Store : Apple demande en général de proposer aussi une connexion respectueuse de la vie privée, comme « Se connecter avec Apple », quand la connexion Google est offerte. À prévoir au moment de publier (il faut le programme développeur).
 
