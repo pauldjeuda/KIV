@@ -1,7 +1,7 @@
 import type { Entry } from '../data/db/types';
 
 /** Ce qui part dans la sauvegarde (toujours chiffré avant l'envoi). Jamais : code, empreinte, compte, état de l'interface. */
-export const BACKUP_KEYS = ['mode', 'lmp', 'semaineVue', 'valise', 'rdv', 'questions', 'naissance', 'bebeLog', 'vaccins', 'mesures', 'visites', 'moral', 'ressenti', 'perte', 'masquerBebe', 'cycleDepuis', 'ouvrirPerte', 'contacts', 'sageFemme', 'prenom', 'intimite', 'rappels', 'objectif'] as const;
+export const BACKUP_KEYS = ['mode', 'lmp', 'semaineVue', 'valise', 'rdv', 'questions', 'naissance', 'bebeLog', 'vaccins', 'mesures', 'visites', 'moral', 'ressenti', 'enfants', 'enfantId', 'enfantNom', 'enfantTerme', 'termeSource', 'termeDecalage', 'bebes', 'grossesses', 'contraception', 'etape', 'allaitement', 'natures', 'finRegles', 'perte', 'masquerBebe', 'cycleDepuis', 'ouvrirPerte', 'contacts', 'sageFemme', 'prenom', 'intimite', 'rappels', 'objectif'] as const;
 
 export function buildBackup(entries: Entry[], state: Record<string, unknown>, now: string): string {
   const reglages: Record<string, unknown> = {};

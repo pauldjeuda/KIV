@@ -25,7 +25,7 @@ function enCours<T>(a: HTMLElement, f: () => Promise<Resultat<T>>, ok: (v: T) =>
   }).finally(() => { delete a.dataset.busy; a.style.opacity = ''; });
 }
 
-const MODES: Mode[] = ['cycle', 'cycle', 'grossesse', 'naissance', 'cycle'];
+const MODES: Mode[] = ['cycle', 'conception', 'grossesse', 'naissance', 'cycle'];
 
 const Objectif: Behavior = (root, { router }) => {
   const btns = all(root, 'button[aria-pressed]');

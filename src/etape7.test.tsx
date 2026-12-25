@@ -5,7 +5,7 @@ import { addEntries, getAnalysis, getState, setState } from './data/store';
 import { addDays, iso, today } from './data/dates';
 
 const ago = (n: number) => iso(addDays(today(), -n));
-beforeEach(() => setState({ mode: 'cycle', lmp: null, naissance: null, bebeLog: [], moral: [], ressenti: '', perte: null, masquerBebe: false, cycleDepuis: null, ouvrirPerte: false, entries: [], rappels: {} }));
+beforeEach(() => setState({ mode: 'cycle', lmp: null, naissance: null, bebeLog: [], moral: [], ressenti: '', perte: null, enfants: [], grossesses: [], masquerBebe: false, cycleDepuis: null, ouvrirPerte: false, entries: [], rappels: {} }));
 afterEach(() => cleanup());
 const find = (c: ParentNode, sel: string, re: RegExp) => [...c.querySelectorAll<HTMLElement>(sel)].find((e) => re.test(e.textContent ?? ''))!;
 const regle = (date: string) => ({ date, kind: 'regles' as const, label: 'Règles', detail: '', flux: 'moyen' as const });
@@ -18,6 +18,7 @@ describe('perte', () => {
     const boxes = await waitFor(() => { const b = [...container.querySelectorAll<HTMLInputElement>('label input[type=checkbox]')]; expect(b).toHaveLength(3); return b; });
     fireEvent.click(boxes[0]); fireEvent.click(boxes[2]);
     fireEvent.click(find(container, 'a', /^Confirmer mes choix/));
+    await waitFor(() => expect(find(document.body, 'button', /^Je préfère ne pas préciser/)).toBeTruthy()); fireEvent.click(find(document.body, 'button', /^Je préfère ne pas préciser/));
     await waitFor(() => expect(getState().perte).not.toBeNull());
     expect(getState().mode).toBe('cycle'); expect(getState().lmp).toBeNull();
     expect(getState().masquerBebe).toBe(false);

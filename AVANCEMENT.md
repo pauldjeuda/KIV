@@ -271,3 +271,21 @@ La ligne sous « Aide et urgence » est maintenant toujours là : « Se déconne
 ### Limites
 - Les « douleur 4/10 » et couleurs déjà enregistrées avant cette version ne peuvent pas être distinguées de vraies saisies : elles ne sont pas modifiées.
 - 3 dessins de bébé seulement (un par trimestre) : des illustrations par étape restent à faire.
+
+## Cas de figure du cycle, de la grossesse et de la naissance (branche `corrections/cas-de-figure`)
+Branche créée à partir de `corrections/lots-1-2`. Elle traite les 39 situations de l'analyse « Kiva face à Flo ».
+### Ce qui change
+- **Saignements** : pendant une grossesse, Kiva alerte et ne note jamais des règles. Après un accouchement (8 semaines) ou une perte (2 semaines), ils sont notés à part. Entre les règles, ils ne remettent plus le cycle au jour 1. En cas de doute, une question est posée sur l'accueil.
+- **Prévisions** : une fenêtre de dates au lieu d'un seul jour ; le retard commence après la fin de la fenêtre ; cycles longs acceptés jusqu'à 120 jours ; mois oublié écarté ; plus de 90 jours sans règles = une question.
+- **Contraception** (Moi, « Ma contraception ») : méthode, dates, rappel discret. Ni fertilité ni retard sous méthode hormonale. Kiva ne calcule pas la date de la prochaine injection : elle est lue sur la carte.
+- **Grossesse** : terme par les règles, un soignant ou une échographie ; décalage pour les cycles longs réguliers ; jumeaux ; début de grossesse ; conseil de contrôle dès 41 semaines ; un dossier par grossesse ; quitter la grossesse demande pourquoi.
+- **Enfants** : une fiche par enfant (vaccins, mesures, visites, journal, rappels) ; prématuré : âge corrigé ; décès : tout s'arrête en une étape.
+- **Avoir un bébé** : vrai mode, avec jours favorables, test d'ovulation, température. **Mon étape de vie** : premières années, cycles qui changent avec l'âge.
+### Données
+- Aucune conversion : la fiche affichée reste dans les anciens réglages, les autres enfants et les grossesses passées sont ajoutés à côté. La sauvegarde garde son format ; restaurer une ancienne sauvegarde remet à zéro ce qu'elle ne contient pas.
+### Limites
+- **Seuils et textes de santé NON VALIDÉS** (`src/domain/seuils.ts`, `src/behaviors/situations.ts`) : à faire relire avant toute vraie utilisatrice.
+- La température est notée mais ne change pas les prévisions. Le score et les outils de péri-ménopause de Flo n'existent pas ici.
+- « Bouffées de chaleur » et « Sueurs la nuit » n'ont pas d'illustration.
+- L'intensité des règles déjà enregistrée avant cette version est reprise telle quelle.
+- **À vérifier sur le téléphone** : rappels de contraception et de vaccins (plusieurs enfants), appel au 118, mise à jour par-dessus une version existante.

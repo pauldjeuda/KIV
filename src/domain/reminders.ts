@@ -10,7 +10,7 @@ const TITLE = 'Kiva';
 
 export function planReminders(f: Flags, an: Analysis, today: string, hhmmNow: string): Planned[] {
   const out: Planned[] = [];
-  if (f.regles && an.nextStart && an.delayDays === 0) {
+  if (f.regles && an.nextStart && an.etat !== 'retard' && an.etat !== 'absence') {
     const day = plus(an.nextStart, -2);
     if (day > today || (day === today && hhmmNow < '09:00')) out.push({ id: ID.regles, title: TITLE, body: 'Un rappel pour vous. Ouvrez Kiva quand vous voulez.', at: `${day}T09:00` });
   }
@@ -19,5 +19,5 @@ export function planReminders(f: Flags, an: Analysis, today: string, hhmmNow: st
   return out;
 }
 
-export const KEYS = { regles: 'rappel:Mes prochaines règles', humeur: 'rappel:Noter mon humeur', eau: 'rappel:Boire de l’eau', rdv: 'rappel:Rendez-vous médicaux', vaccins: 'rappel:Vaccins du bébé' } as const;
+export const KEYS = { regles: 'rappel:Mes prochaines règles', humeur: 'rappel:Noter mon humeur', eau: 'rappel:Boire de l’eau', rdv: 'rappel:Rendez-vous médicaux', vaccins: 'rappel:Vaccins du bébé', contraception: 'rappel:Ma contraception' } as const;
 export const flagsOf = (r: Record<string, boolean>): Flags => ({ regles: !!r[KEYS.regles], humeur: !!r[KEYS.humeur], eau: !!r[KEYS.eau] });

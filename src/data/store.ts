@@ -1,22 +1,26 @@
 // Données de l'utilisatrice : base SQLite chiffrée (src/data/db), avec un cache en mémoire pour un accès immédiat.
 import { changerIcone } from './icone';
 import { Preferences } from '@capacitor/preferences';
-import { periods, type Flux } from '../domain/periods';
-import { analyse, type Analysis } from '../domain/cycle';
+import { classer, gap, periods, plus, type Classe, type Flux, type Nature } from '../domain/periods';
+import { analyse, type Analysis, type Etape } from '../domain/cycle';
+import { hormonale, type Contraception } from '../domain/contraception';
+import { ficheDe, FICHE_VIDE, type Enfant, type Fiche } from '../domain/enfants';
+import { blocage, cycleDepuis, reglesDepuis, type GrossessePassee, type Issue } from '../domain/situation';
+import { BACKUP_KEYS } from '../domain/backup';
 import { iso, today } from './dates';
-import { pregnancy, type Pregnancy } from '../domain/pregnancy';
+import { pregnancy, type Pregnancy, type SourceTerme } from '../domain/pregnancy';
 import type { BabyLog, MoodLog } from '../domain/baby';
 import type { Mesure, Visite } from '../domain/carnet';
 import { removeExportFiles } from './exporter';
 import { cancelAllNotifications } from './notifs';
 import { abandonner, bloquerEcritures, ecrire, ecrituresBloquees, toutEcrit } from './ecritures';
 import { fusionnerRegles } from '../domain/regles';
-import { gap } from '../domain/periods';
 import { openDb, forgetDb, type Entry as DbEntry } from './db';
 
 export type Contact = { id: number; nom: string; tel: string };
 export type Rdv = { id: number; titre: string; date: string; fait: boolean };
-export type Mode = 'cycle' | 'grossesse' | 'naissance';
+/** « conception » : la personne souhaite une grossesse (« Avoir un bébé »). */
+export type Mode = 'cycle' | 'conception' | 'grossesse' | 'naissance';
 export type Entry = DbEntry;
 export type State = {
   mode: Mode;
@@ -37,7 +41,27 @@ export type State = {
   moral: MoodLog[];
   /** texte privé « Votre ressenti » */
   ressenti: string;
-  perte: { date: string } | null;
+  /** autres enfants suivis (la fiche affichée est dans naissance, vaccins, mesures, visites, bebeLog) */
+  enfants: Enfant[];
+  enfantId: number;
+  enfantNom: string;
+  /** terme prévu, si le bébé affiché est né avant 37 semaines */
+  enfantTerme: string | null;
+  /** d'où vient le terme de la grossesse en cours, et jours ajoutés pour un cycle long ou court */
+  termeSource: SourceTerme | null;
+  termeDecalage: number;
+  /** nombre de bébés attendus (null = non précisé) */
+  bebes: number | null;
+  grossesses: GrossessePassee[];
+  contraception: Contraception | null;
+  etape: Etape | null;
+  allaitement: 'complet' | 'partiel' | 'non' | null;
+  /** réponses à « était-ce le début de vos règles ? », par date */
+  natures: Record<string, Nature>;
+  /** début des règles -> dernier jour, quand la personne a dit qu'elles sont finies */
+  finRegles: Record<string, string>;
+  /** `imprecise` : la personne a préféré ne pas donner la date ; `type` : grossesse (par défaut) ou enfant déjà né */
+  perte: { date: string; imprecise?: boolean; type?: 'grossesse' | 'enfant' } | null;
   /** « Ne plus voir d'images ni de conseils sur le bébé » */
   masquerBebe: boolean;
   /** les règles notées avant cette date ne servent plus aux prévisions (fin de grossesse) */
@@ -65,11 +89,11 @@ export type State = {
 };
 
 const KEY = 'kiva.state';
-export const DEFAULTS: State = { mode: 'cycle', lmp: null, semaineVue: null, valise: [], rdv: [], questions: [], naissance: null, bebeLog: [], vaccins: {}, mesures: [], visites: [], moral: [], ressenti: '', perte: null, masquerBebe: false, cycleDepuis: null, ouvrirPerte: false, contacts: [], sageFemme: '', prenom: '', intimite: false, empreinte: false, sauvegarde: false, sauvegardeLe: null, compte: null, iconeDiscrete: false, onboarded: false, entries: [], rappels: {}, code: false, objectif: 'cycle', calendrierOuvert: false };
+export const DEFAULTS: State = { mode: 'cycle', lmp: null, semaineVue: null, valise: [], rdv: [], questions: [], naissance: null, bebeLog: [], vaccins: {}, mesures: [], visites: [], moral: [], ressenti: '', enfants: [], enfantId: 0, enfantNom: '', enfantTerme: null, termeSource: null, termeDecalage: 0, bebes: null, grossesses: [], contraception: null, etape: null, allaitement: null, natures: {}, finRegles: {}, perte: null, masquerBebe: false, cycleDepuis: null, ouvrirPerte: false, contacts: [], sageFemme: '', prenom: '', intimite: false, empreinte: false, sauvegarde: false, sauvegardeLe: null, compte: null, iconeDiscrete: false, onboarded: false, entries: [], rappels: {}, code: false, objectif: 'cycle', calendrierOuvert: false };
 let state: State = { ...DEFAULTS };
 const listeners = new Set<() => void>();
 
-const SETTINGS_KEYS = ['mode', 'lmp', 'semaineVue', 'valise', 'rdv', 'questions', 'naissance', 'bebeLog', 'vaccins', 'mesures', 'visites', 'moral', 'ressenti', 'perte', 'masquerBebe', 'cycleDepuis', 'ouvrirPerte', 'contacts', 'sageFemme', 'prenom', 'intimite', 'empreinte', 'sauvegarde', 'sauvegardeLe', 'compte', 'iconeDiscrete', 'onboarded', 'rappels', 'code', 'objectif', 'calendrierOuvert'] as const;
+const SETTINGS_KEYS = ['mode', 'lmp', 'semaineVue', 'valise', 'rdv', 'questions', 'naissance', 'bebeLog', 'vaccins', 'mesures', 'visites', 'moral', 'ressenti', 'enfants', 'enfantId', 'enfantNom', 'enfantTerme', 'termeSource', 'termeDecalage', 'bebes', 'grossesses', 'contraception', 'etape', 'allaitement', 'natures', 'finRegles', 'perte', 'masquerBebe', 'cycleDepuis', 'ouvrirPerte', 'contacts', 'sageFemme', 'prenom', 'intimite', 'empreinte', 'sauvegarde', 'sauvegardeLe', 'compte', 'iconeDiscrete', 'onboarded', 'rappels', 'code', 'objectif', 'calendrierOuvert'] as const;
 type SettingsKey = (typeof SETTINGS_KEYS)[number];
 
 async function persistSettings(p: Partial<State>) {
@@ -136,7 +160,9 @@ export const getState = () => state;
  */
 export async function restoreData(entries: Entry[], reglages: Record<string, unknown>): Promise<boolean> {
   if (!(await toutEcrit())) return false;
-  const p = { ...reglages, onboarded: true } as Partial<State>;
+  // une sauvegarde plus ancienne ne contient pas tout : ce qui manque revient à zéro, sans rester mélangé aux données de ce téléphone
+  const manquants = Object.fromEntries(BACKUP_KEYS.filter((k) => !(k in reglages)).map((k) => [k, DEFAULTS[k]]));
+  const p = { ...manquants, ...reglages, onboarded: true } as Partial<State>;
   const st: Record<string, string> = {};
   for (const k of SETTINGS_KEYS) if (k in p && p[k] !== undefined) st[k] = JSON.stringify(p[k]);
   try { await (await openDb()).replaceAll(entries, st); } catch (e) { console.error('Restauration impossible', e); return false; }
@@ -222,8 +248,33 @@ export function fluxOf(e: Entry): Flux {
   const m = /flux (\w+)/i.exec(e.detail);
   return (m && FLUX_WORDS[m[1].toLowerCase()]) || 'moyen';
 }
-/** Fin de grossesse (naissance ou perte) : les anciennes règles ne servent plus aux prévisions. */
-export function endPregnancy(date: string) { setState({ lmp: null, semaineVue: null, valise: [], cycleDepuis: date }); }
+/** Début ou correction d'une grossesse. Une nouvelle grossesse repart sans les anciens rendez-vous. */
+export function startPregnancy(lmp: string, source: SourceTerme, decalage = 0) {
+  const neuve = !state.lmp;
+  setState({ lmp, termeSource: source, termeDecalage: decalage, mode: 'grossesse', semaineVue: null, ...(neuve ? { rdv: state.rdv.filter((r) => r.date >= lmp), bebes: null } : {}) });
+}
+/** Fin de grossesse : elle est rangée dans son dossier, et les anciennes règles ne servent plus aux prévisions. */
+export function endPregnancy(date: string, issue: Issue = 'autre') {
+  const { bebes, rdv, questions, grossesses, termeDecalage } = state;
+  // le dossier garde le vrai premier jour des dernières règles, sans les jours ajoutés pour un cycle long
+  const lmp = state.lmp && plus(state.lmp, -termeDecalage);
+  setState({
+    lmp: null, termeSource: null, termeDecalage: 0, bebes: null, semaineVue: null, valise: [], cycleDepuis: date,
+    ...(lmp ? { grossesses: [...grossesses, { lmp, fin: date, issue, bebes, rdv, questions }], rdv: [], questions: [] } : {}),
+  });
+}
+export const SAIGNEMENT_GROSSESSE = 'Saignement pendant la grossesse';
+/** Grossesse notée par erreur : elle disparaît, le cycle reprend. Les saignements notés entre-temps peuvent redevenir des règles. */
+export function cancelPregnancy(saignementsEnRegles: boolean) {
+  const { lmp } = state;
+  setState({
+    lmp: null, termeSource: null, termeDecalage: 0, bebes: null, semaineVue: null, mode: 'cycle',
+    ...(saignementsEnRegles ? { entries: state.entries.map((e) => (e.kind === 'saignement' && e.label === SAIGNEMENT_GROSSESSE && (!lmp || e.date >= lmp) ? { ...e, kind: 'regles' as const, label: 'Règles' } : e)) } : {}),
+  });
+}
+/** Remplace la fiche affichée et les fiches rangées en une seule écriture. */
+export const setFiches = (f: Fiche & { enfants: Enfant[] }) => setState({ ...FICHE_VIDE, ...ficheDe(f), enfants: f.enfants });
+
 /** Grossesse en cours d'après les dernières règles, ou null. */
 export function getPregnancy(s: State = state): Pregnancy | null { return s.lmp ? pregnancy(s.lmp, iso(today())) : null; }
 /** Semaine à afficher : celle choisie, sinon la semaine en cours. Null si aucune date n'est connue ou si le terme est largement dépassé : on n'invente pas de semaine. */
@@ -232,20 +283,46 @@ export function weekShown(s: State = state): number | null {
   const p = getPregnancy(s);
   return p && !p.overdue ? Math.max(4, p.weeks) : null;
 }
-/** Estimations du cycle d'après les règles notées et la date d'aujourd'hui. */
-export function getAnalysis(s: State = state): Analysis {
-  const ps = regles(s), t = iso(today());
-  // durée réelle des règles : séries terminées, d'au moins 2 jours notés (un seul jour noté ne dit pas la durée)
-  const durees = ps.filter((p) => gap(t, p.end) > 1).map((p) => gap(p.end, p.start) + 1).filter((n) => n >= 2);
-  return analyse(ps.map((p) => p.start), t, durees);
+const jourFlux = (e: Entry) => ({ date: e.date, flux: fluxOf(e), precise: !!e.flux || /flux/i.test(e.detail) });
+/**
+ * Saignements notés comme règles depuis la dernière fin de grossesse, chacun classé (règles, entre les règles, à confirmer).
+ * Les suites de l'accouchement ou de la perte n'en font pas partie, sauf si la personne a dit que ses règles sont revenues.
+ */
+export function getPeriodes(s: State = state): Classe[] {
+  const debut = cycleDepuis(s), suites = reglesDepuis(s);
+  const confirme = Object.keys(s.natures).filter((d) => s.natures[d] === 'regles' && (!debut || d >= debut)).sort()[0];
+  const min = [suites, suites && confirme].filter((x): x is string => !!x).sort()[0] ?? null;
+  return classer(periods(s.entries.filter((e) => e.kind === 'regles' && (!min || e.date >= min)).map(jourFlux)), s.natures);
 }
-const regles = (s: State) => periods(s.entries.filter((e) => e.kind === 'regles' && (!s.cycleDepuis || e.date >= s.cycleDepuis)).map((e) => ({ date: e.date, flux: fluxOf(e) })));
+/** Toutes les périodes de règles notées, coupées à chaque fin de grossesse (pour les tendances et le rapport). */
+export function getHistorique(s: State = state): { periodes: Classe[]; coupures: string[] } {
+  const coupures = [s.cycleDepuis, s.naissance, s.perte?.date, ...s.enfants.map((e) => e.naissance), ...s.grossesses.flatMap((g) => [g.lmp, g.fin])].filter((x): x is string => !!x).sort();
+  const morceaux = new Map<number, Classe[]>();
+  for (const p of periods(s.entries.filter((e) => e.kind === 'regles').map(jourFlux))) {
+    const i = coupures.filter((c) => c < p.start).length; // le début de grossesse est le premier jour des dernières règles : elles restent avant la coupure
+    morceaux.set(i, [...(morceaux.get(i) ?? []), { ...p, nature: 'regles', ecart: null }]);
+  }
+  return { periodes: [...morceaux.keys()].sort((a, b) => a - b).flatMap((i) => classer(morceaux.get(i)!, s.natures)), coupures };
+}
+export const reglesRevenues = (s: State = state) => getPeriodes(s).some((p) => p.nature === 'regles');
+/** Saignement à confirmer le plus récent (« était-ce le début de vos règles ? »), ou null. */
+export function getAConfirmer(s: State = state): Classe | null { return blocage(s, true) || hormonale(s.contraception) ? null : getPeriodes(s).filter((p) => p.nature === 'a-confirmer').at(-1) ?? null; }
+
+/** Estimations du cycle d'après les règles notées, la situation et la date d'aujourd'hui. Tout ce qui prévoit passe par ici. */
+export function getAnalysis(s: State = state): Analysis {
+  const ps = getPeriodes(s).filter((p) => p.nature === 'regles'), t = iso(today());
+  // durée réelle des règles : séries terminées, d'au moins 2 jours notés (un seul jour noté ne dit pas la durée)
+  const fin = (p: Classe) => [p.end, s.finRegles[p.start] ?? ''].sort()[1];
+  const durees = ps.filter((p) => s.finRegles[p.start] || gap(t, p.end) > 1).filter((p) => s.finRegles[p.start] || p.end !== p.start).map((p) => gap(fin(p), p.start) + 1);
+  const der = ps.at(-1);
+  const test = s.entries.filter((e) => e.kind === 'test' && /^Positif/.test(e.detail)).map((e) => e.date).sort().at(-1) ?? null;
+  return analyse(ps.map((p) => p.start), t, durees, { etape: s.etape, contraception: s.contraception, bloque: blocage(s, ps.length > 0), dernierJour: der ? fin(der) : null, finies: !!der && !!s.finRegles[der.start], testPositif: test });
+}
 /** Avertit les écrans que la date a changé (retour dans l'app, minuit). */
 export function refreshToday() { state = { ...state }; listeners.forEach((l) => l()); }
 /** Saisies visibles : celles d'intimité n'apparaissent que si le suivi est activé. */
 export const visibleEntries = (s: State = state) => s.entries.filter((e) => e.kind !== 'intimite' || s.intimite);
 /** Premier jour des dernières règles notées, ou null s'il n'y en a aucune. */
 export function lastPeriodStart(s: State = state): string | null {
-  const ps = regles(s);
-  return ps.length ? ps[ps.length - 1].start : null;
+  return getPeriodes(s).filter((p) => p.nature === 'regles').at(-1)?.start ?? null;
 }

@@ -1,13 +1,17 @@
-import { addEntries, editEntry, getAnalysis, getState, removeEntry, subscribe, visibleEntries } from '../data/store';
+import { addEntries, editEntry, getAnalysis, getHistorique, getState, removeEntry, subscribe, visibleEntries } from '../data/store';
 import { askText } from '../components/prompt';
 import { showToast } from '../components/toast';
 import { cap, iso, longDate, MOIS, today } from '../data/dates';
 import { cycleDayOf, dayKind } from '../domain/cycle';
+import { repondreNature } from './situations';
 import { all, byText, intercept, type Behavior } from './dom';
 
-const KIND_LABEL: Record<string, string> = { regles: 'Règles', symptomes: 'Symptômes', humeur: 'Humeur', note: 'Note', intimite: 'Intimité' };
+const KIND_LABEL: Record<string, string> = { regles: 'Règles', symptomes: 'Symptômes', humeur: 'Humeur', note: 'Note', intimite: 'Intimité', test: 'Test d’ovulation', temperature: 'Température' };
 
-const resume = (e: { kind: string; detail: string }) => (e.detail ? `${KIND_LABEL[e.kind]} : ${e.detail}` : KIND_LABEL[e.kind]);
+const resume = (e: { kind: string; label: string; detail: string }, entre = false) => {
+  const nom = e.kind === 'saignement' ? e.label : entre ? 'Saignement entre les règles' : KIND_LABEL[e.kind];
+  return e.detail ? `${nom} : ${e.detail}` : nom;
+};
 
 const Calendrier: Behavior = (root, { router }) => {
   const grids = all(root, 'div').filter((d) => d.style.display === 'grid' && d.style.gridTemplateColumns.includes('repeat(7'));
@@ -34,7 +38,10 @@ const Calendrier: Behavior = (root, { router }) => {
   const render = () => {
     const st = getState();
     const an = getAnalysis(st);
-    const noted = new Set(st.entries.filter((e) => e.kind === 'regles').map((e) => e.date));
+    // un saignement entre les règles garde son point, mais n'est pas coloré comme des règles
+    const ps = getHistorique(st).periodes;
+    const autres = new Set(ps.filter((p) => p.nature !== 'regles').flatMap((p) => p.days.map((d) => d.date)));
+    const noted = new Set(st.entries.filter((e) => e.kind === 'regles' && !autres.has(e.date)).map((e) => e.date));
     title.textContent = `${cap(MOIS[view.getMonth()])} ${view.getFullYear()}`;
     prev.setAttribute('aria-label', 'Mois précédent');
     grid.innerHTML = '';
@@ -69,10 +76,15 @@ const Calendrier: Behavior = (root, { router }) => {
       for (const e of listOn(iso(selected))) {
         const row = document.createElement('div');
         row.style.cssText = 'display:flex;align-items:center;gap:8px;background:#fff;border-radius:16px;padding:8px 8px 8px 14px;font-size:13px;line-height:1.35';
-        const t = document.createElement('span'); t.style.flex = '1'; t.textContent = resume(e);
+        const t = document.createElement('span'); t.style.flex = '1'; t.textContent = resume(e, e.kind === 'regles' && autres.has(e.date));
         row.appendChild(t);
         const mk = (label: string, fn: () => void) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.style.cssText = 'border:0;background:#FEFAEF;border-radius:14px;min-height:44px;padding:0 12px;font-weight:800;font-size:13px;color:#121F49'; b.onclick = fn; row.appendChild(b); };
         if (e.kind === 'note') mk('Modifier', async () => { const v = await askText({ title: 'Modifier', initial: e.detail }); if (v) editEntry(e.id, { detail: v }); });
+        const groupe = e.kind === 'regles' ? ps.find((p) => p.days.some((d) => d.date === e.date)) : undefined;
+        if (groupe && groupe.ecart !== null) {
+          if (groupe.nature === 'regles') mk('Pas des règles', () => repondreNature(groupe.days.map((d) => d.date), 'entre'));
+          else mk('Mes règles', () => repondreNature(groupe.days.map((d) => d.date), 'regles'));
+        }
         mk('Supprimer', () => {
           const copy = { date: e.date, kind: e.kind, label: e.label, detail: e.detail, flux: e.flux };
           removeEntry(e.id);
@@ -80,7 +92,7 @@ const Calendrier: Behavior = (root, { router }) => {
         });
         list.appendChild(row);
       }
-      l2.textContent = es.length ? es.map(resume).join(' · ').slice(0, 90) : 'Aucune saisie ce jour-là';
+      l2.textContent = es.length ? es.map((e) => resume(e, e.kind === 'regles' && autres.has(e.date))).join(' · ').slice(0, 90) : 'Aucune saisie ce jour-là';
     }
   };
   render();

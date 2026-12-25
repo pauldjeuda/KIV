@@ -104,6 +104,7 @@ describe('lot 1 : données', () => {
     const { container } = ouvrir('/perte');
     const b = await waitFor(() => { const x = container.querySelectorAll<HTMLInputElement>('label input[type=checkbox]'); expect(x).toHaveLength(3); return x[0]; });
     fireEvent.click(b); fireEvent.click(find(container, 'a', /^Confirmer mes choix/));
+    await waitFor(() => expect(find(document.body, 'button', /^Je préfère ne pas préciser/)).toBeTruthy()); fireEvent.click(find(document.body, 'button', /^Je préfère ne pas préciser/));
     await waitFor(() => expect(find(document.body, 'button', /^Garder son suivi/)).toBeTruthy());
     expect(getState().perte).toBeNull();
     fireEvent.click(find(document.body, 'button', /^Garder son suivi/));

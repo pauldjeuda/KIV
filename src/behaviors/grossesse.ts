@@ -1,33 +1,77 @@
-import { getPregnancy, getState, setState, subscribe, weekShown, type Rdv } from '../data/store';
+import { getAnalysis, getPregnancy, getState, lastPeriodStart, setState, startPregnancy, subscribe, weekShown, type Rdv } from '../data/store';
 import { reperesBebe, semaine } from '../content/semaines';
 import dessinT1 from '../assets/Grossesse8-2.svg';
 import dessinT3 from '../assets/Grossesse36-2.svg';
-import { monthYear, validDue, validLmp, lmpFromDue } from '../domain/pregnancy';
-import { askDate, askInfo, askText } from '../components/prompt';
+import { decalageCycle, lireSemaines, lmpFromDue, lmpFromEcho, monthYear, validDue, validLmp, type SourceTerme } from '../domain/pregnancy';
+import { plus } from '../domain/periods';
+import { nJours } from '../domain/resume';
+import { askChoice, askConfirm, askDate, askInfo, askText } from '../components/prompt';
 import { voirArticle } from './explorer';
 import { babyIsBorn } from './naissance';
 import { showToast } from '../components/toast';
-import { iso, today, MOIS, parse } from '../data/dates';
-import { all, byText, intercept, setShown, txt, type Behavior } from './dom';
+import { addDays, iso, today, MOIS, parse } from '../data/dates';
+import { fermerGrossesse } from './situations';
+import { all, byText, intercept, setShown, txt, type Behavior, type Router } from './dom';
 
 const OFF = (offs: (() => void)[]) => () => offs.forEach((f) => f());
 const TRIM = ['', '1er', '2e', '3e'];
 
-/** [NOUVEAU] Saisie des dernières règles, ou du terme prévu. Les dates sont des estimations. */
+const PAR_REGLES = 'Mes dernières règles', PAR_TERME = 'Le terme donné par un soignant', PAR_ECHO = 'Une échographie';
+/** [NOUVEAU] Dates de la grossesse : dernières règles, terme donné par un soignant, ou échographie. Les dates sont des estimations. */
 export async function askPregnancyDate(): Promise<boolean> {
-  const t = iso(today());
-  const a = await askDate({ title: 'Premier jour de vos dernières règles', text: 'Si vous ne le connaissez pas, vous pouvez donner la date du terme prévue par votre sage-femme.', max: t, alt: 'Je connais le terme' });
-  if (a === null) return false;
-  if (a === 'alt') {
-    const b = await askDate({ title: 'Date du terme prévue', min: iso(new Date(today().getTime() - 14 * 86400000)) });
+  const t = iso(today()), st = getState();
+  const src = await askChoice({ title: 'Que connaissez-vous ?', text: 'L’échographie et le terme donné par un soignant sont plus sûrs que le calcul depuis les règles.', choices: [PAR_REGLES, PAR_TERME, PAR_ECHO] });
+  if (src === null) return false;
+  let lmp: string, source: SourceTerme, decalage = 0;
+  if (src === PAR_TERME) {
+    const b = await askDate({ title: 'Date du terme prévue', min: iso(addDays(today(), -14)) });
     if (b === null || b === 'alt') return false;
     if (!validDue(b.value, t)) { showToast('Cette date n’est pas possible pour un terme'); return false; }
-    setState({ lmp: lmpFromDue(b.value), mode: 'grossesse', semaineVue: null });
-    return true;
+    lmp = lmpFromDue(b.value); source = 'soignant';
+  } else if (src === PAR_ECHO) {
+    const e = await askDate({ title: 'Date de l’échographie', max: t });
+    if (e === null || e === 'alt') return false;
+    const v = await askText({ title: 'Âge de la grossesse ce jour-là', text: 'Il est écrit sur le compte rendu, en semaines et jours.', placeholder: 'Par exemple : 12 semaines + 3 jours', ok: 'Enregistrer' });
+    if (v === null) return false;
+    const age = lireSemaines(v);
+    if (age === null) { showToast('Écrivez les semaines puis les jours, par exemple 12 + 3'); return false; }
+    lmp = lmpFromEcho(e.value, age); source = 'echographie';
+    if (!validLmp(lmp, t)) { showToast('Ces dates ne vont pas ensemble : vérifiez la date et les semaines'); return false; }
+  } else {
+    const derniere = st.lmp ? null : lastPeriodStart(st);
+    const a = await askDate({ title: 'Premier jour de vos dernières règles', text: derniere ? 'Kiva propose les dernières règles que vous avez notées.' : undefined, max: t, initial: derniere ?? undefined });
+    if (a === null || a === 'alt') return false;
+    if (!validLmp(a.value, t)) { showToast('Cette date n’est pas possible : choisissez une date passée, de moins de 10 mois'); return false; }
+    if (st.lmp && (st.termeSource === 'echographie' || st.termeSource === 'soignant') && !(await askConfirm({ title: 'Remplacer le terme ?', text: 'Le terme actuel vient d’un soignant ou d’une échographie. Il est plus sûr que ce calcul.', ok: 'Remplacer' }))) return false;
+    // cycles longs ou courts mais réguliers : le terme est décalé d'autant
+    decalage = st.lmp ? st.termeDecalage : decalageCycle(getAnalysis(st));
+    lmp = plus(a.value, decalage); source = 'regles';
   }
-  if (!validLmp(a.value, t)) { showToast('Cette date n’est pas possible : choisissez une date passée, de moins de 10 mois'); return false; }
-  setState({ lmp: a.value, mode: 'grossesse', semaineVue: null });
+  const neuve = !st.lmp;
+  startPregnancy(lmp, source, decalage);
+  if (decalage) await askInfo({ title: 'Terme ajusté', text: `Vos cycles ne durent pas 28 jours : Kiva a décalé le terme de ${Math.abs(decalage)} jours. Une échographie le précisera.` });
+  if (neuve) {
+    await demanderBebes();
+    // après une perte, le contenu sur le bébé reste caché tant que la personne ne décide pas de le revoir
+    if (getState().masquerBebe) {
+      const c = await askChoice({ title: 'Images et conseils sur le bébé', text: 'Vous aviez choisi de ne plus les voir. Que préférez-vous maintenant ?', choices: ['Les garder cachés', 'Les revoir'] });
+      if (c === 'Les revoir') setState({ masquerBebe: false });
+    }
+  }
   return true;
+}
+const BEBES: [string, number | null][] = [['Un bébé', 1], ['Des jumeaux', 2], ['Trois ou plus', 3], ['Je ne sais pas encore', null]];
+async function demanderBebes() {
+  const c = await askChoice({ title: 'Combien de bébés attendez-vous ?', choices: BEBES.map(([n]) => n) });
+  if (c) setState({ bebes: BEBES.find(([n]) => n === c)![1] });
+}
+/** Menu « Modifier ma grossesse ». */
+async function modifierGrossesse(router: Router) {
+  if (!getState().lmp) { await askPregnancyDate(); return; }
+  const c = await askChoice({ title: 'Ma grossesse', choices: ['Changer mes dates', 'Nombre de bébés', 'Elle est terminée ou notée par erreur'] });
+  if (c === 'Changer mes dates') await askPregnancyDate();
+  else if (c === 'Nombre de bébés') await demanderBebes();
+  else if (c) await fermerGrossesse(router);
 }
 
 const SANS_DATE = 'Indiquez vos dates pour voir la semaine en cours.';
@@ -54,7 +98,7 @@ const Grossesse: Behavior = (root, { router }) => {
   btn.type = 'button'; btn.dataset.nv = '1';
   btn.style.cssText = 'border:0;background:#FFFFFF;border-radius:20px;min-height:44px;padding:0 16px;font-family:inherit;font-weight:800;font-size:14px;color:#121F49;align-self:flex-start;margin-top:6px';
   sub.after(btn);
-  offs.push(intercept(btn, () => { void askPregnancyDate(); }));
+  offs.push(intercept(btn, () => { void modifierGrossesse(router); }));
   // terme largement dépassé : on demande ce qu'il en est au lieu de continuer à compter
   const suite = document.createElement('div'); suite.dataset.nv = '1';
   suite.style.cssText = 'display:none;flex-direction:column;gap:8px;align-self:stretch';
@@ -76,32 +120,35 @@ const Grossesse: Behavior = (root, { router }) => {
     // compteur de la valise : toujours le vrai, même sans date ou après le terme
     const v = valCard ? ([...valCard.querySelectorAll('span span')] as HTMLElement[]) : null;
     if (v?.[1]) v[1].textContent = `${st.valise.length} élément${st.valise.length > 1 ? 's' : ''} sur ${VALISE_N} prêts`;
-    suite.style.display = p?.overdue ? 'flex' : 'none';
-    if (decouvrir) setShown(decouvrir, !!p && !p.overdue);
+    suite.style.display = p?.termePasse ? 'flex' : 'none';
+    if (decouvrir) setShown(decouvrir, !!p && !p.overdue && !p.tresTot);
     if (!p || p.overdue) {
       h1.firstChild!.textContent = 'Votre grossesse '; if (sa) setShown(sa, false);
       sub.textContent = p ? 'La date du terme est passée. Avez-vous accouché ? Si vous êtes toujours enceinte, contactez votre maternité aujourd’hui.' : 'Indiquez la date pour voir les semaines';
-      btn.textContent = p ? 'Changer mes dates' : 'Indiquer mes dates';
+      btn.textContent = p ? 'Modifier ma grossesse' : 'Indiquer mes dates';
       sp.forEach((c) => { c.textContent = '–'; c.style.cssText = css.off; });
       if (sizeEl) setShown(sizeEl, false);
       return;
     }
     const w = p.weeks, s = semaine(w);
-    if (sa) setShown(sa, true);
-    h1.firstChild!.textContent = `${w} semaines `;
-    sub.textContent = `${TRIM[p.trimester]} trimestre · terme estimé : ${monthYear(p.dueDate)}${p.outOfRange ? ' (à vérifier)' : ''}`;
-    btn.textContent = 'Changer mes dates';
+    if (sa) setShown(sa, !p.tresTot);
+    h1.firstChild!.textContent = p.tresTot ? 'Moins de 4 semaines ' : `${w} semaines `;
+    // un terme donné par un soignant ou une échographie est une date ; celui de Kiva reste un mois
+    const terme = st.termeSource === 'soignant' || st.termeSource === 'echographie' ? `terme : ${fmtDate(p.dueDate)} ${p.dueDate.slice(0, 4)}` : `terme estimé : ${monthYear(p.dueDate)}`;
+    sub.textContent = p.termePasse ? 'Le terme est dépassé. Contactez votre maternité aujourd’hui pour un contrôle.'
+      : [p.days && !p.tresTot ? `et ${nJours(p.days)}` : '', `${TRIM[p.trimester]} trimestre`, terme, st.bebes === 2 ? 'jumeaux' : st.bebes ? (st.bebes > 2 ? 'trois bébés ou plus' : '') : ''].filter(Boolean).join(' · ');
+    btn.textContent = 'Modifier ma grossesse';
     const start = Math.min(36, Math.max(4, w - 3));
     sp.forEach((c, i) => { c.textContent = String(start + i); c.style.cssText = start + i === w ? css.on : css.off; });
-    if (sizeEl) setShown(sizeEl, true);
+    if (sizeEl) setShown(sizeEl, !p.tresTot);
     if (fruit) setShown(fruit as HTMLElement, s.comme.includes(FRUIT));
     if (mouv) mouv.textContent = w < 18 ? 'Souvent ressentis entre 18 et 22 SA' : 'Vous commencez à les sentir';
     bebeImg?.setAttribute(bebeImg.tagName === 'IMG' ? 'alt' : 'aria-label', `Illustration du bébé à ${w} semaines`);
-    if (sizeLine) sizeLine.innerHTML = `Environ <b>${s.taille}</b>, comme ${s.comme}<br>Poids : <b>${s.poids}</b>`;
+    if (sizeLine) sizeLine.innerHTML = `Environ <b>${s.taille}</b>, comme ${s.comme}<br>Poids : <b>${s.poids}</b>${(st.bebes ?? 1) > 1 ? '<br>Repères pour un seul bébé' : ''}`;
     // carte 1 : prochain rendez-vous noté, sinon suggestion de la semaine (3e trimestre : la valise, avec son vrai compteur)
     const next = st.rdv.filter((r) => !r.fait && r.date >= iso(today())).sort((a, b) => a.date.localeCompare(b.date))[0];
     const [t1, t2] = [...(suiviCard?.querySelectorAll('span span') ?? [])] as HTMLElement[];
-    if (t1 && t2) { t1.textContent = next ? next.titre : s.titreCarte; t2.textContent = next ? fmtDate(next.date) : s.sousCarte; }
+    if (t1 && t2) { t1.textContent = next ? next.titre : p.tresTot ? 'Premier rendez-vous' : s.titreCarte; t2.textContent = next ? fmtDate(next.date) : p.tresTot ? 'À prendre dès maintenant' : s.sousCarte; }
   };
   // depuis l'accueil, on regarde toujours la semaine en cours
   for (const a of all(root, 'a[href^="/grossesse/"]')) { const h = () => { if (getState().semaineVue !== null) setState({ semaineVue: null }); }; a.addEventListener('click', h, true); offs.push(() => a.removeEventListener('click', h, true)); }
@@ -242,6 +289,15 @@ const Suivi: Behavior = (root) => {
     if (sub) sub.textContent = st.questions.length ? `${st.questions.length} question${st.questions.length > 1 ? 's' : ''} notée${st.questions.length > 1 ? 's' : ''}` : 'Aucune question notée';
   };
   render(); offs.push(subscribe(render));
+  // [NOUVEAU] grossesses précédentes : chacune garde ses dates, ses rendez-vous et ses questions
+  const passees = getState().grossesses;
+  if (passees.length && qCard) {
+    const b = document.createElement('button'); b.type = 'button'; b.dataset.nv = '1'; b.textContent = 'Mes grossesses précédentes';
+    b.style.cssText = 'border:0;background:#FFFFFF;border-radius:24px;min-height:48px;padding:0 16px;font-family:inherit;font-weight:800;font-size:14px;color:#121F49;align-self:flex-start;flex-shrink:0';
+    qCard.after(b); offs.push(() => b.remove());
+    const jour = (d: string) => `${fmtDate(d)} ${d.slice(0, 4)}`;
+    offs.push(intercept(b, () => { void askInfo({ title: 'Mes grossesses précédentes', text: getState().grossesses.map((g) => [`Du ${jour(g.lmp)} au ${jour(g.fin)}`, ...g.rdv.map((r) => `${jour(r.date)} : ${r.titre}`), ...g.questions].join('\n')).join('\n\n') }); }));
+  }
   if (add) offs.push(intercept(add, async () => {
     const titre = await askText({ title: 'Rendez-vous ou examen', placeholder: 'Par exemple : échographie, consultation du 6e mois' });
     if (!titre) { if (titre === '') showToast('Écrivez un titre'); return; }

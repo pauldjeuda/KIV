@@ -1,11 +1,15 @@
-import { endPregnancy, getState, setState, subscribe } from '../data/store';
+import { endPregnancy, getState, setFiches, setState, subscribe } from '../data/store';
+import { afficher, ageCorrige, autresSuivis, clore, nomEnfant, nouveauxEnfants } from '../domain/enfants';
+import { controleNaissance, termeSiPremature } from '../domain/pregnancy';
+import { jourMois } from '../domain/resume';
+import { gap } from '../domain/periods';
 import { syncNotifications } from '../data/notifs';
 import { askChoice, askConfirm, askDate, askText } from '../components/prompt';
 import { KEYS } from '../domain/reminders';
 import { showToast } from '../components/toast';
 import { iso, today } from '../data/dates';
 import { ago, dayOfLife, fmtDuration, lastOf, moralAlert, summary, type BabyLog, type LogKind, type Mood } from '../domain/baby';
-import { all, byText, intercept, txt, type Behavior } from './dom';
+import { all, byText, carte, intercept, txt, type Behavior, type Router } from './dom';
 import { prochain } from '../domain/carnet';
 import { signesDe, type Onglet, type Signe } from '../content/signes';
 
@@ -15,16 +19,73 @@ const nowIso = () => { const d = new Date(); return `${iso(d)}T${pad(d.getHours(
 const cards = (root: HTMLElement) => all(root, 'a').filter((a) => a.querySelectorAll('span span').length >= 2);
 const nv = (label: string) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.nv = '1'; b.textContent = label; b.style.cssText = 'border:0;background:#FFFFFF;border-radius:20px;min-height:44px;padding:0 16px;font-family:inherit;font-weight:800;font-size:14px;color:#121F49;align-self:flex-start;margin-top:6px'; return b; };
 
-/** Date de naissance (jamais dans le futur). */
+/** Date de naissance (jamais dans le futur). Avec une grossesse suivie, une date impossible est signalée avant d'être gardée. */
 export async function askBirth(): Promise<string | null> {
-  const d = await askDate({ title: 'Date de naissance du bébé', max: iso(today()), ok: 'Enregistrer' });
-  return d === null || d === 'alt' ? null : d.value;
+  const t = iso(today());
+  for (;;) {
+    const d = await askDate({ title: 'Date de naissance du bébé', max: t, ok: 'Enregistrer' });
+    if (d === null || d === 'alt') return null;
+    const v = controleNaissance(getState().lmp, d.value, t);
+    if (v === 'ok') return d.value;
+    if (v === 'futur') { showToast('Cette date n’est pas encore passée'); continue; }
+    const c = await askChoice({ title: 'Vérifiez cette date', text: v === 'trop-tot' ? 'D’après vos dates de grossesse, cette naissance serait avant 22 semaines.' : 'D’après vos dates de grossesse, cette naissance serait après 45 semaines.', choices: ['Changer la date', 'Garder cette date'] });
+    if (c === null) return null;
+    if (c === 'Garder cette date') return d.value;
+  }
 }
-/** « Mon bébé est né » : la grossesse se termine, le suivi après la naissance commence. */
+/** « Mon bébé est né » : la grossesse est rangée dans son dossier, et chaque bébé a sa propre fiche. Les aînés gardent la leur. */
 export async function babyIsBorn(): Promise<boolean> {
   const d = await askBirth(); if (!d) return false;
-  endPregnancy(d); setState({ mode: 'naissance', naissance: d });
+  const st = getState();
+  let n = 1;
+  if ((st.bebes ?? 1) > 1) {
+    const c = await askChoice({ title: 'Combien d’enfants suivre dans Kiva ?', text: 'Chaque enfant a son carnet : vaccins, poids, taille et visites.', choices: ['Un', 'Deux', 'Trois'] });
+    if (c === null) return false;
+    n = ['Un', 'Deux', 'Trois'].indexOf(c) + 1;
+  }
+  const terme = termeSiPremature(st.lmp, d);
+  endPregnancy(d, 'naissance');
+  setFiches(nouveauxEnfants(getState(), d, terme, n, Date.now()));
+  setState({ mode: 'naissance', allaitement: null });
   return true;
+}
+/** Arrête le suivi de l'enfant affiché. Après un décès, tout s'arrête en une fois : vaccins, rappels, images. */
+async function arreterSuivi(router: Router) {
+  const c = await askChoice({ title: 'Arrêter le suivi de cet enfant', text: 'Sa fiche ne sera plus affichée et ses rappels s’arrêtent.', choices: ['Mon enfant est décédé', 'Une autre raison'] });
+  if (c === null) return;
+  if (c === 'Une autre raison') { finSuivi('autre'); showToast('Suivi arrêté'); return; }
+  await decesEnfant(router);
+}
+/** Vrai s'il reste un enfant suivi. */
+function finSuivi(raison: 'deces' | 'autre'): boolean {
+  setFiches(clore(getState(), raison));
+  const reste = !!getState().naissance;
+  if (!reste) setState({ mode: getState().mode === 'naissance' ? 'cycle' : getState().mode, rappels: { ...getState().rappels, [KEYS.vaccins]: false } });
+  return reste;
+}
+async function decesEnfant(router: Router) {
+  const t = iso(today());
+  const d = await askDate({ title: 'Nous sommes désolées', text: 'Si vous le souhaitez, indiquez la date. Le suivi de votre enfant et ses rappels vont s’arrêter.', max: t, min: getState().naissance ?? undefined, alt: 'Je préfère ne pas préciser', ok: 'Continuer' });
+  if (d === null) return;
+  const reste = finSuivi('deces');
+  // un autre enfant est encore suivi (des jumeaux par exemple) : son suivi et ses images restent
+  setState({ perte: { date: d === 'alt' ? t : d.value, imprecise: d === 'alt', type: 'enfant' }, ...(reste ? {} : { masquerBebe: true }) });
+  router.push('/perte/ressenti', 'forward');
+}
+/** Menu « Mes enfants » : changer de fiche, donner un prénom, ajouter un enfant, arrêter un suivi. */
+export async function menuEnfants(router: Router) {
+  const st = getState(), autres = autresSuivis(st);
+  const voir = autres.map((e) => `Voir ${nomEnfant(e)}`);
+  const c = await askChoice({ title: 'Mes enfants', text: st.naissance ? `Fiche affichée : ${nomEnfant(st)}.` : undefined, choices: [...voir, ...(st.naissance ? ['Donner un prénom', 'Ajouter un enfant', 'Arrêter le suivi de cet enfant'] : ['Ajouter un enfant'])] });
+  if (c === null) return;
+  if (voir.includes(c)) { setFiches(afficher(getState(), autres[voir.indexOf(c)].enfantId)); return; }
+  if (c === 'Donner un prénom') { const v = await askText({ title: 'Prénom ou surnom', initial: st.enfantNom, placeholder: 'Il reste sur ce téléphone', ok: 'Enregistrer' }); if (v !== null) setState({ enfantNom: v.slice(0, 30) }); return; }
+  if (c === 'Ajouter un enfant') {
+    const d = await askDate({ title: 'Date de naissance de l’enfant', max: iso(today()), ok: 'Enregistrer' });
+    if (d && d !== 'alt') setFiches(nouveauxEnfants(getState(), d.value, null, 1, Date.now()));
+    return;
+  }
+  await arreterSuivi(router);
 }
 
 const PostAccueil: Behavior = (root, { router }) => {
@@ -32,17 +93,32 @@ const PostAccueil: Behavior = (root, { router }) => {
   const btn = nv('Indiquer la date de naissance'); h1.parentElement!.after(btn);
   const tc = cards(root).find((a) => /^Tétées et couches/.test(txt(a)));
   const offs = [intercept(btn, async () => { const d = await askBirth(); if (d) setState({ naissance: d }); })];
+  // [NOUVEAU] une fiche par enfant, et le retour des règles
+  const enfants = nv('Mes enfants'); btn.after(enfants); offs.push(intercept(enfants, () => { void menuEnfants(router); }), () => { enfants.remove(); btn.remove(); });
+  const suites = carte({ bg: '#FFEBC7', titre: 'Allaitement et retour des règles', texte: 'Vos saignements des premières semaines se notent avec le « + ». Ils ne comptent pas comme des règles.', boutons: [['En savoir plus', () => { void import('./situations').then((m) => m.choisirAllaitement()); }]] });
+  const premat = document.createElement('p'); premat.dataset.nv = '1'; premat.style.cssText = 'margin:0;font-size:14px;line-height:1.45;color:#365766'; enfants.after(premat);
+  offs.push(() => { suites.remove(); premat.remove(); });
   // [NOUVEAU] carte « Carnet de santé » : vaccins, poids, taille
   let sousCarnet: Element | undefined;
   if (tc) {
     const cc = tc.cloneNode(true) as HTMLElement; cc.dataset.nv = '1'; cc.removeAttribute('href');
     const [a, b] = cc.querySelectorAll('span span'); a.textContent = 'Carnet de santé'; sousCarnet = b;
-    tc.after(cc); offs.push(() => cc.remove());
+    tc.after(cc); cc.after(suites); offs.push(() => cc.remove());
     offs.push(intercept(cc, () => router.push('/naissance/carnet', 'forward')));
   }
   const render = () => {
     const st = getState();
-    h1.textContent = st.naissance ? `Jour ${dayOfLife(st.naissance, iso(today()))} avec votre bébé` : 'Votre bébé';
+    const t0 = iso(today()), jours = st.naissance ? dayOfLife(st.naissance, t0) : 0, nom = st.enfantNom || 'votre bébé';
+    // au-delà de trois mois, on compte en mois
+    h1.textContent = !st.naissance ? 'Votre bébé' : jours <= 90 ? `Jour ${jours} avec ${nom}` : `${Math.floor(jours / 30.44)} mois avec ${nom}`;
+    const autres = autresSuivis(st).length;
+    enfants.textContent = autres ? `Mes enfants (${autres + 1})` : 'Mes enfants';
+    premat.style.display = st.enfantTerme ? '' : 'none';
+    if (st.enfantTerme) {
+      const c = ageCorrige(st.enfantTerme, t0);
+      premat.textContent = `Né avant terme (terme prévu le ${jourMois(st.enfantTerme)}). ${c >= 1 ? `Âge corrigé : environ ${c} semaine${c > 1 ? 's' : ''}.` : 'L’âge corrigé se compte à partir de cette date.'}`;
+    }
+    suites.style.display = st.naissance && gap(t0, st.naissance) <= 365 ? 'flex' : 'none';
     btn.textContent = st.naissance ? 'Changer la date de naissance' : 'Indiquer la date de naissance';
     const sub = tc?.querySelectorAll('span span')[1];
     const t = lastOf(st.bebeLog, 'tetee');
@@ -147,18 +223,26 @@ const Moral: Behavior = (root, { router }) => {
 const Perte: Behavior = (root, { router }) => {
   const [stop, hide, pause] = all(root, 'label input[type=checkbox]') as HTMLInputElement[];
   const st0 = getState();
-  stop.checked = !!st0.perte; hide.checked = st0.masquerBebe; pause.checked = false;
+  stop.checked = false; hide.checked = st0.masquerBebe; pause.checked = false;
   const ok = byText(root, 'a', /^Confirmer mes choix/)[0];
   return ok ? intercept(ok, async () => {
-    const d = iso(today());
+    const t = iso(today()), st = getState();
     if (stop.checked) {
+      if (st.naissance && !st.lmp) {
+        const q = await askChoice({ title: 'Cette perte concerne', choices: ['Une grossesse', 'Mon enfant, après sa naissance'] });
+        if (q === null) return;
+        if (/^Mon enfant/.test(q)) { await decesEnfant(router); return; }
+      }
+      const d = await askDate({ title: 'Quand est-ce arrivé ?', text: 'Cette date sert seulement à ne pas prévoir vos règles trop tôt.', max: t, min: st.lmp ?? undefined, alt: 'Je préfère ne pas préciser', ok: 'Continuer' });
+      if (d === null) return;
       // un enfant est déjà suivi : c'est la personne qui décide, son carnet n'est jamais arrêté d'office
-      if (getState().naissance) {
+      if (st.naissance) {
         const c = await askChoice({ title: 'Le suivi de votre enfant', text: 'Vous suivez aussi un enfant dans Kiva. Que souhaitez-vous faire de son suivi ?', choices: ['Garder son suivi', 'Arrêter son suivi'] });
         if (c === null) return;
-        if (/^Arrêter/.test(c)) { setState({ naissance: null, rappels: { ...getState().rappels, [KEYS.vaccins]: false } }); void syncNotifications(); }
+        if (/^Arrêter/.test(c)) finSuivi('autre');
       }
-      endPregnancy(d); setState({ mode: 'cycle', perte: { date: d } });
+      const date = d === 'alt' ? t : d.value;
+      endPregnancy(date, 'perte'); setState({ mode: 'cycle', perte: { date, imprecise: d === 'alt' } });
     }
     if (hide.checked) setState({ masquerBebe: true });
     if (pause.checked) { setState({ rappels: Object.fromEntries(Object.keys(getState().rappels).map((k) => [k, false])) }); void syncNotifications(); }

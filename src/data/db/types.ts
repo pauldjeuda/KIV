@@ -1,6 +1,7 @@
 import type { Flux } from '../../domain/periods';
 
-export type Kind = 'regles' | 'symptomes' | 'humeur' | 'note' | 'intimite';
+/** « saignement » : pendant la grossesse, après un accouchement ou une perte. Il n'est jamais compté comme des règles. */
+export type Kind = 'regles' | 'saignement' | 'symptomes' | 'humeur' | 'note' | 'intimite' | 'test' | 'temperature';
 export type Entry = { id: number; date: string; kind: Kind; label: string; detail: string; flux?: Flux };
 
 /** Accès aux données : une seule interface, deux réalisations (SQLite chiffré sur le téléphone, mémoire ailleurs). */

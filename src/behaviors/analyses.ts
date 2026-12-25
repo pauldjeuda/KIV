@@ -1,11 +1,12 @@
-import { getAnalysis, getPregnancy, getState, fluxOf, subscribe } from '../data/store';
+import { getAnalysis, getHistorique, getPregnancy, getState, subscribe } from '../data/store';
+import { cyclesUtiles } from '../domain/cycle';
+import { nomMethode } from '../domain/contraception';
 import { shareReport } from '../data/report';
 import { askConfirm } from '../components/prompt';
 import { showToast } from '../components/toast';
 import { iso, today } from '../data/dates';
-import { periods } from '../domain/periods';
 import { parse } from '../data/dates';
-import { gap } from '../domain/periods';
+import { gap, mediane } from '../domain/periods';
 import { byText, intercept, setShown, txt, type Behavior } from './dom';
 
 const ABR = ['Janv.', 'Févr.', 'Mars', 'Avr.', 'Mai', 'Juin', 'Juil.', 'Août', 'Sept.', 'Oct.', 'Nov.', 'Déc.'];
@@ -30,9 +31,11 @@ const Analyses: Behavior = (root) => {
   const render = () => {
     const st = getState();
     const an = getAnalysis(st);
-    const ps = periods(st.entries.filter((e) => e.kind === 'regles').map((e) => ({ date: e.date, flux: fluxOf(e) })));
-    // cycles entre deux débuts de règles consécutifs, 18 à 60 jours
-    const rows = ps.slice(1).map((p, i) => ({ start: ps[i].start, len: gap(p.start, ps[i].start), per: gap(ps[i].end, ps[i].start) + 1 })).filter((r) => r.len >= 18 && r.len <= 60).slice(-5);
+    const ps = getHistorique(st).periodes.filter((p) => p.nature === 'regles');
+    // cycles entre deux débuts de règles, jamais à cheval sur une grossesse (écart absent), sans les mois qui semblent oubliés
+    const tous = ps.flatMap((p, i) => (p.ecart === null || !i ? [] : [{ start: ps[i - 1].start, len: p.ecart, per: gap(ps[i - 1].end, ps[i - 1].start) + 1 }]));
+    const utiles = cyclesUtiles(tous.map((r) => r.len)).cycles;
+    const rows = tous.filter((r) => utiles.includes(r.len)).slice(-5);
     const enough = rows.length >= 2;
     note.style.display = enough ? 'none' : 'block';
     for (const el of [bars, legend, hSym, chips]) setShown(el, enough);
@@ -44,7 +47,7 @@ const Analyses: Behavior = (root) => {
     }
     if (sub) sub.textContent = `Sur vos ${rows.length} derniers cycles.`;
     const lens = rows.map((r) => r.len);
-    vals[0].textContent = `${an.cycleLength} j`;
+    vals[0].textContent = `${mediane(utiles)} j`;
     // même durée que celle utilisée pour les prévisions ; « — » tant qu'aucune série complète n'est notée
     vals[1].textContent = an.periodIsDefault ? '—' : `${an.periodLength} j`;
     vals[2].textContent = `± ${Math.round((Math.max(...lens) - Math.min(...lens)) / 2)} j`;
@@ -80,9 +83,9 @@ const Analyses: Behavior = (root) => {
     const ok = await askConfirm({ title: 'Créer le rapport ?', text: 'Le PDF n’est pas chiffré : toute personne qui l’ouvre peut lire ces informations. Vous choisissez à qui l’envoyer.', ok: 'Créer le PDF' });
     if (!ok) return;
     const st = getState();
-    const ps = periods(st.entries.filter((e) => e.kind === 'regles').map((e) => ({ date: e.date, flux: fluxOf(e) })));
+    const ps = getHistorique(st).periodes;
     const of = (k: string) => st.entries.filter((e) => e.kind === k).map((e) => ({ date: e.date, detail: e.detail }));
-    try { await shareReport({ today: iso(today()), analysis: getAnalysis(st), periods: ps, symptoms: of('symptomes'), moods: of('humeur'), pregnancyWeek: getPregnancy(st)?.weeks ?? null }); showToast('Rapport prêt'); } catch { showToast('Le rapport n’a pas pu être créé'); }
+    try { await shareReport({ today: iso(today()), analysis: getAnalysis(st), periods: ps.filter((p) => p.nature === 'regles'), bleedings: [...ps.filter((p) => p.nature !== 'regles').map((p) => ({ date: p.start, detail: 'Saignement entre les règles' })), ...st.entries.filter((e) => e.kind === 'saignement').map((e) => ({ date: e.date, detail: e.detail ? `${e.label} · ${e.detail}` : e.label }))].sort((a, b) => a.date.localeCompare(b.date)), contraception: st.contraception ? nomMethode(st.contraception.methode) : null, symptoms: of('symptomes'), moods: of('humeur'), pregnancyWeek: getPregnancy(st)?.weeks ?? null }); showToast('Rapport prêt'); } catch { showToast('Le rapport n’a pas pu être créé'); }
   }) : undefined;
   render();
   const un = subscribe(render);

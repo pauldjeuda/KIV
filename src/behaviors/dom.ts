@@ -78,3 +78,24 @@ export function setShown(el: HTMLElement, shown: boolean) {
   if (el.dataset.disp === undefined) el.dataset.disp = el.style.display;
   el.style.display = shown ? el.dataset.disp : 'none';
 }
+
+/** [NOUVEAU] Carte douce avec un titre, un texte et des boutons. Tout est posé comme du texte, jamais comme du HTML. */
+export function carte(o: { sur?: string; titre: string; texte?: string; bg?: string; boutons?: [string, () => void][] }): HTMLElement {
+  const c = document.createElement('div'); c.dataset.carte = '1'; c.dataset.nv = '1';
+  c.style.cssText = `display:flex;flex-direction:column;gap:6px;padding:14px 16px;border-radius:28px;background:${o.bg ?? '#FFEBC7'};color:#121F49;flex-shrink:0`;
+  const ligne = (t: string, css: string) => { const s = document.createElement('span'); s.textContent = t; s.style.cssText = css; c.appendChild(s); };
+  if (o.sur) ligne(o.sur, 'font-size:12px;font-weight:800;color:#365766');
+  ligne(o.titre, "font-family:'Baloo 2',sans-serif;font-weight:800;font-size:18px;line-height:1.2");
+  if (o.texte) ligne(o.texte, 'font-size:14px;line-height:1.45;white-space:pre-line');
+  if (o.boutons?.length) {
+    const r = document.createElement('div'); r.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;margin-top:4px';
+    o.boutons.forEach(([label, fn]) => {
+      const b = document.createElement('button'); b.type = 'button'; b.dataset.nv = '1'; b.textContent = label;
+      b.style.cssText = 'border:0;background:#FFFFFF;border-radius:24px;min-height:48px;padding:0 16px;font-family:inherit;font-weight:800;font-size:14px;color:#121F49;cursor:pointer';
+      b.onclick = (e) => { e.preventDefault(); e.stopPropagation(); fn(); };
+      r.appendChild(b);
+    });
+    c.appendChild(r);
+  }
+  return c;
+}

@@ -3,7 +3,7 @@ import type { Analysis } from './cycle';
 import type { Period } from './periods';
 import { gap } from './periods';
 
-export type ReportInput = { today: string; analysis: Analysis; periods: Period[]; symptoms: { date: string; detail: string }[]; moods: { date: string; detail: string }[]; pregnancyWeek: number | null };
+export type ReportInput = { today: string; analysis: Analysis; periods: Period[]; symptoms: { date: string; detail: string }[]; moods: { date: string; detail: string }[]; pregnancyWeek: number | null; /** saignements qui ne sont pas des règles */ bleedings?: { date: string; detail: string }[]; contraception?: string | null };
 export type ReportSection = { titre: string; lignes: string[] };
 
 const fr = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
@@ -15,6 +15,7 @@ export function buildReport(r: ReportInput): { titre: string; sections: ReportSe
   else {
     cycles.lignes.push(`Dernières règles : ${fr(a.lastStart)}`);
     cycles.lignes.push(a.isDefault ? 'Durée du cycle : pas assez de données (28 jours supposés).' : `Durée du cycle (médiane des ${a.cycles.length} derniers) : ${a.cycleLength} jours${a.spread ? `, variation de ${a.spread} jours` : ''}`);
+    if (a.etat === 'absence') cycles.lignes.push('Plus de 90 jours sans règles notées.');
     if (a.delayDays > 0) cycles.lignes.push(`Retard estimé : ${a.delayDays} jour${a.delayDays > 1 ? 's' : ''}`);
     if (a.missingHint) cycles.lignes.push('Un écart long entre deux règles : des règles ont peut-être été oubliées.');
   }
@@ -24,7 +25,8 @@ export function buildReport(r: ReportInput): { titre: string; sections: ReportSe
   if (!sym.lignes.length) sym.lignes.push('Aucun.');
   const mood: ReportSection = { titre: 'Humeur récente (10 dernières)', lignes: r.moods.slice(-10).reverse().map((s) => `${fr(s.date)} : ${s.detail}`) };
   if (!mood.lignes.length) mood.lignes.push('Aucune.');
-  const sections = [cycles, per, sym, mood];
+  if (r.contraception) cycles.lignes.push(`Contraception : ${r.contraception}`);
+  const sections = [cycles, per, ...(r.bleedings?.length ? [{ titre: 'Autres saignements (10 derniers)', lignes: r.bleedings.slice(-10).reverse().map((s) => `${fr(s.date)} : ${s.detail}`) }] : []), sym, mood];
   if (r.pregnancyWeek !== null) sections.splice(1, 0, { titre: 'Grossesse', lignes: [`Environ ${r.pregnancyWeek} semaines d’aménorrhée (estimation).`] });
   sections.push({ titre: 'À savoir', lignes: ['Document établi par l’utilisatrice avec l’application Kiva. Les dates sont des estimations. Ce document ne pose aucun diagnostic.', `Établi le ${fr(r.today)}.`] });
   return { titre: 'Rapport pour mon médecin', sections };

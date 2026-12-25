@@ -15,9 +15,10 @@ describe('grossesse', () => {
     expect(pregnancy('2026-01-01', '2026-07-16').trimester).toBe(3); // 28 SA
   });
   it('hors de l\'intervalle signalé', () => {
-    expect(pregnancy('2026-01-01', '2026-01-10').outOfRange).toBe(true);
-    expect(pregnancy('2026-01-01', '2026-10-30').outOfRange).toBe(true);
-    expect(pregnancy('2026-01-01', '2026-06-10').outOfRange).toBe(false);
+    expect(pregnancy('2026-01-01', '2026-01-10').tresTot).toBe(true);
+    expect(pregnancy('2026-01-01', '2026-10-15').termePasse).toBe(true);
+    expect(pregnancy('2026-01-01', '2026-10-30').overdue).toBe(true);
+    expect(pregnancy('2026-01-01', '2026-06-10')).toMatchObject({ tresTot: false, termePasse: false, overdue: false });
   });
   it('terme dépassé : 0 semaine restante', () => expect(pregnancy('2026-01-01', '2026-10-20').remaining).toBe(0));
   it('validations', () => {

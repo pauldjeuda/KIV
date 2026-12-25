@@ -15,8 +15,8 @@ export async function askInfo(o: { title: string; text: string; ok?: string }): 
   await askText({ title: o.title, text: o.text, ok: o.ok ?? 'Fermer', confirm: true, info: true });
 }
 /** Choix d'une date. `alt` ajoute un second bouton (renvoie « alt »). */
-export async function askDate(o: { title: string; text?: string; min?: string; max?: string; alt?: string; ok?: string }): Promise<{ value: string } | 'alt' | null> {
-  const r = await askText({ title: o.title, text: o.text, date: { min: o.min, max: o.max }, alt: o.alt, ok: o.ok ?? 'Continuer' });
+export async function askDate(o: { title: string; text?: string; min?: string; max?: string; initial?: string; alt?: string; ok?: string }): Promise<{ value: string } | 'alt' | null> {
+  const r = await askText({ title: o.title, text: o.text, date: { min: o.min, max: o.max }, initial: o.initial, alt: o.alt, ok: o.ok ?? 'Continuer' });
   if (r === null) return null;
   return r === '\u0000alt' ? 'alt' : { value: r };
 }

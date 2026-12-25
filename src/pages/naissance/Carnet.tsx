@@ -2,6 +2,9 @@
 import Screen from '../../components/Screen';
 import A from '../../components/A';
 import { useKiva } from '../../data/useKiva';
+import { useIonRouter } from '@ionic/react';
+import { menuEnfants } from '../../behaviors/naissance';
+import { autresSuivis, nomEnfant } from '../../domain/enfants';
 import { getState, setState } from '../../data/store';
 import { iso, today, MOIS, parse } from '../../data/dates';
 import { askConfirm, askDate, askText } from '../../components/prompt';
@@ -70,6 +73,7 @@ function Courbe({ points }: { points: { x: string; y: number }[] }) {
 }
 
 export function CarnetBody() {
+  const router = useIonRouter();
   const st = useKiva();
   const t = iso(today());
   const nais = st.naissance;
@@ -88,6 +92,14 @@ export function CarnetBody() {
       </div>
       <div style={{ flex: 1, marginTop: -24, borderRadius: '34px 34px 0 0', background: '#FEFAEF', padding: '22px 18px calc(28px + env(safe-area-inset-bottom))', display: 'flex', flexDirection: 'column', gap: 12 }}>
         <p style={{ margin: 0, fontSize: 12, lineHeight: 1.45, color: '#365766' }} data-nv="1">Calendrier d’exemple, non validé : comparez-le au carnet officiel et aux conseils de votre centre de santé. Les dates sont des estimations. Kiva ne dit pas si la croissance est normale : montrez ces mesures à un professionnel de santé.</p>
+
+        {(st.enfantNom || autresSuivis(st).length > 0) && (
+          <div style={{ ...card, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <strong style={{ fontFamily: "'Baloo 2',sans-serif", fontSize: 19 }}>{nomEnfant(st)}</strong>
+            {autresSuivis(st).length > 0 && <button type="button" style={btn} onClick={() => void menuEnfants(router)}>Changer d’enfant</button>}
+          </div>
+        )}
+        {st.enfantTerme && <div style={{ ...card, background: '#FFEBC7' }}><span style={{ fontSize: 14, lineHeight: 1.45 }}>Bébé né avant terme : montrez ce calendrier au centre de santé, qui vous dira si des dates changent.</span></div>}
 
         {!nais && (
           <div style={card}>

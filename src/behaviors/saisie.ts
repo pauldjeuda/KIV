@@ -1,8 +1,10 @@
-import { addEntries, getState, undoLast } from '../data/store';
+import { addEntries, getState, reglesRevenues, undoLast } from '../data/store';
 import { addDays, iso, mondayOf, MOIS, today, cap, parse, diffDays } from '../data/dates';
 import { showToast } from '../components/toast';
 import { askChoice, askText } from '../components/prompt';
 import { detailRegles } from '../domain/regles';
+import { typeSaignement } from '../domain/situation';
+import { enregistrerRegles, noterTemperature, noterTestOvulation, rapportNonProtege } from './situations';
 import { all, byText, intercept, type Behavior, type Router, txt } from './dom';
 
 let dirty = false;
@@ -112,17 +114,35 @@ const Saisie: Behavior = (root, { router }) => {
         const c = await askChoice({ title: 'Intimité', text: 'Cette saisie reste discrète : elle n’apparaît ni sur l’accueil, ni dans le rapport pour le médecin.', choices: ['Protégé', 'Non protégé', 'Je préfère ne pas préciser'] });
         if (c === null) return;
         addEntries([{ date: chosenDate, kind: 'intimite', label: 'Intimité', detail: c }]);
+        const d = chosenDate;
         router.push('/saisie/enregistre', 'forward');
+        if (c === 'Non protégé') await rapportNonProtege(d);
       }));
     }
+  }
+  // [NOUVEAU] projet bébé : test d'ovulation et température
+  if (getState().mode === 'conception') {
+    const note = byText(root, 'a', /^Note$/)[0];
+    const tuile = (nom: string, fn: () => Promise<boolean>) => {
+      const t = note.cloneNode(true) as HTMLElement;
+      t.dataset.nv = '1'; t.removeAttribute('href'); t.style.background = '#CDD9CE'; t.style.cursor = 'pointer';
+      const svg = t.querySelector('svg');
+      if (svg) svg.innerHTML = '<path d="M10 14V5a2 2 0 014 0v9a4 4 0 11-4 0z" fill="none" stroke="#121F49" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>';
+      const lab = [...t.childNodes].find((c) => c.nodeType === 3); if (lab) lab.textContent = nom;
+      note.parentElement!.appendChild(t); offs.push(() => t.remove());
+      offs.push(intercept(t, async () => { if (await fn()) router.push('/saisie/enregistre', 'forward'); }));
+    };
+    if (note) { tuile('Test d’ovulation', () => noterTestOvulation(chosenDate)); tuile('Température', () => noterTemperature(chosenDate)); }
   }
   const go = byText(root, 'a', /^Mes règles ont commencé/)[0];
   if (go) offs.push(intercept(go, () => {
     if (getState().entries.some((e) => e.kind === 'regles' && e.date === chosenDate)) { showToast('Vos règles sont déjà notées ce jour-là'); return; }
     // le flux n'a pas été demandé : on ne l'invente pas
-    addEntries([{ date: chosenDate, kind: 'regles', label: 'Règles', detail: '' }]);
-    router.push('/saisie/enregistre', 'forward');
+    void enregistrerRegles([{ date: chosenDate, kind: 'regles', label: 'Règles', detail: '' }], router).then((r) => { if (r === 'note') router.push('/saisie/enregistre', 'forward'); });
   }));
+  // enceinte, après un accouchement ou une perte : on ne parle pas de règles
+  const libelle = go && [...go.childNodes].find((n) => n.nodeType === 3);
+  if (libelle && typeSaignement(getState(), iso(today()), reglesRevenues()) !== 'regles') libelle.textContent = 'Noter un saignement';
   return OFF(offs);
 };
 
@@ -186,9 +206,11 @@ const Regles: Behavior = (root, { router }) => {
     const detail = detailRegles({ fluxTexte: lu(flux, f), couleur: lu(coul, c), caillots: lu(caill, k) });
     const fl = f < 0 ? undefined : (['traces', 'leger', 'moyen', 'abondant'] as const)[f];
     const dates = [...sel].sort();
-    addEntries(dates.map((date) => ({ date, kind: 'regles' as const, label: 'Règles', detail, ...(fl ? { flux: fl } : {}) })));
-    resetChosenDate();
-    router.push('/saisie/enregistre', 'forward');
+    void enregistrerRegles(dates.map((date) => ({ date, kind: 'regles' as const, label: 'Règles', detail, ...(fl ? { flux: fl } : {}) })), router).then((r) => {
+      if (!r) return;
+      dirty = false; resetChosenDate();
+      if (r === 'note') router.push('/saisie/enregistre', 'forward');
+    });
   }));
   return OFF(offs);
 };
@@ -199,6 +221,12 @@ const Symptomes: Behavior = (root, { router }) => {
   const offs: (() => void)[] = [];
   closers(root, router, offs);
   const tiles = all(root, 'button');
+  // [NOUVEAU] cycles qui changent avec l'âge : signes fréquents à cette période, sans dessin (aucune illustration n'existe pour eux)
+  if (getState().etape === 'transition' && tiles.length) for (const nom of ['Bouffées de chaleur', 'Sueurs la nuit']) {
+    const t = tiles[tiles.length - 1].cloneNode(true) as HTMLElement;
+    t.dataset.nv = '1'; t.setAttribute('aria-pressed', 'false'); t.replaceChildren(nom);
+    tiles[0].parentElement!.appendChild(t); tiles.push(t); offs.push(() => t.remove());
+  }
   offs.push(...multiTiles(tiles, () => {}));
   const range = root.querySelector<HTMLInputElement>('input[type=range]');
   const out = byText(root, 'span', /^\d+ sur \d+$/)[0];

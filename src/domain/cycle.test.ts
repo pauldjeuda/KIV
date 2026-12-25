@@ -20,9 +20,9 @@ describe('moteur de cycle', () => {
     const a = analyse(chain('2025-01-01', [30, 30, 26, 27, 28, 29, 30, 31]), '2026-01-01');
     expect(a.cycles).toEqual([26, 27, 28, 29, 30, 31]); expect(a.cycleLength).toBe(29);
   });
-  it('ignore les écarts hors 18–60', () => {
-    const a = analyse(chain('2026-01-01', [10, 28, 70, 28]), '2026-06-01');
-    expect(a.cycles).toEqual([28, 28]);
+  it('garde les cycles longs (jusqu’à 120 jours), pas au-delà', () => {
+    expect(analyse(chain('2025-01-01', [75, 80, 70]), '2025-09-01').cycles).toEqual([75, 80, 70]);
+    expect(analyse(chain('2025-01-01', [28, 150, 28]), '2025-09-01').cycles).toEqual([28, 28]);
   });
   it('ovulation et fertilité après 3 cycles réguliers', () => {
     const s = chain('2026-01-01', [28, 28, 28]); // dernier début 2026-03-26
@@ -30,7 +30,8 @@ describe('moteur de cycle', () => {
     expect(a.reliable).toBe(true);
     expect(a.nextStart).toBe('2026-04-23');
     expect(a.ovulation).toBe('2026-04-09');
-    expect(a.fertile).toEqual(['2026-04-04', '2026-04-10']);
+    expect(a.fertile).toEqual(['2026-04-02', '2026-04-12']); // 11 jours : la date d'ovulation n'est jamais certaine
+    expect(a.fenetre).toEqual(['2026-04-21', '2026-04-25']);
     expect(dayKind(a, '2026-04-09', new Set(), '2026-04-05')).toBe('ovulation');
     expect(dayKind(a, '2026-04-06', new Set(), '2026-04-05')).toBe('fertile');
   });
@@ -38,20 +39,20 @@ describe('moteur de cycle', () => {
     const a = analyse(chain('2026-01-01', [28, 28]), '2026-03-10');
     expect(a.ovulation).toBeNull(); expect(a.fertile).toBeNull();
   });
-  it('variation de 8 jours : fourchette, pas de date', () => {
-    const a = analyse(chain('2026-01-01', [24, 32, 28]), '2026-04-01');
-    expect(a.spread).toBe(8); expect(a.reliable).toBe(false);
-    expect(a.ovulation).toBeNull(); expect(a.ovulationRange).not.toBeNull();
-    expect(a.nextRange).not.toBeNull();
+  it('variation de plus de 10 jours : fenêtre large, aucune fertilité', () => {
+    const a = analyse(chain('2026-01-01', [21, 45, 33]), '2026-04-15');
+    expect(a.reliable).toBe(false); expect(a.ovulation).toBeNull(); expect(a.fertile).toBeNull();
+    expect(a.fenetre).toEqual([plus(a.lastStart!, 21), plus(a.lastStart!, 45)]);
   });
   it('variation de 7 jours : toujours une date', () => {
     expect(analyse(chain('2026-01-01', [25, 32, 28]), '2026-04-01').reliable).toBe(true);
   });
-  it('retard : jours comptés, conseil après 7 jours', () => {
-    const base = chain('2026-01-01', [28, 28]); // dernier 2026-02-26, prochain 03-26
-    expect(analyse(base, '2026-03-26').delayDays).toBe(0);
-    expect(analyse(base, '2026-04-02').consultAdvice).toBe(false);
-    const late = analyse(base, '2026-04-03');
+  it('retard : compté après la fin de la fenêtre, conseil après 7 jours', () => {
+    const base = chain('2026-01-01', [28, 28]); // dernier 2026-02-26, attendues du 24 au 28 mars
+    expect(analyse(base, '2026-03-28')).toMatchObject({ delayDays: 0, etat: 'attendues' });
+    expect(analyse(base, '2026-03-29').delayDays).toBe(1);
+    expect(analyse(base, '2026-04-04').consultAdvice).toBe(false);
+    const late = analyse(base, '2026-04-05');
     expect(late.delayDays).toBe(8); expect(late.consultAdvice).toBe(true);
     expect(dayKind(late, '2026-04-10', new Set(), '2026-04-03')).toBeNull();
   });
@@ -67,7 +68,7 @@ describe('moteur de cycle', () => {
   });
   it('règles prévues : seulement dans le futur', () => {
     const a = analyse(['2026-05-20'], T);
-    expect(dayKind(a, '2026-06-17', new Set(), T)).toBe('prevues');
-    expect(dayKind(a, '2026-06-22', new Set(), T)).toBeNull();
+    expect(dayKind(a, '2026-06-13', new Set(), T)).toBe('prevues'); expect(dayKind(a, '2026-06-27', new Set(), T)).toBe('prevues');
+    expect(dayKind(a, '2026-06-12', new Set(), T)).toBeNull(); expect(dayKind(a, '2026-06-28', new Set(), T)).toBeNull();
   });
 });

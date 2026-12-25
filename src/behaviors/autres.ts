@@ -18,15 +18,18 @@ import { ouvrirLien } from '../data/miseajour';
 import { autorise, installationPossible, ouvrirReglagesInstallation, telechargerEtInstaller } from '../data/installation';
 import { enMo } from '../domain/update';
 import { etat } from '../data/etat';
+import { iso, today } from '../data/dates';
 import { deconnecter, supprimerCompteEnLigne } from '../data/auth';
 import { lire, sauvegarder, supprimerCopie } from '../data/sauvegarde';
 import { askChoice } from '../components/prompt';
 import { restoreData } from '../data/store';
+import { nomMethode, hormonale } from '../domain/contraception';
+import { choisirContraception, choisirEtape, fermerGrossesse, nomEtape } from './situations';
 import { motDePasseValide } from '../domain/cryptoBackup';
 
 const OFF = (offs: (() => void)[]) => () => offs.forEach((f) => f());
 
-const MODE_LABEL: Record<Mode, string> = { cycle: 'Suivre mon cycle', grossesse: 'Suivre ma grossesse', naissance: 'Après l’accouchement' };
+const MODE_LABEL: Record<Mode, string> = { cycle: 'Suivre mon cycle', conception: 'Avoir un bébé', grossesse: 'Suivre ma grossesse', naissance: 'Après l’accouchement' };
 
 const prenomOuEmail = (e: string) => e.split('@')[0] || 'Mon compte';
 
@@ -67,6 +70,19 @@ const Profil: Behavior = (root, { router }) => {
     const h1 = root.querySelector('h1'); if (h1) h1.textContent = st.prenom ? `Bonjour, ${st.prenom}` : 'Bonjour';
   };
   render(); offs.push(subscribe(render));
+  // [NOUVEAU] « Ma contraception » et « Mon étape de vie » : elles changent les prévisions
+  const ligne = byText(root, 'a', /^Mon objectif/)[0];
+  if (ligne) {
+    const ajouter = (apres: HTMLElement, titre: string, bg: string, dessin: string, sous: () => string, fn: () => void) => {
+      const c = ligne.cloneNode(true) as HTMLElement; c.dataset.nv = '1'; c.removeAttribute('href'); c.style.cursor = 'pointer'; c.style.background = bg;
+      const [a, b] = c.querySelectorAll('span span') as unknown as HTMLElement[]; a.textContent = titre;
+      const svg = c.querySelector('svg'); if (svg) svg.innerHTML = `<path d="${dessin}" fill="none" stroke="#121F49" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>`;
+      const maj = () => { b.textContent = sous(); }; maj(); offs.push(subscribe(maj));
+      apres.after(c); offs.push(() => c.remove()); offs.push(intercept(c, fn)); return c;
+    };
+    const contra = ajouter(ligne, 'Ma contraception', '#CDD9CE', 'M12 3l7 3v6c0 4.500-3 7.500-7 9-4-1.500-7-4.500-7-9V6z', () => { const c = getState().contraception; return c ? nomMethode(c.methode) : 'Non précisée'; }, () => { void choisirContraception(); });
+    ajouter(contra, 'Mon étape de vie', '#FFEBC7', 'M12 21V10M12 10c0-4 3-6 7-6 0 4-3 6-7 6zM12 14c0-3-2.500-5-6-5 0 3 2.500 5 6 5z', () => nomEtape(getState().etape), () => { void choisirEtape(); });
+  }
   // [NOUVEAU] « Se déconnecter » (visible seulement avec un compte connecté), sous « Aide et urgence »
   const last = byText(root, 'a', /^Aide et urgence/)[0];
   if (last && !root.querySelector('[data-sortie]')) {
@@ -320,12 +336,25 @@ const Objectif2: Behavior = (root, ctx) => {
   // depuis Moi, « Continuer » enregistre le choix et revient au profil
   const go = byText(root, 'a', /^Continuer/)[0];
   if (!go || !getState().onboarded) return;
-  const off = intercept(go, () => {
+  const off = intercept(go, async () => {
     const sel = all(root, 'button[aria-pressed=true]')[0];
     const label = sel ? txt(sel) : '';
-    const mode: Mode = /grossesse/.test(label) ? 'grossesse' : /accouchement/.test(label) ? 'naissance' : 'cycle';
-    setState({ mode, objectif: label });
+    const mode: Mode = /grossesse/.test(label) ? 'grossesse' : /accouchement/.test(label) ? 'naissance' : /bébé/.test(label) ? 'conception' : 'cycle';
+    // « Après une perte » : rien ne change tant que la personne n'a pas confirmé ses choix
     if (/perte/.test(label)) { ctx.router.push('/perte', 'forward'); return; }
+    // une grossesse reste ouverte : on demande ce qu'elle devient au lieu de la laisser derrière
+    if (getState().lmp && mode !== 'grossesse') {
+      const f = await fermerGrossesse(ctx.router);
+      if (f === 'perte') return;
+      if (f === null) { ctx.router.goBack(); return; }
+      if (f === 'naissance') { showToast('Objectif mis à jour'); ctx.router.goBack(); return; }
+    }
+    if (mode === 'conception' && hormonale(getState().contraception)) {
+      const c = await askChoice({ title: 'Votre contraception', text: 'Avec une contraception hormonale, Kiva n’affiche pas de jours favorables. L’avez-vous arrêtée ?', choices: ['Oui, je l’ai arrêtée', 'Pas encore'] });
+      if (c === null) return;
+      if (/^Oui/.test(c)) setState({ contraception: null, cycleDepuis: iso(today()), rappels: { ...getState().rappels, [KEYS.contraception]: false } });
+    }
+    setState({ mode, objectif: label });
     showToast('Objectif mis à jour'); ctx.router.goBack();
   });
   return off;

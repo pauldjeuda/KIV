@@ -5,7 +5,7 @@ Le nom de fichier renvoie à `design/ecrans/<nom>.html`.
 ## Structure
 - **Barre du bas** (4 onglets + bouton central) : Accueil, Calendrier, **+**, Explorer, Moi. Chaque onglet garde son propre historique. Le **+** ouvre `Saisie` en feuille montante.
 - La barre du bas est masquée dans le premier lancement, l'authentification, les feuilles et l'aide.
-- **Mode** (cycle, grossesse, après la naissance) : choisi dans `Objectif`, modifiable depuis `Profil`, mémorisé sur le téléphone. L'onglet Accueil affiche l'écran du mode.
+- **Mode** (cycle, avoir un bébé, grossesse, après la naissance) : choisi dans `Objectif`, modifiable depuis `Profil`, mémorisé sur le téléphone. L'onglet Accueil affiche l'écran du mode.
 
 ## Routes
 | Zone | Route | Maquette | Type |
@@ -35,6 +35,9 @@ Le nom de fichier renvoie à `design/ecrans/<nom>.html`.
 
 Bibliotheque, Main et Icons sont des références (illustrations, logo, icône de l'app), pas des écrans.
 Les liens `<a href>` de chaque maquette indiquent où mène chaque bouton. Un lien vers soi-même signifie « pas encore défini » : afficher un toast « Bientôt disponible », aucun bouton mort.
+
+## Prévisions et situation
+Toutes les prévisions (accueil, calendrier, rappels, rapport) passent par `getAnalysis()` dans `src/data/store.ts`. Kiva ne prévoit pas de règles pendant une grossesse, après un accouchement ou une perte (jusqu'au retour des règles), ni sous une contraception hormonale sans pause. Les règles de décision sont dans `src/domain/situation.ts`, les seuils dans `src/domain/seuils.ts` (**propositions non validées**), les questions posées dans `src/behaviors/situations.ts`.
 
 ## Comportement de la navigation
 - Bouton retour Android : ferme d'abord le clavier, la feuille ou l'alerte, puis revient en arrière. Sur un autre onglet, revient à Accueil. Sur Accueil, quitte l'app.
