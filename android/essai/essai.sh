@@ -8,7 +8,7 @@ code=0
 for tour in 1 2 3; do "$HOME/.maestro/bin/maestro" test ios/essai/parcours.yaml || {
   code=$?; echo "--- ce que montre l'écran"
   adb shell uiautomator dump /sdcard/ecran.xml >/dev/null 2>&1; adb shell cat /sdcard/ecran.xml | grep -oE '(text|content-desc)="[^"]{2,}"' | head -60 || true
-  adb logcat -d | grep -iE "Capacitor/Console|SQLite|AndroidRuntime|lowmemory|ANR in" | tail -40 || true
+  adb logcat -d -b all | grep -E "cm\.kiva\.app|DEBUG  :|Fatal signal|tombstone" | grep -vE "ModernMedia|Finsky" | tail -90 || true
   break
 }; done
 echo "--- widget et raccourcis"
