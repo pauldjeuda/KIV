@@ -1,0 +1,4 @@
+# Après l'ouverture par l'adresse du widget (application déjà ouverte, puis fermée).
+appId: cm.kiva.app
+---
+- extendedWaitUntil: { visible: "Que notez-vous.*", timeout: 60000 }
