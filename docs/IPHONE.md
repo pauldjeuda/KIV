@@ -25,3 +25,5 @@ Il faut le programme développeur d'Apple (99 USD par an). Il donne TestFlight (
 
 ## Essayer un changement
 Une branche `ios/…` construit l'`.ipa` et lance `ios/essai/parcours.yaml` dans un simulateur, sans rien publier. Les captures d'écran sont dans « Artifacts ».
+
+La branche `ios/publier` reconstruit l'`.ipa` et l'ajoute à la **dernière** release. Elle sert quand GitHub n'avait pas de Mac libre au moment de la publication (l'APK, lui, est déjà publié).

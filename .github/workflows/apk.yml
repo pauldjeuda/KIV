@@ -69,15 +69,23 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npx cap sync ios
+      # « ios/publier » : reconstruit l'IPA pour la dernière release, quand aucun Mac de GitHub n'était libre à la publication
+      - name: Numéro de version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          N=${{ github.run_number }}
+          if [ "$GITHUB_REF" = refs/heads/ios/publier ]; then N=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name | sed 's/^v0\.1\.//'); fi
+          [[ "$N" =~ ^[0-9]+$ ]] && echo "N=$N" >> "$GITHUB_ENV"
       - name: Construire l'IPA (sans signature)
         run: |
           xcodebuild -version
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
             -destination 'generic/platform=iOS' -derivedDataPath build-ios \
-            CURRENT_PROJECT_VERSION=${{ github.run_number }} MARKETING_VERSION=0.1.${{ github.run_number }} \
+            CURRENT_PROJECT_VERSION=$N MARKETING_VERSION=0.1.$N \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build | tail -40
           test "${PIPESTATUS[0]}" -eq 0
-          IPA="Kiva-v0.1.${{ github.run_number }}-iphone.ipa"
+          IPA="Kiva-v0.1.$N-iphone.ipa"
           mkdir -p Payload && cp -R build-ios/Build/Products/Release-iphoneos/App.app Payload/
           test -s Payload/App.app/public/index.html
           lipo -archs Payload/App.app/App
@@ -88,7 +96,7 @@ jobs:
         with: { name: ipa, path: '*.ipa' }
       # Essai dans un simulateur d'iPhone : seulement sur les branches « ios/… »
       - name: Construire pour le simulateur
-        if: startsWith(github.ref, 'refs/heads/ios/')
+        if: startsWith(github.ref, 'refs/heads/ios/') && github.ref != 'refs/heads/ios/publier'
         timeout-minutes: 15
         run: |
           mkdir -p captures
@@ -96,7 +104,7 @@ jobs:
             -destination 'generic/platform=iOS Simulator' -derivedDataPath build-sim CODE_SIGN_IDENTITY="-" build | tail -15
           test "${PIPESTATUS[0]}" -eq 0
       - name: Démarrer et ouvrir l'application
-        if: startsWith(github.ref, 'refs/heads/ios/')
+        if: startsWith(github.ref, 'refs/heads/ios/') && github.ref != 'refs/heads/ios/publier'
         timeout-minutes: 12
         run: |
           SIM=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')][-1])")
@@ -110,7 +118,7 @@ jobs:
             xcrun simctl terminate "$SIM" cm.kiva.app || true
           done
       - name: Parcours automatique
-        if: startsWith(github.ref, 'refs/heads/ios/')
+        if: startsWith(github.ref, 'refs/heads/ios/') && github.ref != 'refs/heads/ios/publier'
         timeout-minutes: 12
         env: { MAESTRO_CLI_NO_ANALYTICS: '1', MAESTRO_DRIVER_STARTUP_TIMEOUT: '240000' }
         run: |
@@ -120,7 +128,7 @@ jobs:
           test "${PIPESTATUS[0]}" -eq 0
       # les captures sont rangées dans la branche « captures-ios », remplacée à chaque essai
       - name: Garder les captures
-        if: always() && startsWith(github.ref, 'refs/heads/ios/')
+        if: always() && startsWith(github.ref, 'refs/heads/ios/') && github.ref != 'refs/heads/ios/publier'
         timeout-minutes: 3
         env:
           GH_TOKEN: ${{ github.token }}
@@ -130,7 +138,7 @@ jobs:
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Captures de l'essai iPhone"
           git push -qf "https://x-access-token:$GH_TOKEN@github.com/${{ github.repository }}" captures-ios
       - name: Ajouter à la release
-        if: needs.apk.result == 'success'
+        if: needs.apk.result == 'success' || github.ref == 'refs/heads/ios/publier'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "v0.1.${{ github.run_number }}" "$IPA" --clobber
+        run: gh release upload "v0.1.$N" "$IPA" --clobber
