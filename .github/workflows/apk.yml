@@ -85,7 +85,7 @@ jobs:
         if: env.PUBLIER != 'true' && contains(github.event.head_commit.message, '[android]')
         timeout-minutes: 25
         uses: reactivecircus/android-emulator-runner@v2
-        env: { MAESTRO_CLI_NO_ANALYTICS: '1', MAESTRO_DRIVER_STARTUP_TIMEOUT: '180000' }
+        env: { MAESTRO_CLI_NO_ANALYTICS: '1', MAESTRO_DRIVER_STARTUP_TIMEOUT: '180000', TOURS: "${{ contains(github.event.head_commit.message, '[long]') && '8' || '3' }}" }
         with:
           api-level: 34
           arch: x86_64

@@ -5,7 +5,7 @@ adb install -r android/app/build/outputs/apk/direct/release/app-direct-release.a
 adb shell settings put global hide_error_dialogs 1 # une panne du simulateur lui-même ne doit pas cacher Kiva
 adb logcat -c
 code=0
-for tour in 1 2 3; do "$HOME/.maestro/bin/maestro" test ios/essai/parcours.yaml || {
+for tour in $(seq "${TOURS:-3}"); do "$HOME/.maestro/bin/maestro" test ios/essai/parcours.yaml || {
   code=$?; echo "--- ce que montre l'écran"
   adb shell uiautomator dump /sdcard/ecran.xml >/dev/null 2>&1; adb shell cat /sdcard/ecran.xml | grep -oE '(text|content-desc)="[^"]{2,}"' | head -60 || true
   adb logcat -d -b all | grep -E "cm\.kiva\.app|DEBUG  :|Fatal signal|tombstone" | grep -vE "ModernMedia|Finsky" | tail -90 || true
