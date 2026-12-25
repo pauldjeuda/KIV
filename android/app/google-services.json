@@ -1,6 +1,7 @@
 {
   "project_info": {
     "project_number": "439662337728",
+    "firebase_url": "https://kiva-441ac-default-rtdb.firebaseio.com",
     "project_id": "kiva-441ac",
     "storage_bucket": "kiva-441ac.firebasestorage.app"
   },
@@ -13,6 +14,14 @@
         }
       },
       "oauth_client": [
+        {
+          "client_id": "439662337728-3aa5nkbodrjpbo7c5f5vn8ea7nf6r3g7.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "cm.kiva.app",
+            "certificate_hash": "7263684aee9670956134ae1722724332bff91210"
+          }
+        },
         {
           "client_id": "439662337728-s754jagoeriq981ap2ohhkjnlsrgao0q.apps.googleusercontent.com",
           "client_type": 1,
