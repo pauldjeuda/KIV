@@ -19,10 +19,7 @@ appId: cm.kiva.app
 - tapOn: "••••••••|Mot de passe"
 - inputText: "essai-faux-1234"
 - takeScreenshot: c2-saisie
-- pressKey: Enter
-- tapOn:
-    text: "Se connecter"
-    retryTapIfNoChange: false
+- pressKey: Enter # lance la connexion et range le clavier
 - extendedWaitUntil: { visible: ".*(incorrect|refusée|Pas de réponse|Pas de réseau|pas encore|ne sont pas).*", timeout: 45000 }
 - takeScreenshot: c3-reponse
 - assertVisible: ".*E-mail ou mot de passe incorrect.*"

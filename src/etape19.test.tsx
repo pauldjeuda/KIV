@@ -103,6 +103,15 @@ describe('comptes sur iPhone', () => {
   });
 });
 
+describe('clavier de l’iPhone', () => {
+  test('Entrée passe au champ suivant, puis lance la connexion', async () => {
+    const { container: c } = ouvrir('/connexion'); await waitFor(() => expect(c.querySelectorAll('input').length).toBe(2));
+    const [e, m] = [...c.querySelectorAll('input')]; await waitFor(() => expect(m.enterKeyHint).toBe('go'));
+    e.focus(); fireEvent.keyDown(e, { key: 'Enter' }); expect(document.activeElement).toBe(m);
+    fireEvent.keyDown(m, { key: 'Enter' }); await waitFor(() => expect(document.body.textContent).toContain('Entrez une adresse e-mail valide'));
+  });
+});
+
 describe('protection contre les robots', () => {
   test('éteinte sans clé ; avec une clé, seul un message de notre page compte', async () => {
     expect(await verifierHumain()).toBe('');

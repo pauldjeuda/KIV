@@ -19,10 +19,21 @@ function compteConnecte(router: Parameters<typeof goTo>[0], c: Compte) {
 /** Appel réseau avec garde contre le double appui ; le message d'erreur est montré tel quel. */
 function enCours<T>(a: HTMLElement, f: () => Promise<Resultat<T>>, ok: (v: T) => void) {
   if (a.dataset.busy) return;
+  (document.activeElement as HTMLElement | null)?.blur?.(); // range le clavier : il cache le bouton et les messages sur iPhone
   a.dataset.busy = '1'; a.style.opacity = '.6'; showToast('Un instant…');
   void f().then((r) => {
     if (r.ok) ok(r.valeur); else if (!r.annule) showToast(r.message);
   }).finally(() => { delete a.dataset.busy; a.style.opacity = ''; });
+}
+
+/** Touche Entrée du clavier : champ suivant, puis le bouton principal (sur iPhone, le clavier recouvre ce bouton). */
+function entree(champs: HTMLInputElement[], go?: HTMLElement) {
+  const offs = champs.map((c, i) => {
+    const suivant = champs[i + 1]; c.enterKeyHint = suivant ? 'next' : 'go';
+    const h = (e: KeyboardEvent) => { if (e.key !== 'Enter' || e.isComposing) return; e.preventDefault(); if (suivant) suivant.focus(); else go?.click(); };
+    c.addEventListener('keydown', h); return () => c.removeEventListener('keydown', h);
+  });
+  return () => offs.forEach((f) => f());
 }
 
 const MODES: Mode[] = ['cycle', 'conception', 'grossesse', 'naissance', 'cycle'];
@@ -40,6 +51,7 @@ const Compte: Behavior = (root, { router }) => {
   const input = root.querySelector('input')!;
   const offs: (() => void)[] = [];
   const go = byText(root, 'a', /^Recevoir le code/)[0];
+  offs.push(entree([input], go));
   if (go) offs.push(intercept(go, () => {
     if (!emailValide(input.value)) { showToast('Entrez votre adresse e-mail (exemple : prenom@exemple.com)'); input.focus(); return; }
     // le code part par e-mail ; on passe à l'écran suivant seulement s'il est bien parti
@@ -65,6 +77,7 @@ const Connexion: Behavior = (root, { router }) => {
   const offs: (() => void)[] = [];
   const [email, mdp] = [...root.querySelectorAll('input')];
   const go = byText(root, 'a', /^Se connecter/)[0];
+  offs.push(entree([email, mdp], go));
   if (go) offs.push(intercept(go, () => {
     const err = verifierConnexion(email.value, mdp.value);
     if (err) { showToast(err); return; }
@@ -78,6 +91,7 @@ const CreerCompte: Behavior = (root, { router }) => {
   const offs: (() => void)[] = [];
   const [email, mdp, conf] = [...root.querySelectorAll('input')];
   const go = byText(root, 'a', /^Créer mon compte/)[0];
+  offs.push(entree([email, mdp, conf], go));
   if (go) offs.push(intercept(go, () => {
     const err = verifierInscription(email.value, mdp.value, conf.value);
     if (err) { showToast(err); return; }
@@ -91,6 +105,7 @@ const Recuperation: Behavior = (root, { router }) => {
   const offs: (() => void)[] = [];
   const email = root.querySelector('input')!;
   const go = byText(root, 'a', /^Recevoir le message/)[0];
+  offs.push(entree([email], go));
   if (go) offs.push(intercept(go, () => {
     if (!emailValide(email.value)) { showToast('Entrez une adresse e-mail valide'); return; }
     enCours(go, () => envoyerReinitialisation(email.value), () => { showToast('Si un compte existe, un message vient d’être envoyé'); router.goBack(); });
