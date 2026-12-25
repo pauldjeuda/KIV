@@ -30,6 +30,7 @@ describe('langues camerounaises', () => {
     expect(traduire('Noter mes règles')).toBe('Write my period'); expect(traduire('Mon poids')).toBe(DICT['Mon poids'] ?? null);
     expect(traduire('5 décembre 2026')).toBe('5 December 2026');
     preparer(null); expect(traduire('Hôpital · vers Abong-Mbang · région Est')).toBe('Hospital · near Abong-Mbang · Est region');
+    expect(traduire('Règles attendues entre le 4 janvier et le 8 janvier.\nUn peu de fatigue est fréquente. Écoutez votre corps.')).toMatch(/^Period expected[^\n]*\nSome tiredness is common\. Listen to your body\.$/);
   });
   test('chaque phrase du pidgin existe dans l’application, et aucun signe d’alerte n’est traduit sans relecture', () => {
     const signes = readFileSync('src/domain/alertes.ts', 'utf8');

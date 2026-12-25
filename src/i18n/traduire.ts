@@ -47,6 +47,8 @@ function coeur(c: string): string | null {
     const morceaux = c.split(' · '); const out = morceaux.map((x) => coeur(x));
     if (out.every((x, i) => x !== null || /^[\d\s.,/:h–-]*$/.test(morceaux[i]))) return out.map((x, i) => x ?? morceaux[i]).join(' · ');
   }
+  // plusieurs lignes, toutes connues : chacune est traduite seule (un modèle avalerait la suite)
+  if (c.includes('\n')) { const l = c.split('\n'), out = l.map((x) => (x.trim() ? coeur(x.trim()) : x)); if (out.every((x) => x !== null)) return out.join('\n'); }
   for (const { re, en } of modeles) {
     const x = c.match(re);
     if (x) { let i = 0; return en.replace(/\{\}/g, () => { const g = x[++i] ?? ''; return coeur(g) ?? g; }); }

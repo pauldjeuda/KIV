@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { LANG, estTraduit } from './lang';
+import { LANG, estAnglais, estTraduit } from './lang';
 import { noterNonTraduit, traduire } from './traduire';
 
 /** Texte français d'origine de chaque texte traduit (les comportements des écrans cherchent par texte français). */
@@ -9,13 +9,27 @@ const ATTRS = ['placeholder', 'alt', 'title'];
 const origineAttr = new WeakMap<Element, Record<string, string>>();
 const deriniereAttr = new WeakMap<Element, Record<string, string>>();
 
+/** Initiales des jours (L M M J V S D) d'une bande de 7 jours : « M » est mardi ou mercredi selon le jour d'à côté. */
+const LETTRE = /^[LMJVSD]$/;
+const premiere = (e?: Element | null) => { const t = e && document.createTreeWalker(e, NodeFilter.SHOW_TEXT).nextNode(); return (t && (origine.get(t) ?? t.nodeValue)?.trim()) || ''; };
+function lettreJour(n: Text): string | null {
+  const v = n.nodeValue!.trim(); if (!estAnglais || !LETTRE.test(v)) return null;
+  let c: Element | null = n.parentElement;
+  for (let i = 0; c && i < 2; i++, c = c.parentElement) {
+    const f = [...(c.parentElement?.children ?? [])]; if (f.length < 7) continue;
+    const l = f.map(premiere); if (l.filter((x) => LETTRE.test(x)).length < 7) continue;
+    const k = f.indexOf(c); return v === 'M' ? (l[k - 1] === 'L' || l[k + 1] === 'M' ? 'T' : 'W') : { L: 'M', J: 'T', V: 'F', S: 'S', D: 'S' }[v]!;
+  }
+  return null;
+}
+
 function texte(n: Text) {
   const v = n.nodeValue ?? '';
   if (!v.trim() || derniere.get(n) === v) return;
   const p = n.parentElement?.tagName;
   if (p === 'SCRIPT' || p === 'STYLE' || n.parentElement?.closest('[translate="no"]')) return; // noms propres
   origine.set(n, v);
-  const t = traduire(v);
+  const t = lettreJour(n) ?? traduire(v);
   if (t === null) { noterNonTraduit(v); derniere.delete(n); return; }
   derniere.set(n, t); n.nodeValue = t;
 }
