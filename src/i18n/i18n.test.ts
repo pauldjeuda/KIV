@@ -22,7 +22,7 @@ describe('traduction anglaise : le contenu est entièrement traduit', () => {
     for (let w = 4; w <= 42; w++) { const s = semaine(w); t.push(s.bebe, s.titreCarte, s.sousCarte); for (const i of [...s.corps, ...s.conseils, ...s.demander]) t.push(i[0], i[1], i[2]); }
     expect(manquants(t)).toEqual([]);
   });
-  it('calendrier de vaccination', () => { expect(manquants(JSON.parse(JSON.stringify(CALENDRIER)).flatMap((g: Record<string, unknown>) => JSON.stringify(g).match(/"[^"]*[a-zé][^"]*"/g)?.map((x) => x.slice(1, -1)) ?? []).filter((x: string) => !/^(?:[a-z]+\d?|s\d+)$/.test(x) || x === 'tuberculose').filter((x: string) => x !== 'BCG'))).toEqual([]); });
+  it('calendrier de vaccination', () => { expect(manquants(JSON.parse(JSON.stringify(CALENDRIER)).flatMap((g: Record<string, unknown>) => JSON.stringify(g).match(/"[^"]*[a-zé][^"]*"/g)?.map((x) => x.slice(1, -1)) ?? []).filter((x: string) => !/^(?:[a-z]+\d*)$/.test(x) || x === 'tuberculose').filter((x: string) => x !== 'BCG'))).toEqual([]); });
 });
 
 describe('traduction anglaise : mécanique', () => {

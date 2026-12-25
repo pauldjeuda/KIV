@@ -1,5 +1,5 @@
 // Ce que le calendrier montre selon le moment de vie : semaines et terme, rendez-vous, vaccins et visites. Calcul pur, dates estimées.
-import { CALENDRIER, dateGroupe, type Visite } from './carnet';
+import { CALENDRIER, dateGroupe, statutGroupe, type Visite } from './carnet';
 import { gap, plus } from './periods';
 
 export type TypeRepere = 'terme' | 'rdv' | 'vaccin' | 'visite' | 'semaine';
@@ -21,7 +21,7 @@ export function reperesVie(s: Vie, today: string): Map<string, Repere[]> {
   for (const r of s.rdv) add(r.date, 'rdv', r.titre);
   if (s.contraception?.prochain) add(s.contraception.prochain, 'rdv', 'Contraception à renouveler');
   if (s.naissance && !s.masquerBebe) {
-    for (const g of CALENDRIER) if (!g.vaccins.every((v) => s.vaccins[v.id])) add(dateGroupe(s.naissance, g), 'vaccin', `Vaccins : ${g.titre.toLowerCase()}`);
+    for (const g of CALENDRIER) if (!['fait', 'selon'].includes(statutGroupe(s.naissance, g, s.vaccins, today))) add(dateGroupe(s.naissance, g), 'vaccin', `Vaccins : ${g.titre.toLowerCase()}`);
     for (const v of s.visites) add(v.date, 'visite', v.motif);
   }
   if (s.lmp) for (let w = 4; w <= 40; w++) { const d = plus(s.lmp, w * 7); if (d >= plus(today, -90)) add(d, 'semaine', `Début de la semaine ${w}`); }

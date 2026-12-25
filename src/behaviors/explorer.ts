@@ -1,5 +1,8 @@
 import { getContexte, getState, subscribe } from '../data/store';
 import { recommander } from '../domain/recos';
+import { arreterVoix, lireAVoixHaute, voixPossible } from '../data/voix';
+import { showToast } from '../components/toast';
+import { tr } from '../i18n/tr';
 import { conseilRepas } from '../content/repas';
 import { ARTICLES, CATEGORIES, NUTRITION, chercher, type Article, type Categorie } from '../content/articles';
 import { all, byText, carte, intercept, setShown, txt, type Behavior } from './dom';
@@ -29,7 +32,7 @@ const Explorer: Behavior = (root, { router }) => {
   const open = (a: Article) => { choisir(a.id); router.push('/tabs/explorer/article', 'forward'); };
   const paint = () => {
     const res = parInteret(chercher(input.value, cat, getState().masquerBebe));
-    chips.forEach((c) => { const on = txt(c) === cat; c.style.cssText = chipOff; if (on) { c.style.background = '#121F49'; c.style.color = '#FFFFFF'; } c.setAttribute('aria-pressed', String(on)); });
+    chips.forEach((c) => { const on = txt(c) === cat; c.style.cssText = chipOff; if (on) { c.style.background = '#121F49'; c.style.color = '#FFFFFF'; } if (txt(c) !== 'Nutrition') c.setAttribute('aria-pressed', String(on)); });
     empty.style.display = res.length ? 'none' : 'block';
     setShown(feature, res.length > 0);
     list.innerHTML = '';
@@ -44,6 +47,7 @@ const Explorer: Behavior = (root, { router }) => {
     }
   };
   input.addEventListener('input', paint); offs.push(() => input.removeEventListener('input', paint));
+  chips.forEach((c) => { c.setAttribute('role', txt(c) === 'Nutrition' ? 'link' : 'button'); if (txt(c) === 'Nutrition') c.removeAttribute('aria-pressed'); });
   chips.forEach((c) => { if (txt(c) === 'Nutrition') return; offs.push(intercept(c, () => { cat = cat === txt(c) ? null : (txt(c) as Categorie); paint(); })); });
   paint(); offs.push(subscribe(paint));
   return () => { offs.forEach((f) => f()); list.remove(); empty.remove(); feature.onclick = null; };
@@ -61,8 +65,21 @@ const Article: Behavior = (root) => {
   const sous = quand?.querySelectorAll('span span')[1] as HTMLElement | undefined;
   const noter = byText(root, 'a', /^Noter mes règles/)[0];
   const QUAND: Record<string, string> = { Cycle: 'Règles très douloureuses ou absentes', Grossesse: 'Saignement, convulsions, bébé qui bouge moins', Nutrition: 'Grande fatigue, vertiges, vomissements', 'Bien-être': 'Si cela dure ou vous pèse', Bébé: 'Bébé qui ne tète plus, fièvre, mère qui saigne', 'Santé intime': 'Pertes, douleurs, brûlures' };
+  // [NOUVEAU] écouter l'article, avec la voix du téléphone
+  const ecouter = document.createElement('button'); ecouter.type = 'button'; ecouter.dataset.nv = '1'; ecouter.dataset.h = '1';
+  ecouter.style.cssText = 'border:0;background:#D6EBFC;border-radius:24px;min-height:48px;padding:0 18px;font-family:inherit;font-weight:800;font-size:15px;color:#121F49;align-self:flex-start;flex-shrink:0';
+  let lit = false; const etiquette = () => { ecouter.textContent = lit ? 'Arrêter la lecture' : 'Écouter'; }; etiquette();
+  if (voixPossible()) intro.before(ecouter);
+  ecouter.onclick = async () => {
+    if (lit) { lit = false; etiquette(); await arreterVoix(); return; }
+    const a = articleVu(); lit = true; etiquette();
+    const ok = await lireAVoixHaute([a.titre, a.intro, ...a.sections.flatMap((x) => [x.h, x.p])].map((x) => tr(x)));
+    if (!ok) showToast('Aucune voix française n’est installée sur ce téléphone');
+    if (articleVu() === a) { lit = false; etiquette(); }
+  };
   const render = () => {
     const a = articleVu();
+    if (lit) { lit = false; void arreterVoix(); } etiquette();
     if (sous) sous.textContent = QUAND[a.cat] ?? QUAND.Cycle;
     if (noter) setShown(noter, a.cat === 'Cycle');
     root.querySelectorAll('[data-gen]').forEach((e) => e.remove());
@@ -78,7 +95,7 @@ const Article: Behavior = (root) => {
   };
   render();
   listeners.add(render);
-  return () => { listeners.delete(render); root.querySelectorAll('[data-gen]').forEach((e) => e.remove()); };
+  return () => { void arreterVoix(); ecouter.remove(); listeners.delete(render); root.querySelectorAll('[data-gen]').forEach((e) => e.remove()); };
 };
 
 /** Nutrition : les trois onglets (Fer, Calcium, Hydratation) changent les listes. */

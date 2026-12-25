@@ -64,7 +64,7 @@ const Calendrier: Behavior = (root, { router }) => {
       b.setAttribute('aria-label', `${d} ${MOIS[view.getMonth()]}`);
       const isToday = key === iso(today());
       b.style.cssText = isToday ? css.today : k === 'notees' ? css.fertile : k === 'prevues' ? css.prevues : k === 'ovulation' ? css.ovul : k === 'fertile' ? css.fertile : css.plain;
-      if (k === 'notees') { b.style.background = '#EA6122'; b.style.color = '#FFFFFF'; }
+      if (k === 'notees') { b.style.background = '#EA6122'; b.style.color = '#FFFFFF'; b.style.fontSize = '19px'; b.style.fontWeight = '800'; }
       if (key === iso(selected) && !isToday) b.style.outline = '2px solid #121F49';
       const rep = reperes.get(key);
       if (rep && !isToday && k !== 'notees') { b.style.background = COULEUR[rep[0].type]; b.style.color = '#121F49'; }

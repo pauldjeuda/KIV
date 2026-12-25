@@ -4,16 +4,19 @@ import { showToast } from '../components/toast';
 import { askChoice, askText } from '../components/prompt';
 import { detailRegles } from '../domain/regles';
 import { typeSaignement } from '../domain/situation';
-import { alerterSymptomes, proposerAide } from './alertes';
+import { alerterSymptomes, proposerAide, suivie } from './alertes';
+import { SIGNES_ENCEINTE, SIGNES_SUITES } from '../domain/alertes';
 import { lectures } from './lectures';
 import { voirArticle } from './explorer';
-import { enregistrerRegles, noterTemperature, noterTestOvulation, rapportNonProtege } from './situations';
+import { enregistrerRegles, noterGlaire, noterTemperature, noterTestOvulation, rapportNonProtege } from './situations';
 import { all, byText, intercept, setShown, type Behavior, type Router, txt } from './dom';
 
 let dirty = false;
 let chosenDate = iso(today());
 /** Remet « aujourd'hui » comme date de saisie (à appeler avant d'ouvrir un écran de saisie hors du menu Saisie). */
 export const resetChosenDate = () => { chosenDate = iso(today()); };
+/** « Enregistrer » ne compte qu'une fois : un double appui ne crée pas deux saisies. */
+function uneFois() { let pris = false; return { libre: () => { if (pris) return false; pris = true; window.setTimeout(() => { pris = false; }, 1200); return true; } }; }
 const OFF = (offs: (() => void)[]) => () => offs.forEach((f) => f());
 
 /** Retour / Fermer : si des changements sont en cours, l'alerte « Quitter sans enregistrer ? » s'ouvre. */
@@ -81,7 +84,7 @@ const Saisie: Behavior = (root, { router }) => {
   const input = document.createElement('input');
   input.type = 'date'; input.max = iso(today()); input.setAttribute('aria-label', 'Choisir une date');
   input.style.cssText = 'position:absolute;opacity:0;pointer-events:none;width:1px;height:1px';
-  other.style.position = 'relative'; other.appendChild(input);
+  other.after(input); // à côté du bouton : un champ dans un bouton n'est pas lisible par un lecteur d'écran
   const pickDate = () => { try { input.showPicker(); } catch { input.focus(); input.click(); } };
   const onPick = () => {
     if (!input.value) return;
@@ -136,7 +139,7 @@ const Saisie: Behavior = (root, { router }) => {
       note.parentElement!.appendChild(t); offs.push(() => t.remove());
       offs.push(intercept(t, async () => { if (await fn()) router.push('/saisie/enregistre', 'forward'); }));
     };
-    if (note) { if (projet) tuile('Test d’ovulation', () => noterTestOvulation(chosenDate)); tuile('Température', () => noterTemperature(chosenDate, router)); }
+    if (note) { if (projet) { tuile('Test d’ovulation', () => noterTestOvulation(chosenDate)); tuile('Glaire', () => noterGlaire(chosenDate)); } tuile('Température', () => noterTemperature(chosenDate, router)); }
   }
   const go = byText(root, 'a', /^Mes règles ont commencé/)[0];
   if (go) offs.push(intercept(go, () => {
@@ -160,6 +163,7 @@ const Regles: Behavior = (root, { router }) => {
   let weekStart = mondayOf(picked);
   const sel = new Set<string>([chosenDate]);
   const mois = byText(root, 'h2,h3,div,span', /^(janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre) \d{4}$/i)[0];
+  days.forEach((b) => { const n = b.querySelectorAll('span')[1]; if (n) n.style.fontSize = '19px'; }); // blanc sur orange : lisible à partir de 19 px
   const onSt = days.find((b) => b.getAttribute('aria-pressed') === 'true')!;
   const offSt = days.find((b) => b !== onSt)!;
   const dayCss = { on: [onSt.style.background, onSt.style.color], off: [offSt.style.background, offSt.style.color] };
@@ -220,13 +224,15 @@ const Regles: Behavior = (root, { router }) => {
 };
 
 const Symptomes: Behavior = (root, { router }) => {
+  const verrou = uneFois();
   dirty = false;
   const date = chosenDate;
   const offs: (() => void)[] = [];
   closers(root, router, offs);
   const tiles = all(root, 'button');
-  // [NOUVEAU] cycles qui changent avec l'âge : signes fréquents à cette période, sans dessin (aucune illustration n'existe pour eux)
-  if (getState().etape === 'transition' && tiles.length) for (const nom of ['Bouffées de chaleur', 'Sueurs la nuit']) {
+  // [NOUVEAU] signes propres à la grossesse, à ses suites, ou aux cycles qui changent avec l'âge ; sans dessin (aucune illustration n'existe pour eux)
+  const plus = [...(getState().lmp ? SIGNES_ENCEINTE : suivie() ? SIGNES_SUITES : []), ...(getState().etape === 'transition' ? ['Bouffées de chaleur', 'Sueurs la nuit'] : [])];
+  if (tiles.length) for (const nom of plus) {
     const t = tiles[tiles.length - 1].cloneNode(true) as HTMLElement;
     t.dataset.nv = '1'; t.setAttribute('aria-pressed', 'false'); t.replaceChildren(nom);
     tiles[0].parentElement!.appendChild(t); tiles.push(t); offs.push(() => t.remove());
@@ -246,6 +252,7 @@ const Symptomes: Behavior = (root, { router }) => {
   if (save) offs.push(intercept(save, () => {
     const names = tiles.filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => txt(b));
     if (!names.length) { showToast('Choisissez au moins un symptôme'); return; }
+    if (!verrou.libre()) return;
     addEntries([{ date, kind: 'symptomes', label: 'Symptômes', detail: `${names.join(', ')}${douleur && range ? ` · douleur ${range.value}/10` : ''}` }]);
     dirty = false; resetChosenDate();
     void alerterSymptomes(date, names, douleur && range ? Number(range.value) : null, router).then((ailleurs) => { if (!ailleurs) router.push('/saisie/enregistre', 'forward'); });
@@ -254,6 +261,7 @@ const Symptomes: Behavior = (root, { router }) => {
 };
 
 const Humeur: Behavior = (root, { router }) => {
+  const verrou = uneFois();
   dirty = false;
   const date = chosenDate;
   const offs: (() => void)[] = [];
@@ -276,6 +284,7 @@ const Humeur: Behavior = (root, { router }) => {
   const save = byText(root, 'a', /^Enregistrer/)[0];
   if (save) offs.push(intercept(save, () => {
     if (m < 0) { showToast('Choisissez votre humeur'); return; }
+    if (!verrou.libre()) return;
     addEntries([{ date, kind: 'humeur', label: 'Humeur', detail: `${txt(moods[m])}${touched ? ` · énergie ${e}/5` : ''}${slept ? ` · sommeil ${fmt()}` : ''}` }]);
     dirty = false; resetChosenDate();
     void proposerAide(router).then((ailleurs) => { if (!ailleurs) router.push('/saisie/enregistre', 'forward'); });

@@ -5,12 +5,22 @@ import { moralAlert, type MoodLog } from './baby';
 import { DOULEUR_FORTE, DOULEUR_FORTE_SUIVIE, FIEVRE, TENSION_HAUTE, TENSION_TRES_HAUTE } from './seuils';
 
 /** « question » : il manque une information, on la demande. */
-export type Alerte = 'tete' | 'question-tete' | 'ventre' | 'fievre' | 'douleur' | null;
+export type Alerte = 'tete' | 'question-tete' | 'ventre' | 'fievre' | 'douleur' | 'tension' | 'eaux' | 'trop-tot' | 'travail' | 'question-ventre' | 'question-vomi' | 'jour' | null;
+/** Signes propres à la grossesse et à ses suites, ajoutés dans l'écran Symptômes. */
+export const SIGNES_ENCEINTE = ['Vomissements', 'Vue trouble', 'Visage ou mains gonflés', 'Contractions', 'Perte de liquide', 'Brûlures en urinant', 'Vertiges'];
+export const SIGNES_SUITES = ['Vue trouble', 'Visage ou mains gonflés', 'Pertes qui sentent mauvais', 'Brûlures en urinant', 'Vertiges'];
 /** `suivie` : enceinte, ou dans les semaines qui suivent un accouchement ou une perte. */
-export function alerteSymptomes(noms: string[], douleur: number | null, suivie: boolean): Alerte {
-  const d = douleur ?? 0;
+export function alerteSymptomes(noms: string[], douleur: number | null, suivie: boolean, enceinte = false, semaine: number | null = null): Alerte {
+  const d = douleur ?? 0, a = (n: string) => noms.includes(n);
+  // du plus urgent au moins urgent : une seule réponse à la fois
+  if (suivie && a('Perte de liquide')) return 'eaux';
+  if (suivie && (a('Vue trouble') || a('Visage ou mains gonflés'))) return 'tension';
   if (suivie && noms.includes('Maux de tête')) return d >= DOULEUR_FORTE_SUIVIE ? 'tete' : 'question-tete';
   if (suivie && noms.includes('Crampes') && d >= DOULEUR_FORTE_SUIVIE) return 'ventre';
+  if (enceinte && a('Contractions')) return semaine !== null && semaine < 37 ? 'trop-tot' : 'travail';
+  if (enceinte && a('Crampes')) return 'question-ventre';
+  if (enceinte && a('Vomissements')) return 'question-vomi';
+  if (suivie && (a('Brûlures en urinant') || a('Pertes qui sentent mauvais'))) return 'jour';
   return d >= DOULEUR_FORTE ? 'douleur' : null;
 }
 export const alerteTemperature = (n: number, suivie: boolean): Alerte => (n >= FIEVRE && suivie ? 'fievre' : null);

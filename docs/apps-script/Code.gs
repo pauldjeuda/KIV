@@ -13,6 +13,7 @@ var VALIDITE_S = 600;          // le code vaut 10 minutes
 var ESSAIS_MAX = 5;            // 5 essais, puis le code est annulé
 var ATTENTE_S = 60;            // 1 envoi par minute et par adresse
 var ENVOIS_HEURE_MAX = 4;      // 4 envois par heure et par adresse
+var ENVOIS_MINUTE_MAX = 5;     // tous les appareils réunis : un robot ne peut pas épuiser la journée en une minute
 var ENVOIS_JOUR_MAX = 90;      // limite d'un compte Gmail gratuit : 100 e-mails par jour
 
 function doPost(e) {
@@ -45,12 +46,13 @@ function envoyer_(email) {
     if (c.get('att:' + id)) return { ok: false, erreur: 'attendre' };
     var jour = Utilities.formatDate(new Date(), 'UTC', 'yyyyMMdd');
     if (parseInt(c.get('jour:' + jour) || '0', 10) >= ENVOIS_JOUR_MAX) return { ok: false, erreur: 'quota' };
+    if (compter_(c, 'min:' + Math.floor(Date.now() / 60000), 120) > ENVOIS_MINUTE_MAX) return { ok: false, erreur: 'attendre' };
     if (compter_(c, 'h:' + id, 3600) > ENVOIS_HEURE_MAX) return { ok: false, erreur: 'trop' };
     var code = ('000000' + (aleatoire_() % Math.pow(10, CODE_LONGUEUR))).slice(-CODE_LONGUEUR);
     c.put('code:' + id, JSON.stringify({ h: sha_(code + ':' + id), n: 0 }), VALIDITE_S);
     c.put('att:' + id, '1', ATTENTE_S);
     compter_(c, 'jour:' + jour, 86400);
-    MailApp.sendEmail({ to: email, subject: 'Votre code Kiva : ' + code, body: texte_(code), htmlBody: html_(code), name: 'Kiva' });
+    MailApp.sendEmail({ to: email, subject: 'Votre code de connexion', body: texte_(code), htmlBody: html_(code), name: 'Kiva' });
     return { ok: true, attente: ATTENTE_S };
   } finally { verrou.releaseLock(); }
 }

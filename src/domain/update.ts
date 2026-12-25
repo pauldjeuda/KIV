@@ -9,16 +9,16 @@ const HEX64 = /^[0-9a-f]{64}$/;
 /** Lit la réponse de `GET /repos/.../releases/latest`. Renvoie null si quelque chose ne va pas. */
 export function lireRelease(json: unknown): MajInfo | null {
   const r = json as { tag_name?: string; draft?: boolean; prerelease?: boolean; assets?: Asset[] } | null;
-  const m = /^v0\.1\.(\d+)$/.exec(r?.tag_name ?? '');
+  const m = /^v(0\.[12])\.(\d+)$/.exec(r?.tag_name ?? '');
   if (!r || !m || r.draft || r.prerelease || !Array.isArray(r.assets)) return null;
-  const code = Number(m[1]);
-  const apk = r.assets.find((a) => a.name === `Kiva-v0.1.${code}.apk`);
-  const sha = r.assets.find((a) => a.name === `Kiva-v0.1.${code}.apk.sha256`);
-  if (!apk?.browser_download_url?.startsWith(`${DEPOT}v0.1.${code}/`)) return null;
+  const code = Number(m[2]), v = `${m[1]}.${code}`;
+  const apk = r.assets.find((a) => a.name === `Kiva-v${v}.apk`);
+  const sha = r.assets.find((a) => a.name === `Kiva-v${v}.apk.sha256`);
+  if (!apk?.browser_download_url?.startsWith(`${DEPOT}v${v}/`)) return null;
   const digest = /^sha256:([0-9a-fA-F]{64})$/.exec(apk.digest ?? '')?.[1]?.toLowerCase() ?? null;
-  const shaUrl = sha?.browser_download_url?.startsWith(`${DEPOT}v0.1.${code}/`) ? sha.browser_download_url : null;
+  const shaUrl = sha?.browser_download_url?.startsWith(`${DEPOT}v${v}/`) ? sha.browser_download_url : null;
   if (!digest && !shaUrl) return null;
-  return { versionCode: code, version: `0.1.${code}`, apkUrl: apk.browser_download_url, sha256: digest, shaUrl, taille: Number(apk.size) || 0 };
+  return { versionCode: code, version: v, apkUrl: apk.browser_download_url, sha256: digest, shaUrl, taille: Number(apk.size) || 0 };
 }
 /** Premier mot de 64 caractères hexadécimaux d'un fichier « .sha256 » (format `sha256sum`). */
 export const lireSha = (texte: string): string | null => { const t = texte.trim().split(/\s+/)[0]?.toLowerCase() ?? ''; return HEX64.test(t) ? t : null; };

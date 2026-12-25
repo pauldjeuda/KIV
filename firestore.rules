@@ -1,0 +1,21 @@
+rules_version = '2';
+// Kiva : chaque personne ne voit que SA copie chiffrée. Tout le reste est fermé.
+// À coller dans la console Firebase : Firestore Database > Règles > Publier (docs/FIREBASE.md).
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/backup/latest {
+      function soi() { return request.auth != null && request.auth.uid == uid; }
+      function copieValide() {
+        let d = request.resource.data;
+        return d.keys().hasAll(['v', 'iter', 'salt', 'iv', 'ct', 'le'])
+          && d.keys().hasOnly(['v', 'iter', 'salt', 'iv', 'ct', 'le', 'z'])
+          && d.v == 1 && d.iter is int && d.iter >= 100000
+          && d.salt is string && d.salt.size() < 64 && d.iv is string && d.iv.size() < 64
+          && d.ct is string && d.ct.size() <= 900000 && d.le is string && d.le.size() < 40;
+      }
+      allow get, delete: if soi();
+      allow create, update: if soi() && copieValide();
+    }
+    match /{document=**} { allow read, write: if false; }
+  }
+}

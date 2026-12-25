@@ -7,7 +7,8 @@ import { menuEnfants } from '../../behaviors/naissance';
 import { autresSuivis, nomEnfant } from '../../domain/enfants';
 import { getState, setState } from '../../data/store';
 import { iso, today, MOIS, parse } from '../../data/dates';
-import { askConfirm, askDate, askText } from '../../components/prompt';
+import { OMS_POIDS } from '../../content/omsPoids';
+import { askChoice, askConfirm, askDate, askText } from '../../components/prompt';
 import { showToast } from '../../components/toast';
 import { askNotificationPermission, syncNotifications } from '../../data/notifs';
 import { KEYS } from '../../domain/reminders';
@@ -24,6 +25,7 @@ const STATUT: Record<Statut, { txt: (d: string) => string; bg: string }> = {
   partiel: { txt: (d) => `À compléter vers le ${fmt(d)}`, bg: '#D6EBFC' },
   avenir: { txt: (d) => `Prévu vers le ${fmt(d)}`, bg: '#F3EEE3' },
   'a-faire': { txt: (d) => `À faire : prévu le ${fmt(d)}`, bg: '#FCE0C4' },
+  selon: { txt: () => 'À voir avec votre centre de santé', bg: '#F3EEE3' },
   'a-rattraper': { txt: (d) => `À rattraper dès que possible (prévu le ${fmt(d)})`, bg: '#FFDAD9' },
 };
 
@@ -62,6 +64,30 @@ async function ajouterVisite() {
 async function rappels(on: boolean) {
   if (on && !(await askNotificationPermission())) { showToast('Autorisez les notifications dans les réglages du téléphone pour recevoir les rappels'); return; }
   setState({ rappels: { ...getState().rappels, [KEYS.vaccins]: on } }); void syncNotifications();
+}
+
+/** Poids noté, posé sur la zone des repères de l'OMS (écarts types -2 à +2). Un repère de lecture, jamais un avis. */
+function CourbeOms({ points, depuis, sexe }: { points: { x: string; y: number }[]; depuis: string; sexe: 'f' | 'g' }) {
+  const J = 30.4375, l = points.map((p) => ({ m: (Date.parse(p.x) - Date.parse(depuis)) / 86400000 / J, y: p.y })).filter((p) => p.m >= 0 && p.m <= 60);
+  if (!l.length) return null;
+  const M = Math.min(60, Math.max(3, Math.ceil(l[l.length - 1].m) + 2)), t = OMS_POIDS[sexe].slice(0, M + 1);
+  const hi = Math.max(t[M][2], ...l.map((p) => p.y)) + 0.5, lo = Math.max(0, Math.min(t[0][0], ...l.map((p) => p.y)) - 0.5), W = 300, H = 150;
+  const x = (m: number) => 26 + (m / M) * (W - 34), y = (v: number) => H - 20 - ((v - lo) / (hi - lo)) * (H - 28), f = (n: number) => n.toFixed(1);
+  const pas = Math.max(1, Math.ceil(M / 6)), kg = [lo, (lo + hi) / 2, hi].map((v) => Math.round(v)).filter((v, i, a) => a.indexOf(v) === i && v >= lo && v <= hi);
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label="Courbe du poids avec les repères de l’OMS">
+      <path d={`M${t.map((r, m) => `${f(x(m))} ${f(y(r[2]))}`).join('L')}L${[...t].reverse().map((r, i) => `${f(x(M - i))} ${f(y(r[0]))}`).join('L')}Z`} fill="#CDD9CE" opacity="0.7" />
+      <path d={`M${t.map((r, m) => `${f(x(m))} ${f(y(r[1]))}`).join('L')}`} fill="none" stroke="#365766" strokeWidth="1.5" strokeDasharray="4 4" />
+      {kg.map((v) => <text key={v} x="2" y={y(v) + 4} fontSize="11" fill="#365766">{v}</text>)}
+      {Array.from({ length: Math.floor(M / pas) + 1 }, (_, i) => i * pas).map((m) => <text key={m} x={x(m)} y={H - 4} fontSize="11" textAnchor="middle" fill="#365766">{m}</text>)}
+      {l.length > 1 && <path d={`M${l.map((p) => `${f(x(p.m))} ${f(y(p.y))}`).join('L')}`} fill="none" stroke="#EA6122" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />}
+      {l.map((p, i) => <circle key={i} cx={x(p.m)} cy={y(p.y)} r="4" fill="#EA6122" />)}
+    </svg>
+  );
+}
+async function choisirSexe() {
+  const c = await askChoice({ title: 'Repères de poids de l’OMS', text: 'Ils ne sont pas les mêmes pour les filles et les garçons. Cette réponse reste sur ce téléphone.', choices: ['Une fille', 'Un garçon', 'Ne pas afficher les repères'] });
+  if (c) setState({ enfantSexe: c === 'Une fille' ? 'f' : c === 'Un garçon' ? 'g' : null });
 }
 
 function Courbe({ points }: { points: { x: string; y: number }[] }) {
@@ -133,13 +159,14 @@ export function CarnetBody() {
                   <span aria-hidden="true" style={{ width: 26, height: 26, borderRadius: 9, border: '2px solid #121F49', background: st.vaccins[v.id] ? '#365766' : '#FFFFFF', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, fontWeight: 800 }}>{st.vaccins[v.id] ? '✓' : ''}</span>
                   <span style={{ display: 'flex', flexDirection: 'column' }}>
                     <span style={{ fontWeight: 800, fontSize: 15 }}>{v.nom}</span>
-                    <span style={{ fontSize: 12, color: '#365766' }}>{st.vaccins[v.id] ? `Fait le ${fmt(st.vaccins[v.id])}` : `Contre : ${v.contre}`}</span>
+                    <span style={{ fontSize: 12, color: '#365766' }}>{st.vaccins[v.id] ? `Fait le ${fmt(st.vaccins[v.id])}` : `Contre : ${v.contre}${v.selon ? ' · selon votre centre de santé' : ''}`}</span>
                   </span>
                 </button>
               ))}
             </div>
           );
         })}
+        {nais && <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5 }} data-nv="1">Demandez aussi au centre de santé la vitamine A et le déparasitage, proposés régulièrement jusqu’à 5 ans, et une moustiquaire imprégnée.</p>}
         {nais && (
           <label style={{ ...card, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 56 }}>
             <span style={{ display: 'flex', flexDirection: 'column' }}><strong style={{ fontSize: 15 }}>Me rappeler les vaccins</strong><span style={{ fontSize: 12, color: '#365766' }}>Une notification discrète, 2 jours avant la date prévue</span></span>
@@ -150,7 +177,8 @@ export function CarnetBody() {
         <h2 style={h2}>Poids et taille</h2>
         <div style={card}>
           {!mesures.length && <span style={{ fontSize: 14 }}>Aucune mesure notée pour l’instant.</span>}
-          <Courbe points={poids} />
+          {nais && st.enfantSexe ? <><CourbeOms points={poids} depuis={st.enfantTerme ?? nais} sexe={st.enfantSexe} />{!!poids.length && <span style={{ fontSize: 12, lineHeight: 1.45, color: '#365766' }}>Zone verte : poids de la plupart des enfants du même âge, d’après l’OMS (en kg, par mois). Un point en dehors ou une courbe qui baisse se montre à un professionnel de santé.</span>}</> : <Courbe points={poids} />}
+          {nais && !!poids.length && <button type="button" style={{ ...btn, background: '#F3EEE3' }} onClick={() => void choisirSexe()}>{st.enfantSexe ? 'Changer les repères' : 'Afficher les repères de l’OMS'}</button>}
           {[...mesures].reverse().map((m) => (
             <div key={m.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 44 }}>
               <span><strong>{fmt(m.date)}</strong><br /><span style={{ fontSize: 14 }}>{[m.kg !== null ? fmtKg(m.kg) : '', m.cm !== null ? fmtCm(m.cm) : ''].filter(Boolean).join(' · ')}</span></span>

@@ -20,6 +20,7 @@ export function memoryDb(storageKey?: string): KivaDb {
     async getSetting(key) { return key in settings ? settings[key] : null; },
     async setSetting(key, value) { settings[key] = value; save(); },
     async removeSetting(key) { delete settings[key]; save(); },
+    async appliquer(ids, es, st) { entries = [...entries.filter((e) => !ids.includes(e.id) && !es.some((n) => n.id === e.id)), ...es.map((e) => ({ ...e }))]; settings = { ...settings, ...st }; save(); },
     async replaceAll(es, st) { entries = es.map((e) => ({ ...e })); settings = { ...settings, ...st }; save(); },
     async wipe() { entries = []; settings = {}; if (storageKey && ls) ls.removeItem(storageKey); },
   };

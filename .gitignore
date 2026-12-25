@@ -14,3 +14,7 @@ android/capacitor-cordova-android-plugins
 
 ios/App/App/public
 ios/DerivedData
+
+# clés de signature : jamais dans le dépôt
+*.keystore
+*.jks

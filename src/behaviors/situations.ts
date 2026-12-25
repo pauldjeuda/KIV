@@ -210,6 +210,15 @@ export async function noterTestOvulation(date: string): Promise<boolean> {
   if (!c) return false;
   addEntries([{ date, kind: 'test', label: 'Test d’ovulation', detail: c }]); return true;
 }
+const GLAIRE: [string, string][] = [['Sèche ou absente', ''], ['Collante', ''], ['Crémeuse', ''], ['Transparente et élastique', 'Souvent un signe des jours les plus favorables. Cela reste une estimation.'], ['Avec une odeur ou des démangeaisons', 'Cela peut venir d’une infection : parlez-en à un professionnel de santé.']];
+/** Observation facultative, pour le projet de bébé. Elle ne change pas les prévisions. */
+export async function noterGlaire(date: string): Promise<boolean> {
+  const c = await askChoice({ title: 'Vos pertes aujourd’hui', choices: GLAIRE.map(([n]) => n) });
+  if (c === null) return false;
+  addEntries([{ date, kind: 'note', label: 'Glaire', detail: `Glaire : ${c.toLowerCase()}` }]);
+  const t = GLAIRE.find(([n]) => n === c)![1]; if (t) await askInfo({ title: c, text: `${t}\n\n${EXEMPLE}` });
+  return true;
+}
 export async function noterTemperature(date: string, router: Router): Promise<boolean> {
   const projet = getState().mode === 'conception';
   const v = await askText({ title: projet ? 'Température au réveil' : 'Température', text: projet ? 'En degrés, avant de vous lever.' : 'En degrés, prise avec un thermomètre.', placeholder: 'Par exemple 36,6', ok: 'Enregistrer' });

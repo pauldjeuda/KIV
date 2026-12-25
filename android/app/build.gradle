@@ -8,7 +8,7 @@ android {
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode = Integer.parseInt((project.findProperty("versionCode") ?: "1").toString())
-        versionName "0.1"
+        versionName = (project.findProperty("versionName") ?: "0.2").toString()
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -17,15 +17,25 @@ android {
         }
     }
     signingConfigs {
-        debug {
-            storeFile file("../debug.keystore")
-            storePassword "android"
-            keyAlias "androiddebugkey"
-            keyPassword "android"
+        // La clé n'est jamais dans le dépôt : elle arrive par les secrets de GitHub (docs/CLE-DE-SIGNATURE.md)
+        release {
+            if (System.getenv("KIVA_KEYSTORE")) {
+                storeFile file(System.getenv("KIVA_KEYSTORE"))
+                storePassword System.getenv("KIVA_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("KIVA_KEY_ALIAS") ?: "kiva"
+                keyPassword System.getenv("KIVA_KEYSTORE_PASSWORD")
+            }
         }
+    }
+    // direct : fichier APK donné hors magasin ; play : version pour Google Play, sans mise à jour intégrée
+    flavorDimensions = ["edition"]
+    productFlavors {
+        direct { dimension "edition" }
+        play { dimension "edition" }
     }
     buildTypes {
         release {
+            if (System.getenv("KIVA_KEYSTORE")) signingConfig signingConfigs.release
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

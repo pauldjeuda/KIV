@@ -112,11 +112,11 @@ describe('une fiche par enfant', () => {
   });
   it('cas 27 : des jumeaux ont chacun leur fiche et leurs rappels, sans numéro en double', () => {
     const s = nouveauxEnfants(vide, J, null, 2, 10); expect([s.enfantNom, s.enfants[0].enfantNom]).toEqual(['Bébé 1', 'Bébé 2']);
-    const r = rappelsEnfants(s, J); expect(r.length).toBe(8); expect(new Set(r.map((x) => x.id)).size).toBe(8);
+    const r = rappelsEnfants(s, J); expect(r.length).toBe(16); expect(new Set(r.map((x) => x.id)).size).toBe(16);
   });
   it('cas 39 : après un décès, plus de rappel pour cet enfant ; un jumeau continue', () => {
     const s = clore(nouveauxEnfants(vide, J, null, 2, 10), 'deces');
-    expect(s.enfantNom).toBe('Bébé 2'); expect(rappelsEnfants(s, J).length).toBe(4); expect(s.enfants[0]).toMatchObject({ clos: 'deces', naissance: J });
+    expect(s.enfantNom).toBe('Bébé 2'); expect(rappelsEnfants(s, J).length).toBe(8); expect(s.enfants[0]).toMatchObject({ clos: 'deces', naissance: J });
     expect(rappelsEnfants(clore(s, 'deces'), J)).toEqual([]);
   });
 });

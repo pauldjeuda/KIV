@@ -1,5 +1,5 @@
 // Ce que Kiva répond juste après une saisie. La saisie est toujours gardée d'abord. TEXTES D'EXEMPLE, NON VALIDÉS. Aucun diagnostic.
-import { getState, setState } from '../data/store';
+import { getPregnancy, getState, setState } from '../data/store';
 import { iso, today } from '../data/dates';
 import { gap } from '../domain/periods';
 import { DOULEUR_FORTE, SUITES_NAISSANCE } from '../domain/seuils';
@@ -32,6 +32,26 @@ async function repondre(a: Alerte, router: Router): Promise<boolean> {
     if (c === 'Non') await askChoice({ title: 'À surveiller', text: `Reposez-vous et buvez de l’eau. Si le mal de tête devient fort, dure ou revient, faites prendre votre tension aujourd’hui.\n\n${EXEMPLE}`, choices: [COMPRIS] });
     return false;
   }
+  if (a === 'tension') return urgence('Ce signe doit être vu', `Une vue trouble ou un gonflement du visage ou des mains peut venir de la tension, pendant une grossesse et dans les semaines qui suivent. ${OU()}`, router);
+  if (a === 'eaux') return urgence('Une perte de liquide', `Vous avez peut-être perdu les eaux. Même sans douleur, il faut un contrôle. ${OU()}`, router);
+  if (a === 'trop-tot') return urgence('Des contractions avant le terme', `Avant 37 semaines, des contractions qui reviennent doivent être vues sans attendre. ${OU()}`, router);
+  if (a === 'travail') {
+    const c = await askChoice({ title: 'Des contractions', text: `Vous pouvez les chronométrer pour voir si elles se rapprochent. Si vous perdez du liquide ou du sang, ou si le bébé bouge moins, allez à la maternité maintenant.\n\n${EXEMPLE}`, choices: ['Chronométrer', COMPRIS] });
+    if (c === 'Chronométrer') { router.push('/grossesse/contractions', 'forward'); return true; }
+    return false;
+  }
+  if (a === 'question-ventre') {
+    const c = await askChoice({ title: 'Avec ces crampes', text: 'Reviennent-elles de façon régulière, sont-elles fortes, ou avez-vous des pertes de sang ou de liquide ?', choices: ['Oui', 'Non'] });
+    if (c === 'Oui') return urgence('Cette douleur doit être vue', `Une forte douleur au ventre pendant une grossesse ou dans les semaines qui suivent demande un avis tout de suite. ${OU()}`, router);
+    if (c === 'Non') await askChoice({ title: 'À surveiller', text: `De petites tensions sont fréquentes. Reposez-vous. Si elles se répètent, durent ou deviennent fortes, consultez aujourd’hui.\n\n${EXEMPLE}`, choices: [COMPRIS] });
+    return false;
+  }
+  if (a === 'question-vomi') {
+    const c = await askChoice({ title: 'Avec ces vomissements', text: 'Arrivez-vous à garder de l’eau ?', choices: ['Oui', 'Non'] });
+    if (c === 'Non') return urgence('Vous risquez de manquer d’eau', `Quand rien ne reste, il faut être vue aujourd’hui. ${OU()}`, router);
+    return false;
+  }
+  if (a === 'jour') { await askChoice({ title: 'À montrer aujourd’hui', text: `Ce signe peut venir d’une infection, qui se soigne bien quand elle est prise tôt. Consultez un professionnel de santé aujourd’hui. Avec de la fièvre ou une forte douleur, n’attendez pas.\n\n${EXEMPLE}`, choices: [COMPRIS] }); return false; }
   if (a === 'ventre') return urgence('Cette douleur doit être vue', `Une forte douleur au ventre pendant une grossesse ou dans les semaines qui suivent demande un avis tout de suite. ${OU()}`, router);
   if (a === 'fievre') return urgence('De la fièvre', `Pendant une grossesse et dans les semaines qui suivent, la fièvre doit être vue tout de suite : elle peut venir du paludisme ou d’une infection. ${OU()}`, router);
   if (a === 'douleur') await askChoice({ title: 'Une douleur forte', text: `Vous avez noté une douleur de ${DOULEUR_FORTE} sur 10 ou plus. Si elle est nouvelle, si elle vous empêche de vivre votre journée ou si elle ne passe pas, consultez un professionnel de santé aujourd’hui. Une douleur brutale et très forte est une urgence : appelez le 118.\n\n${EXEMPLE}`, choices: [COMPRIS] });
@@ -39,7 +59,7 @@ async function repondre(a: Alerte, router: Router): Promise<boolean> {
 }
 /** Une saisie ancienne ne déclenche rien : l'alerte ne vaut que pour aujourd'hui ou hier. */
 const recente = (date: string) => gap(iso(today()), date) <= 1;
-export const alerterSymptomes = async (date: string, noms: string[], douleur: number | null, router: Router) => (recente(date) ? repondre(alerteSymptomes(noms, douleur, suivie()), router) : false);
+export const alerterSymptomes = async (date: string, noms: string[], douleur: number | null, router: Router) => (recente(date) ? repondre(alerteSymptomes(noms, douleur, suivie(), !!getState().lmp, getPregnancy()?.weeks ?? null), router) : false);
 export const alerterTemperature = async (date: string, n: number, router: Router) => (recente(date) ? repondre(alerteTemperature(n, suivie()), router) : false);
 export async function alerterTension(sys: number, dia: number, router: Router): Promise<boolean> {
   const n = niveauTension(sys, dia);

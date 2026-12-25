@@ -8,8 +8,8 @@ import { MAX_ENFANTS, rappelsEnfants } from '../domain/enfants';
 import { rappelsContraception } from '../domain/contraception';
 
 const native = () => Capacitor.isNativePlatform();
-// 1 à 8 : règles, humeur, eau, contraception ; puis 5 numéros par enfant suivi (10 à 14, 20 à 24…)
-const IDS = [1, 2, 3, 4, 5, 6, 7, 8, ...Array.from({ length: MAX_ENFANTS }, (_, i) => [0, 1, 2, 3, 4].map((k) => 10 + 10 * i + k)).flat(), ...Array.from({ length: MAX_RDV }, (_, i) => ID_RDV + i)].map((id) => ({ id }));
+// 1 à 8 : règles, humeur, eau, contraception ; puis 10 numéros par enfant suivi (10 à 19, 20 à 29…)
+const IDS = [1, 2, 3, 4, 5, 6, 7, 8, ...Array.from({ length: MAX_ENFANTS }, (_, i) => Array.from({ length: 10 }, (_x, k) => 10 + 10 * i + k)).flat(), ...Array.from({ length: MAX_RDV }, (_, i) => ID_RDV + i)].map((id) => ({ id }));
 
 /** Demande la permission Android (vraie boîte de dialogue). */
 export async function askNotificationPermission(): Promise<boolean> {

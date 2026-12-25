@@ -48,6 +48,8 @@ export type State = {
   enfantNom: string;
   /** terme prévu, si le bébé affiché est né avant 37 semaines */
   enfantTerme: string | null;
+  /** seulement pour les repères de poids de l'OMS ; facultatif */
+  enfantSexe: 'f' | 'g' | null;
   /** d'où vient le terme de la grossesse en cours, et jours ajoutés pour un cycle long ou court */
   termeSource: SourceTerme | null;
   termeDecalage: number;
@@ -58,6 +60,12 @@ export type State = {
   /** suivi de la mère : poids et tension, mouvements du bébé ressentis */
   mesuresMere: { id: number; date: string; kg: number | null; sys: number | null; dia: number | null }[];
   mouvements: { date: string; etat: 'habituel' | 'moins' }[];
+  /** doses reçues pendant la grossesse (paludisme : traitement préventif ; tétanos) */
+  soinsMere: { id: number; date: string; type: 'tpi' | 'vat' }[];
+  /** contractions chronométrées : début et fin, en millisecondes */
+  contractions: { d: number; f: number }[];
+  /** maternité ou centre de santé choisi */
+  lieu: { nom: string; tel: string } | null;
   /** dernier jour où une aide a été proposée après plusieurs jours difficiles */
   aideProposee: string | null;
   etape: Etape | null;
@@ -95,17 +103,15 @@ export type State = {
 };
 
 const KEY = 'kiva.state';
-export const DEFAULTS: State = { mode: 'cycle', lmp: null, semaineVue: null, valise: [], rdv: [], questions: [], naissance: null, bebeLog: [], vaccins: {}, mesures: [], visites: [], moral: [], ressenti: '', enfants: [], enfantId: 0, enfantNom: '', enfantTerme: null, termeSource: null, termeDecalage: 0, bebes: null, grossesses: [], contraception: null, mesuresMere: [], mouvements: [], aideProposee: null, etape: null, allaitement: null, natures: {}, finRegles: {}, perte: null, masquerBebe: false, cycleDepuis: null, ouvrirPerte: false, contacts: [], sageFemme: '', prenom: '', intimite: false, empreinte: false, sauvegarde: false, sauvegardeLe: null, compte: null, iconeDiscrete: false, onboarded: false, entries: [], rappels: {}, code: false, objectif: 'cycle', calendrierOuvert: false };
+export const DEFAULTS: State = { mode: 'cycle', lmp: null, semaineVue: null, valise: [], rdv: [], questions: [], naissance: null, bebeLog: [], vaccins: {}, mesures: [], visites: [], moral: [], ressenti: '', enfants: [], enfantId: 0, enfantNom: '', enfantTerme: null, enfantSexe: null, termeSource: null, termeDecalage: 0, bebes: null, grossesses: [], contraception: null, mesuresMere: [], mouvements: [], soinsMere: [], contractions: [], lieu: null, aideProposee: null, etape: null, allaitement: null, natures: {}, finRegles: {}, perte: null, masquerBebe: false, cycleDepuis: null, ouvrirPerte: false, contacts: [], sageFemme: '', prenom: '', intimite: false, empreinte: false, sauvegarde: false, sauvegardeLe: null, compte: null, iconeDiscrete: false, onboarded: false, entries: [], rappels: {}, code: false, objectif: 'cycle', calendrierOuvert: false };
 let state: State = { ...DEFAULTS };
 const listeners = new Set<() => void>();
 
-const SETTINGS_KEYS = ['mode', 'lmp', 'semaineVue', 'valise', 'rdv', 'questions', 'naissance', 'bebeLog', 'vaccins', 'mesures', 'visites', 'moral', 'ressenti', 'enfants', 'enfantId', 'enfantNom', 'enfantTerme', 'termeSource', 'termeDecalage', 'bebes', 'grossesses', 'contraception', 'mesuresMere', 'mouvements', 'aideProposee', 'etape', 'allaitement', 'natures', 'finRegles', 'perte', 'masquerBebe', 'cycleDepuis', 'ouvrirPerte', 'contacts', 'sageFemme', 'prenom', 'intimite', 'empreinte', 'sauvegarde', 'sauvegardeLe', 'compte', 'iconeDiscrete', 'onboarded', 'rappels', 'code', 'objectif', 'calendrierOuvert'] as const;
+const SETTINGS_KEYS = ['mode', 'lmp', 'semaineVue', 'valise', 'rdv', 'questions', 'naissance', 'bebeLog', 'vaccins', 'mesures', 'visites', 'moral', 'ressenti', 'enfants', 'enfantId', 'enfantNom', 'enfantTerme', 'termeSource', 'termeDecalage', 'bebes', 'grossesses', 'contraception', 'mesuresMere', 'mouvements', 'soinsMere', 'contractions', 'lieu', 'enfantSexe', 'aideProposee', 'etape', 'allaitement', 'natures', 'finRegles', 'perte', 'masquerBebe', 'cycleDepuis', 'ouvrirPerte', 'contacts', 'sageFemme', 'prenom', 'intimite', 'empreinte', 'sauvegarde', 'sauvegardeLe', 'compte', 'iconeDiscrete', 'onboarded', 'rappels', 'code', 'objectif', 'calendrierOuvert'] as const;
 type SettingsKey = (typeof SETTINGS_KEYS)[number];
 
-async function persistSettings(p: Partial<State>) {
-  const db = await openDb();
-  for (const k of SETTINGS_KEYS) if (k in p) await db.setSetting(k, JSON.stringify(p[k as SettingsKey]));
-}
+const reglagesDe = (p: Partial<State>) => Object.fromEntries(SETTINGS_KEYS.filter((k) => k in p && p[k as SettingsKey] !== undefined).map((k) => [k, JSON.stringify(p[k as SettingsKey])]));
+async function persistSettings(p: Partial<State>) { await (await openDb()).appliquer([], [], reglagesDe(p)); }
 
 /** Premier lancement après la mise à jour : reprend l'ancien état (Preferences), sans le faux cycle. */
 async function migrateLegacy() {
@@ -181,14 +187,16 @@ export function setState(p: Partial<State>) {
   if (ecrituresBloquees()) return;
   const before = state.entries;
   state = { ...state, ...p };
+  let gone: number[] = [], changed: Entry[] = [];
   if (p.entries) {
-    const gone = before.filter((e) => !p.entries!.some((n) => n.id === e.id)).map((e) => e.id);
+    gone = before.filter((e) => !p.entries!.some((n) => n.id === e.id)).map((e) => e.id);
     // nouvelles saisies, et saisies gardant le même identifiant mais dont le contenu a changé
     const avant = new Map(before.map((e) => [e.id, e]));
-    const changed = p.entries.filter((n) => { const e = avant.get(n.id); return e !== n && (!e || JSON.stringify(e) !== JSON.stringify(n)); });
-    if (gone.length || changed.length) ecrire(async () => { const db = await openDb(); await db.removeEntries(gone); await db.addEntries(changed); });
+    changed = p.entries.filter((n) => { const e = avant.get(n.id); return e !== n && (!e || JSON.stringify(e) !== JSON.stringify(n)); });
   }
-  if (SETTINGS_KEYS.some((k) => k in p)) ecrire(() => persistSettings(p));
+  // saisies et réglages d'une même action : écrits ensemble, pour ne jamais en garder la moitié
+  const reglages = reglagesDe(p);
+  if (gone.length || changed.length || Object.keys(reglages).length) ecrire(async () => (await openDb()).appliquer(gone, changed, reglages));
   listeners.forEach((l) => l());
 }
 /** Modifie une saisie existante. */
@@ -261,12 +269,12 @@ export function startPregnancy(lmp: string, source: SourceTerme, decalage = 0) {
 }
 /** Fin de grossesse : elle est rangée dans son dossier, et les anciennes règles ne servent plus aux prévisions. */
 export function endPregnancy(date: string, issue: Issue = 'autre') {
-  const { bebes, rdv, questions, grossesses, termeDecalage, mesuresMere: mesures } = state;
+  const { bebes, rdv, questions, grossesses, termeDecalage, mesuresMere: mesures, soinsMere: soins } = state;
   // le dossier garde le vrai premier jour des dernières règles, sans les jours ajoutés pour un cycle long
   const lmp = state.lmp && plus(state.lmp, -termeDecalage);
   setState({
     lmp: null, termeSource: null, termeDecalage: 0, bebes: null, semaineVue: null, valise: [], cycleDepuis: date,
-    ...(lmp ? { grossesses: [...grossesses, { lmp, fin: date, issue, bebes, rdv, questions, mesures }], rdv: [], questions: [], mesuresMere: [], mouvements: [] } : {}),
+    ...(lmp ? { grossesses: [...grossesses, { lmp, fin: date, issue, bebes, rdv, questions, mesures, soins }], rdv: [], questions: [], mesuresMere: [], mouvements: [], soinsMere: [], contractions: [] } : {}),
   });
 }
 export const SAIGNEMENT_GROSSESSE = 'Saignement pendant la grossesse';

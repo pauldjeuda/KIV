@@ -1,16 +1,20 @@
 name: APK et IPA
+# Toutes les branches : tests et construction d'essai, sans rien publier.
+# main et claude/** : publication (il faut la clé de signature dans les secrets, voir docs/CLE-DE-SIGNATURE.md).
 on:
   push:
-    branches: [main, 'claude/**', 'ios/**']
+    branches: ['**', '!captures-ios']
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
   group: apk-${{ github.ref }}
   cancel-in-progress: true
+env:
+  PUBLIER: ${{ github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/claude/') }}
 jobs:
   apk:
-    # les branches « ios/… » servent à essayer la version iPhone : elles ne publient rien
+    # les branches « ios/… » servent à essayer la version iPhone
     if: ${{ !startsWith(github.ref, 'refs/heads/ios/') }}
     runs-on: ubuntu-latest
     permissions:
@@ -30,32 +34,65 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npx cap sync android
-      - name: Construire l'APK
+      - name: Préparer la clé de signature
+        env:
+          CLE: ${{ secrets.KIVA_KEYSTORE_BASE64 }}
+          MDP: ${{ secrets.KIVA_KEYSTORE_PASSWORD }}
+        run: |
+          F="$RUNNER_TEMP/kiva.keystore"
+          if [ "$PUBLIER" = true ]; then
+            if [ -z "$CLE" ] || [ -z "$MDP" ]; then echo "::error::Clé de signature absente : ajoutez KIVA_KEYSTORE_BASE64 et KIVA_KEYSTORE_PASSWORD dans les secrets (docs/CLE-DE-SIGNATURE.md). Rien n'est publié."; exit 1; fi
+            echo "$CLE" | base64 -d > "$F"
+          else
+            # essai : une clé jetable, créée maintenant et perdue à la fin
+            MDP="$(openssl rand -hex 16)"
+            keytool -genkeypair -keystore "$F" -alias kiva -keyalg RSA -keysize 2048 -validity 2 -dname "CN=Essai" -storepass "$MDP" -keypass "$MDP"
+          fi
+          echo "::add-mask::$MDP"
+          { echo "KIVA_KEYSTORE=$F"; echo "KIVA_KEYSTORE_PASSWORD=$MDP"; echo "KIVA_KEY_ALIAS=kiva"; } >> "$GITHUB_ENV"
+      - name: Construire l'APK et la version Google Play
         working-directory: android
         run: |
           chmod +x gradlew
           # les serveurs de téléchargement répondent parfois « trop de demandes » (429) : jusqu'à 3 essais
           for essai in 1 2 3; do
-            ./gradlew assembleDebug -PversionCode=${{ github.run_number }} && exit 0
+            ./gradlew assembleDirectRelease bundlePlayRelease -PversionCode=${{ github.run_number }} -PversionName=0.2.${{ github.run_number }} && exit 0
             echo "Essai $essai échoué"; sleep $((essai * 30))
           done
           exit 1
+      - name: Contrôler les fichiers
+        run: |
+          APK=android/app/build/outputs/apk/direct/release/app-direct-release.apk
+          AAB=android/app/build/outputs/bundle/playRelease/app-play-release.aab
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/aapt2" dump badging "$APK" | tee badging.txt | head -5
+          ! grep -q application-debuggable badging.txt
+          grep -q REQUEST_INSTALL_PACKAGES badging.txt
+          "$BT/apksigner" verify --print-certs "$APK" | tee certs.txt
+          # l'ancienne clé était publique : elle ne doit plus jamais signer Kiva
+          ! grep -qi d32d1a6296a3691936bb8d46e4fa1017fa5f2fef8b137f5189fdb880df9c3d8e certs.txt
+          unzip -p "$AAB" base/manifest/AndroidManifest.xml > play.bin
+          ! grep -aq REQUEST_INSTALL_PACKAGES play.bin
+          ls -lh "$APK" "$AAB"
       - name: Publier dans les releases
+        if: env.PUBLIER == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          APK="Kiva-v0.1.${{ github.run_number }}.apk"
-          cp android/app/build/outputs/apk/debug/app-debug.apk "$APK"
+          V="0.2.${{ github.run_number }}"; APK="Kiva-v$V.apk"; AAB="Kiva-v$V-google-play.aab"
+          cp android/app/build/outputs/apk/direct/release/app-direct-release.apk "$APK"
+          cp android/app/build/outputs/bundle/playRelease/app-play-release.aab "$AAB"
           sha256sum "$APK" > "$APK.sha256"
-          gh release create "v0.1.${{ github.run_number }}" "$APK" "$APK.sha256" \
+          gh release create "v$V" "$APK" "$APK.sha256" "$AAB" \
             --target "$GITHUB_SHA" --latest \
-            --title "Kiva 0.1.${{ github.run_number }}" \
-            --notes "${{ github.event.head_commit.message && 'Prototype front. Voir AVANCEMENT.md.' || 'Build manuel.' }}"
+            --title "Kiva $V" \
+            --notes "Voir AVANCEMENT.md. Depuis une version 0.1 : exportez vos données, désinstallez l'ancienne Kiva, installez celle-ci, puis importez vos données."
 
   # Version iPhone. Si elle échoue, l'APK reste publié.
   ipa:
     needs: apk
-    if: ${{ !cancelled() && (needs.apk.result == 'success' || needs.apk.result == 'skipped') }}
+    # branches d'essai : seulement si le message du commit contient [iphone]
+    if: ${{ !cancelled() && (needs.apk.result == 'success' || needs.apk.result == 'skipped') && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/claude/') || startsWith(github.ref, 'refs/heads/ios/') || contains(github.event.head_commit.message, '[iphone]')) }}
     runs-on: macos-latest
     timeout-minutes: 60
     permissions:
@@ -75,17 +112,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           N=${{ github.run_number }}
-          if [ "$GITHUB_REF" = refs/heads/ios/publier ]; then N=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name | sed 's/^v0\.1\.//'); fi
+          if [ "$GITHUB_REF" = refs/heads/ios/publier ]; then N=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name | sed 's/^v0\.2\.//'); fi
           [[ "$N" =~ ^[0-9]+$ ]] && echo "N=$N" >> "$GITHUB_ENV"
       - name: Construire l'IPA (sans signature)
         run: |
           xcodebuild -version
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
             -destination 'generic/platform=iOS' -derivedDataPath build-ios \
-            CURRENT_PROJECT_VERSION=$N MARKETING_VERSION=0.1.$N \
+            CURRENT_PROJECT_VERSION=$N MARKETING_VERSION=0.2.$N \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build | tail -40
           test "${PIPESTATUS[0]}" -eq 0
-          IPA="Kiva-v0.1.$N-iphone.ipa"
+          IPA="Kiva-v0.2.$N-iphone.ipa"
           mkdir -p Payload && cp -R build-ios/Build/Products/Release-iphoneos/App.app Payload/
           test -s Payload/App.app/public/index.html
           lipo -archs Payload/App.app/App
@@ -138,7 +175,7 @@ jobs:
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Captures de l'essai iPhone"
           git push -qf "https://x-access-token:$GH_TOKEN@github.com/${{ github.repository }}" captures-ios
       - name: Ajouter à la release
-        if: needs.apk.result == 'success' || github.ref == 'refs/heads/ios/publier'
+        if: (needs.apk.result == 'success' && env.PUBLIER == 'true') || github.ref == 'refs/heads/ios/publier'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "v0.1.$N" "$IPA" --clobber
+        run: gh release upload "v0.2.$N" "$IPA" --clobber

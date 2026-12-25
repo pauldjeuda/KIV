@@ -57,10 +57,10 @@ describe('lot 1 : données', () => {
   test('écriture en échec : bandeau affiché, puis « Réessayer » enregistre dans l’ordre', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     ouvrir('/tabs/accueil');
-    const vrai = db.addEntries; db.addEntries = async () => { throw new Error('disque plein'); };
+    const vrai = db.appliquer; db.appliquer = async () => { throw new Error('disque plein'); };
     addEntries([{ date: ago(1), kind: 'note', label: 'Note', detail: 'a' }]); addEntries([{ date: ago(0), kind: 'note', label: 'Note', detail: 'b' }]);
     await waitFor(() => expect(document.body.textContent).toContain('ne sont pas encore enregistrées'));
-    db.addEntries = vrai;
+    db.appliquer = vrai;
     fireEvent.click(find(document.querySelector('[data-ecriture]')!, 'button', /Réessayer/));
     await waitFor(() => expect(document.querySelector('[data-ecriture]')).toBeNull());
     expect((await db.listEntries()).map((e) => e.detail)).toEqual(['a', 'b']);

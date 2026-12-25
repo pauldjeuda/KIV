@@ -13,6 +13,8 @@ import { all, byText, carte, intercept, setShown, txt, type Behavior, type Route
 import { prochain } from '../domain/carnet';
 import { proposerAide } from './alertes';
 import { blocLectures } from './lectures';
+import { carteSante } from './sante';
+import { SUITES_NAISSANCE } from '../domain/seuils';
 import { tranche } from '../content/ages';
 import { ageDessin, dessinEnfant } from '../illustrations/enfant';
 import { enUrl } from '../illustrations/bebe';
@@ -120,6 +122,9 @@ const PostAccueil: Behavior = (root, { router }) => {
     offs.push(intercept(cc, () => router.push('/naissance/carnet', 'forward')));
   }
   const dernier = cards(root).at(-1);
+  // la tension peut encore monter après l'accouchement : elle se note ici pendant 8 semaines
+  const mereSante = document.createElement('div'); mereSante.dataset.nv = '1'; mereSante.style.cssText = 'display:contents';
+  cards(root)[0]?.after(mereSante); offs.push(() => mereSante.remove());
   if (dernier) { dernier.after(lire.el); tc?.before(age); offs.push(() => { lire.el.remove(); age.remove(); }); }
   const render = () => {
     const st = getState();
@@ -127,6 +132,7 @@ const PostAccueil: Behavior = (root, { router }) => {
     const t0 = iso(today()), jours = st.naissance ? dayOfLife(st.naissance, t0) : 0, nom = st.enfantNom || 'votre bébé';
     // au-delà de trois mois, on compte en mois
     h1.textContent = !st.naissance ? 'Votre bébé' : jours <= 90 ? `Jour ${jours} avec ${nom}` : `${Math.floor(jours / 30.44)} mois avec ${nom}`;
+    mereSante.replaceChildren(...(st.naissance && gap(t0, st.naissance) <= SUITES_NAISSANCE ? [carteSante(router)] : []));
     if (tc) setShown(tc, !st.naissance || jours <= 731); // le journal des tétées n'a plus de sens après deux ans
     if (visite) setShown(visite, !st.naissance || jours <= 14);
     const mois = jours / 30.44;

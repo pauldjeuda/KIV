@@ -30,6 +30,8 @@ export const ROUTES: Record<string, string> = {
   Semaines: '/grossesse/semaines',
   Suivi: '/grossesse/suivi',
   Naissance: '/grossesse/naissance',
+  Contractions: '/grossesse/contractions',
+  Politique: '/politique-de-confidentialite',
   PostBebe: '/naissance/bebe',
   Carnet: '/naissance/carnet',
   Moral: '/naissance/moral',

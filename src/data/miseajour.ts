@@ -1,5 +1,6 @@
 import { Capacitor } from '@capacitor/core';
 import { surIphone } from './plateforme';
+import { edition } from './application';
 import { lireRelease, plusRecente, type MajInfo } from '../domain/update';
 
 const URL_RELEASE = 'https://api.github.com/repos/pauldjeuda/KIV/releases/latest';
@@ -14,6 +15,7 @@ async function versionInstallee(): Promise<number> {
 /** Renvoie la mise à jour disponible, ou null (à jour, hors connexion, réponse douteuse : jamais d'erreur visible). */
 export async function miseAJourDisponible(): Promise<MajInfo | null> {
   try {
+    if (await edition() === 'play') return null; // Google Play s'occupe des mises à jour
     const installee = await versionInstallee();
     if (!Number.isFinite(installee)) return null;
     const ctrl = new AbortController(); const t = window.setTimeout(() => ctrl.abort(), 8000);

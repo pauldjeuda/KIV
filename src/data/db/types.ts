@@ -13,15 +13,17 @@ export interface KivaDb {
   getSetting(key: string): Promise<string | null>;
   setSetting(key: string, value: string): Promise<void>;
   removeSetting(key: string): Promise<void>;
+  /** Retire, ajoute et règle en une seule transaction : tout passe, ou rien ne change. */
+  appliquer(retirees: number[], ajoutees: Entry[], reglages: Record<string, string>): Promise<void>;
   /** Remplace toutes les saisies et les réglages donnés, en une seule transaction : tout passe, ou rien ne change. */
   replaceAll(es: Entry[], settings: Record<string, string>): Promise<void>;
   /** Efface réellement toutes les données (et le fichier de base sur le téléphone). */
   wipe(): Promise<void>;
 }
 
-/** Migrations : la version N de la base = les N premières entrées exécutées. */
+/** Migrations : la version N de la base = les N premières entrées exécutées. « IF NOT EXISTS » : si le téléphone s'éteint au milieu, on peut recommencer. */
 export const MIGRATIONS: string[] = [
-  `CREATE TABLE entries (
+  `CREATE TABLE IF NOT EXISTS entries (
      id INTEGER PRIMARY KEY,
      date TEXT NOT NULL,
      kind TEXT NOT NULL,
@@ -29,6 +31,6 @@ export const MIGRATIONS: string[] = [
      detail TEXT NOT NULL DEFAULT '',
      flux TEXT
    );
-   CREATE INDEX entries_date ON entries(date);
-   CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);`,
+   CREATE INDEX IF NOT EXISTS entries_date ON entries(date);
+   CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);`,
 ];

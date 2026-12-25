@@ -37,3 +37,10 @@ export const TENSION_HAUTE: [number, number] = [140, 90];
 export const TENSION_TRES_HAUTE: [number, number] = [160, 110];
 /** Le suivi des mouvements est proposé à partir de 24 semaines. */
 export const MOUVEMENTS_DES = 24;
+/** Contacts de suivi conseillés par l'OMS (2016), en semaines. */
+export const CONTACTS_OMS = [12, 20, 26, 30, 34, 36, 38, 40];
+/** Traitement préventif du paludisme (SP) : à partir de 13 semaines, avec au moins un mois (28 jours) entre deux doses. */
+export const TPI_DES = 13;
+export const TPI_ECART = 28;
+/** Contractions sur la dernière heure : régulières toutes les 5 minutes, d'au moins 45 secondes ; avant terme, 4 suffisent pour consulter. */
+export const CONTRACTIONS = { ecart: 5, duree: 45, nombre: 6, avantTerme: 4 };

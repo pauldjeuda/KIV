@@ -5,11 +5,11 @@ import type { Mesure, Visite } from './carnet';
 import { rappelsVaccins } from './carnet';
 import { gap } from './periods';
 
-export type Fiche = { naissance: string | null; vaccins: Record<string, string>; mesures: Mesure[]; visites: Visite[]; bebeLog: BabyLog[]; enfantNom: string; /** terme prévu, si le bébé est né avant 37 semaines */ enfantTerme: string | null; enfantId: number };
+export type Fiche = { naissance: string | null; vaccins: Record<string, string>; mesures: Mesure[]; visites: Visite[]; bebeLog: BabyLog[]; enfantNom: string; /** terme prévu, si le bébé est né avant 37 semaines */ enfantTerme: string | null; enfantId: number; enfantSexe?: 'f' | 'g' | null };
 /** `clos` : le suivi de cet enfant est arrêté ; sa fiche est gardée mais n'est plus proposée. */
 export type Enfant = Fiche & { clos?: 'deces' | 'autre' };
 
-export const FICHE_VIDE: Fiche = { naissance: null, vaccins: {}, mesures: [], visites: [], bebeLog: [], enfantNom: '', enfantTerme: null, enfantId: 0 };
+export const FICHE_VIDE: Fiche = { naissance: null, vaccins: {}, mesures: [], visites: [], bebeLog: [], enfantNom: '', enfantTerme: null, enfantId: 0, enfantSexe: null };
 const CLES = Object.keys(FICHE_VIDE) as (keyof Fiche)[];
 export const ficheDe = (s: Fiche): Fiche => Object.fromEntries(CLES.map((k) => [k, s[k]])) as Fiche;
 const remplie = (f: Fiche) => !!f.naissance || !!f.mesures.length || !!f.visites.length || !!f.bebeLog.length || !!Object.keys(f.vaccins).length;
@@ -38,7 +38,7 @@ export function clore(s: Etat, raison: 'deces' | 'autre'): Etat {
 }
 export const nomEnfant = (f: Fiche) => f.enfantNom || (f.naissance ? `Né le ${f.naissance.slice(8, 10)}/${f.naissance.slice(5, 7)}/${f.naissance.slice(0, 4)}` : 'Mon enfant');
 
-/** Rappels de vaccins de tous les enfants suivis : numéros 10 à 14 pour la fiche affichée, puis 20 à 24, 30 à 34… */
+/** Rappels de vaccins de tous les enfants suivis : numéros 10 à 19 pour la fiche affichée, puis 20 à 29, 30 à 39… */
 export const MAX_ENFANTS = 8;
 export function rappelsEnfants(s: Etat, today: string) {
   return [s as Fiche, ...autresSuivis(s)].slice(0, MAX_ENFANTS).flatMap((f, i) => rappelsVaccins(f.naissance, f.vaccins, today).map((r) => ({ ...r, id: r.id + 10 * i })));

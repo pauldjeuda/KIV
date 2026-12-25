@@ -36,6 +36,10 @@ export function recommander(c: Contexte, combien = 5): Reco[] {
   // 1. ce que la personne vient de noter
   if (s.n('Triste') + s.n('Anxieuse') + s.n('Sensible') >= 2) ajoute(NOTE('des jours difficiles'), 'moral', 'respiration');
   if (s.n('Maux de tête')) ajoute(NOTE('des maux de tête'), ...(enceinte || enfant ? ['tension-grossesse'] : ['hydratation']));
+  if (s.n('Visage ou mains gonflés') || s.n('Vue trouble')) ajoute(NOTE('un signe à surveiller'), 'tension-grossesse');
+  if (s.n('Vomissements')) ajoute(NOTE('des vomissements'), 'nausees');
+  if (s.n('Contractions')) ajoute(NOTE('des contractions'), 'plan-naissance');
+  if (s.n('Vertiges')) ajoute(NOTE('des vertiges'), enceinte ? 'anemie-grossesse' : 'fer');
   if (s.n('Flux abondant') && !enceinte) ajoute(NOTE('un flux abondant'), 'regles-abondantes', 'fer');
   if (s.n('Crampes') && !enceinte && !perte && !enfant) ajoute(NOTE('des crampes'), 'regles-douleurs');
   if (s.n('Insomnie') || (s.sommeil !== null && s.sommeil < 360)) ajoute(s.n('Insomnie') ? NOTE('des insomnies') : 'Parce que vos nuits notées sont courtes', 'sommeil');

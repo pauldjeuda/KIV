@@ -10,8 +10,8 @@ const config: CapacitorConfig = {
   appId: 'cm.kiva.app',
   appName: 'Kiva',
   webDir: 'dist',
-  android: { backgroundColor: '#FEFAEF' },
-  ios: { backgroundColor: '#FEFAEF', ...(firebaseIos ? {} : { includePlugins: modules.filter((m) => !m.startsWith('@capacitor-firebase/')) }) },
+  android: { backgroundColor: '#FEFAEF', zoomEnabled: true },
+  ios: { backgroundColor: '#FEFAEF', zoomEnabled: true, ...(firebaseIos ? {} : { includePlugins: modules.filter((m) => !m.startsWith('@capacitor-firebase/')) }) },
   plugins: {
     SplashScreen: { launchShowDuration: 0, backgroundColor: '#EA6122' },
     CapacitorSQLite: { androidIsEncryption: true, iosIsEncryption: true, iosKeychainPrefix: 'cm.kiva.app', iosDatabaseLocation: 'Library/CapacitorDatabase' },

@@ -1,6 +1,14 @@
 import { getState, setState, subscribe, wipeState, type Mode } from '../data/store';
 import { showToast } from '../components/toast';
-import { all, byText, intercept, txt, type Behavior } from './dom';
+import { Capacitor } from '@capacitor/core';
+import { App as CapApp } from '@capacitor/app';
+import { Share } from '@capacitor/share';
+import { getAnalysis, getPregnancy } from '../data/store';
+import { effacerPannes, texteSignalement } from '../data/erreurs';
+import { readExport } from '../domain/backup';
+import { jourMois } from '../domain/resume';
+import { tr } from '../i18n/tr';
+import { all, byText, carte, intercept, txt, type Behavior } from './dom';
 import { LANG } from '../i18n/lang';
 import { origine } from '../i18n/Traducteur';
 import { goTo } from './go';
@@ -84,6 +92,14 @@ const Profil: Behavior = (root, { router }) => {
     const contra = ajouter(ligne, 'Ma contraception', '#CDD9CE', 'M12 3l7 3v6c0 4.500-3 7.500-7 9-4-1.500-7-4.500-7-9V6z', () => { const c = getState().contraception; return c ? nomMethode(c.methode) : 'Non précisée'; }, () => { void choisirContraception(); });
     ajouter(contra, 'Mon étape de vie', '#FFEBC7', 'M12 21V10M12 10c0-4 3-6 7-6 0 4-3 6-7 6zM12 14c0-3-2.500-5-6-5 0 3 2.500 5 6 5z', () => nomEtape(getState().etape), () => { void choisirEtape(); });
   }
+  // [NOUVEAU] partager un résumé choisi avec un proche, et signaler un problème
+  const aide = byText(root, 'a', /^Aide et urgence/)[0];
+  if (aide) {
+    const plus = (apres: HTMLElement, titre: string, sous: string, fn: () => void) => { const c = aide.cloneNode(true) as HTMLElement; c.dataset.nv = '1'; c.removeAttribute('href'); c.style.cursor = 'pointer'; const [a, b] = c.querySelectorAll('span span') as unknown as HTMLElement[]; a.textContent = titre; b.textContent = sous; apres.after(c); offs.push(() => c.remove(), intercept(c, fn)); return c; };
+    const sig = plus(aide, 'Signaler un problème', 'Vous relisez le message avant de l’envoyer', () => { void signaler(); });
+    aide.before(sig);
+    const par = plus(aide, 'Partager un résumé', 'Vous choisissez quoi et à qui', () => { void partagerResume(); }); aide.before(par);
+  }
   // [NOUVEAU] « Se déconnecter » (visible seulement avec un compte connecté), sous « Aide et urgence »
   const last = byText(root, 'a', /^Aide et urgence/)[0];
   if (last && !root.querySelector('[data-sortie]')) {
@@ -120,6 +136,29 @@ const Profil: Behavior = (root, { router }) => {
   }
   return OFF(offs);
 };
+
+async function partager(texte: string, titre: string) {
+  try { if (Capacitor.isNativePlatform()) await Share.share({ title: titre, text: texte, dialogTitle: titre }); else { await navigator.clipboard.writeText(texte); showToast('Texte copié'); } } catch { /* partage fermé */ }
+}
+async function signaler() {
+  let v = 'navigateur'; try { if (Capacitor.isNativePlatform()) { const i = await CapApp.getInfo(); v = `${i.version} (${i.build})`; } } catch { /* inconnue */ }
+  const t = await askText({ title: 'Signaler un problème', text: 'Dites ce que vous faisiez. Ce message ne contient aucune donnée de santé : n’en ajoutez pas.', initial: texteSignalement(v), ok: 'Partager' });
+  if (t) { await partager(t, 'Signalement Kiva'); effacerPannes(); }
+}
+/** Un résumé court, relu avant l'envoi. Rien n'est partagé automatiquement. */
+async function partagerResume() {
+  const st = getState(), a = getAnalysis(st), p = getPregnancy(st), t0 = iso(today());
+  const rdv = st.rdv.filter((r) => !r.fait && r.date >= t0).sort((x, y) => x.date.localeCompare(y.date))[0];
+  const choix: [string, string][] = [];
+  if (p && !p.overdue) choix.push(['Ma semaine de grossesse', `Je suis à ${p.weeks} semaines de grossesse.`]);
+  if (rdv) choix.push(['Mon prochain rendez-vous', `Prochain rendez-vous : ${rdv.titre}, le ${jourMois(rdv.date)}.`]);
+  if (a.fenetre && !a.bloque && a.etat === 'avant') choix.push(['Mes prochaines règles', `Mes règles sont attendues entre le ${jourMois(a.fenetre[0])} et le ${jourMois(a.fenetre[1])} (estimation).`]);
+  if (!choix.length) { showToast('Rien à partager pour l’instant'); return; }
+  const c = await askChoice({ title: 'Que partager ?', choices: choix.map(([n]) => n) });
+  if (c === null) return;
+  const t = await askText({ title: 'Relisez votre message', text: 'Vous choisirez ensuite la personne. Ce message ne se met pas à jour tout seul.', initial: tr(choix.find(([n]) => n === c)![1]), ok: 'Partager' });
+  if (t) await partager(t, 'Partager un résumé');
+}
 
 /** Interrupteurs : mémorisés avec le téléphone. */
 function switches(root: HTMLElement, prefix: string, onChange?: (label: string, on: boolean) => void, offByDefault = false) {
@@ -263,8 +302,27 @@ const Reglages: Behavior = (root, { router }) => {
     if (!ok) return;
     try { await exportData(); showToast('Fichier prêt'); } catch { showToast('L’export n’a pas pu se faire'); }
   }));
+  // [NOUVEAU] importer un fichier exporté, et lire la politique de confidentialité
+  if (exp) {
+    const ligne = (titre: string, sous: string, fn: () => void) => { const c = exp.cloneNode(true) as HTMLElement; c.dataset.nv = '1'; c.removeAttribute('href'); c.style.cursor = 'pointer'; const [a, b] = c.querySelectorAll('span span') as unknown as HTMLElement[]; a.textContent = titre; b.textContent = sous; offs.push(() => c.remove(), intercept(c, fn)); return c; };
+    const f = document.createElement('input'); f.type = 'file'; f.accept = 'application/json,.json'; f.hidden = true; f.dataset.importer = '1'; root.appendChild(f); offs.push(() => f.remove());
+    f.onchange = () => { const x = f.files?.[0]; f.value = ''; if (x) void importer(x); };
+    exp.after(ligne('Importer mes données', 'Depuis un fichier exporté par Kiva', () => f.click()));
+    root.querySelector('a[href="/tabs/moi/supprimer"]')?.before(ligne('Politique de confidentialité', 'Ce que Kiva fait de vos données', () => router.push('/politique-de-confidentialite', 'forward')));
+  }
   return OFF(offs);
 };
+async function importer(x: File) {
+  if (x.size > 20_000_000) { showToast('Ce fichier est trop grand'); return; }
+  const s = readExport(await x.text().catch(() => ''));
+  if (!s) { showToast('Ce fichier n’est pas un export de Kiva'); return; }
+  const n = s.entries.length;
+  const ok = await askConfirm({ title: 'Importer ces données ?', text: `${n} saisie${n > 1 ? 's' : ''} dans ce fichier. Elles remplaceront les données actuelles de ce téléphone.`, ok: 'Importer' });
+  if (!ok) return;
+  // un export ne contient ni les proches, ni le numéro de la sage-femme, ni le texte privé : ceux de ce téléphone restent
+  const { contacts, sageFemme, ressenti } = getState();
+  showToast((await restoreData(s.entries, { contacts, sageFemme, ressenti, ...s.reglages })) ? 'Vos données sont importées' : 'L’import n’a pas pu se faire : vos données actuelles n’ont pas changé');
+}
 
 const Supprimer: Behavior = (root, { router }) => {
   const offs: (() => void)[] = [];
@@ -383,6 +441,28 @@ const Soutien: Behavior = (root) => {
   });
 };
 
+/** [NOUVEAU] « Ma maternité » : nom et téléphone gardés ici, donc visibles sans réseau ; la carte demande une connexion. */
+const Aide: Behavior = (root) => {
+  const ref = byText(root, 'a', /^J.ai un symptôme/)[0]; if (!ref) return;
+  let c = document.createElement('div');
+  const modifier = async () => {
+    const nom = await askText({ title: 'Ma maternité ou mon centre de santé', placeholder: 'Le nom et le quartier', initial: getState().lieu?.nom, ok: 'Continuer' });
+    if (!nom) return;
+    const tel = await askText({ title: 'Son numéro de téléphone', text: 'Facultatif. Il est écrit dans votre carnet.', placeholder: 'Par exemple 6 12 34 56 78', initial: getState().lieu?.tel, ok: 'Enregistrer' });
+    if (tel === null) return;
+    const n = tel ? normalizePhone(tel) : '';
+    if (tel && !n) showToast('Ce numéro ne semble pas correct : seul le nom est gardé');
+    setState({ lieu: { nom: nom.slice(0, 80), tel: n || '' } });
+  };
+  const render = () => {
+    const l = getState().lieu;
+    const n = carte({ bg: '#CDD9CE', titre: l ? l.nom : 'Ma maternité', texte: l ? (l.tel || 'Aucun numéro noté') : 'Notez où aller en cas de besoin : ce sera visible même sans réseau.', boutons: [...(l?.tel ? [['Appeler', () => { window.location.href = `tel:${l.tel}`; }] as [string, () => void]] : []), [l ? 'Modifier' : 'Noter', () => { void modifier(); }], ['Chercher sur la carte', () => { void ouvrirLien('https://www.google.com/maps/search/?api=1&query=centre+de+sant%C3%A9+maternit%C3%A9'); }]] });
+    if (c.parentElement) c.replaceWith(n); else ref.before(n); c = n as HTMLDivElement;
+  };
+  render(); const un = subscribe(render);
+  return () => { un(); c.remove(); };
+};
+
 const Retry: Behavior = (root, { router }) => {
   const a = byText(root, 'a', /Réessayer/)[0];
   return a ? intercept(a, async () => {
@@ -397,4 +477,4 @@ const Vide: Behavior = (root, { router }) => {
 };
 
 export const autres: Record<string, Behavior> = {
-  Vide, Soutien, Profil, Rappels, Reglages, Supprimer, MiseAJour, Code, Objectif2, HorsLigne: Retry, Erreur: Retry };
+  Vide, Aide, Soutien, Profil, Rappels, Reglages, Supprimer, MiseAJour, Code, Objectif2, HorsLigne: Retry, Erreur: Retry };
