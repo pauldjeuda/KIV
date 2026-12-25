@@ -1,6 +1,10 @@
-# Kiva : front mobile (prototype)
+# Kiva
 
-Application de santé féminine et maternité pour le Cameroun. **But actuel : voir et parcourir tout le front sur un téléphone Android.** Pas de serveur, pas de compte réel, pas de chiffrement, pas de secrets. Données d'exemple.
+Application de santé féminine et maternité pour le Cameroun. **État : application en essai, avec des données fictives.** Android et iPhone, sans serveur à nous.
+- Données dans une base chiffrée sur le téléphone (SQLCipher). Compte Firebase et sauvegarde chiffrée facultatifs.
+- Dépôt public : aucun secret dedans. La clé de signature est dans les secrets GitHub (`docs/CLE-DE-SIGNATURE.md`).
+- Publier = pousser sur `main` ou `claude/**`. Toute autre branche teste et construit sans publier.
+- Textes de santé, seuils et vaccins : exemples à faire valider avant toute vraie utilisatrice.
 
 ## Langue
 Interface en français, vouvoiement. Me répondre en français et simplement : je débute.

@@ -1,7 +1,7 @@
 # Kiva sur iPhone
 
 ## Obtenir le fichier
-À chaque publication, GitHub ajoute `Kiva-v0.1.N-iphone.ipa` dans la release, à côté de l'APK. Il est construit sur un Mac de GitHub (fichier `.github/workflows/apk.yml`, partie `ipa`).
+À chaque publication, GitHub ajoute `Kiva-v0.2.N-iphone.ipa` dans la release, à côté de l'APK. Il est construit sur un Mac de GitHub (fichier `.github/workflows/apk.yml`, partie `ipa`).
 
 Ce fichier **n'est pas signé** : un iPhone refuse de l'ouvrir directement. Il faut le signer avec un compte Apple. iPhone 8 ou plus récent, iOS 16.4 minimum.
 

@@ -39,6 +39,9 @@ Les liens `<a href>` de chaque maquette indiquent où mène chaque bouton. Un li
 ## Prévisions et situation
 Toutes les prévisions (accueil, calendrier, rappels, rapport) passent par `getAnalysis()` dans `src/data/store.ts`. Kiva ne prévoit pas de règles pendant une grossesse, après un accouchement ou une perte (jusqu'au retour des règles), ni sous une contraception hormonale sans pause. Les règles de décision sont dans `src/domain/situation.ts`, les seuils dans `src/domain/seuils.ts` (**propositions non validées**), les questions posées dans `src/behaviors/situations.ts`.
 
+## Écrans ajoutés
+- `/grossesse/contractions` : chronomètre. `/politique-de-confidentialite` : même texte que `site/confidentialite.html`.
+
 ## Ce qui change selon les données
 - Accueil : anneau (`domain/anneau.ts`), lectures (`domain/recos.ts`), dessin de la semaine ou de l'âge (`illustrations/`).
 - Calendrier : semaines, terme, rendez-vous et vaccins (`domain/vie.ts`). Il n'est jamais vide avec une grossesse ou un enfant suivi.

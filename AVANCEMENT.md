@@ -311,3 +311,18 @@ Elle traite les 7 étapes du document « Ce qui réagit vraiment à vos données
 ### Limites
 - **Dessins, seuils et textes de santé NON VALIDÉS** par un professionnel de santé.
 - À vérifier sur le téléphone : rappel de rendez-vous, appel au 118, mise à jour par-dessus la version installée.
+
+## Sécurité, santé et fiabilité (branche `corrections/solide`)
+Suite du document « Ce qui manque et ce qui peut être amélioré ». Contient aussi `corrections/app-vivante`.
+- **Sécurité** : l'ancienne clé publique est retirée et refusée ; version « release » signée par les secrets GitHub ; édition Google Play (`.aab`) sans installation d'APK ; écran masqué quand un code est actif (toujours sur iPhone) ; règles Firestore dans `firestore.rules`.
+- **Santé** : calendrier vaccinal jusqu'à 24 mois ; tension notée jusqu'à 8 semaines après la naissance ; signes propres à la grossesse et à ses suites ; rapport PDF complété.
+- **Fiabilité** : double appui bloqué ; une action s'écrit en une seule transaction ; sauvegarde compressée ; import d'un export ; journal de pannes sans donnée de santé ; tests et construction sur chaque branche.
+- **Nouveau** : contacts conseillés par l'OMS, doses contre le paludisme et le tétanos, chronomètre de contractions, lecture à voix haute, ma maternité, repères de poids de l'OMS, partage d'un résumé, glaire, politique de confidentialité et deux pages web (`site/`, fabriquées par `node scripts/site.mjs`).
+### À faire par vous
+1. Ajouter la clé dans les secrets GitHub et la nouvelle empreinte dans Firebase (`docs/CLE-DE-SIGNATURE.md`).
+2. Installer les règles Firestore et le nouveau script d'e-mail (`docs/FIREBASE.md`).
+3. Faire relire les textes de santé, les seuils et les vaccins ; faire relire la politique par un juriste ; compléter le contact dans `scripts/site.mjs`.
+4. Essayer sur de vrais téléphones.
+### Limites
+- Les écrans sont encore modifiés en cherchant leur texte français : à remplacer peu à peu.
+- Pas encore de langues nationales, de widget, de liste de centres de santé hors réseau.
