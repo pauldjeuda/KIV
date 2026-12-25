@@ -13,6 +13,7 @@ import { exportData } from '../data/exporter';
 import { askConfirm, askText } from '../components/prompt';
 import { demanderEmpreinte, empreinteDisponible } from '../data/biometrie';
 import { changerIcone } from '../data/icone';
+import { surIphone } from '../data/plateforme';
 import { enLigne } from '../data/reseau';
 import { ouvrirLien } from '../data/miseajour';
 import { autorise, installationPossible, ouvrirReglagesInstallation, telechargerEtInstaller } from '../data/installation';
@@ -208,7 +209,7 @@ const Reglages: Behavior = (root, { router }) => {
     if (/^Icône discrète/.test(label)) {
       void (async () => {
         const ok = await changerIcone(on);
-        if (!ok) { setState({ iconeDiscrete: false }); showToast('Ce changement n’est possible que sur le téléphone'); return; }
+        if (!ok) { setState({ iconeDiscrete: false }); showToast(surIphone() ? 'Sur iPhone, le nom d’une application ne peut pas changer' : 'Ce changement n’est possible que sur le téléphone'); return; }
         setState({ iconeDiscrete: on });
         showToast(on ? 'L’application s’appelle maintenant « Notes » sur votre écran d’accueil' : 'L’application s’appelle de nouveau Kiva');
       })();

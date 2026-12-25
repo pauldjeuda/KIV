@@ -1,5 +1,6 @@
 import { Capacitor } from '@capacitor/core';
 import { FirebaseFirestore } from '@capacitor-firebase/firestore';
+import { comptesInclus, COMPTES_IPHONE } from './plateforme';
 import { messageErreur } from '../domain/auth';
 import { chiffrer, dechiffrer, type Paquet } from '../domain/cryptoBackup';
 import { buildBackup, readBackup, tropGros, type Restauration } from '../domain/backup';
@@ -12,12 +13,14 @@ import type { Resultat } from './auth';
  */
 function fs() { // jamais async ni attendu : voir auth.ts
   if (!Capacitor.isNativePlatform()) throw Object.assign(new Error('unsupported'), { code: 'unsupported' });
+  if (!comptesInclus()) throw Object.assign(new Error(COMPTES_IPHONE), { code: 'iphone' });
   return FirebaseFirestore;
 }
 const ref = (uid: string) => `users/${uid}/backup/latest`;
 async function run<T>(f: () => Promise<T>): Promise<Resultat<T>> {
   try { return { ok: true, valeur: await f() }; } catch (e) {
     if ((e as { code?: string })?.code === 'unsupported') return { ok: false, message: 'La sauvegarde ne marche que sur le téléphone.', annule: false };
+    if ((e as { code?: string })?.code === 'iphone') return { ok: false, message: COMPTES_IPHONE, annule: false };
     if ((e as { code?: string })?.code === 'taille') return { ok: false, message: 'Vos données sont trop volumineuses pour la sauvegarde.', annule: false };
     const m = messageErreur(e); return { ok: false, message: m.texte, annule: m.annule };
   }

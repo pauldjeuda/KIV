@@ -1,5 +1,6 @@
 import { Capacitor } from '@capacitor/core';
 import { FirebaseAuthentication } from '@capacitor-firebase/authentication';
+import { comptesInclus, COMPTES_IPHONE } from './plateforme';
 import { messageErreur } from '../domain/auth';
 
 /**
@@ -19,6 +20,7 @@ let etape = 'départ';
 function plugin() {
   etape = 'chargement du service';
   if (!Capacitor.isNativePlatform()) throw Object.assign(new Error('Comptes disponibles sur le téléphone seulement'), { code: 'unsupported' });
+  if (!comptesInclus()) throw Object.assign(new Error(COMPTES_IPHONE), { code: 'iphone' });
   etape = 'réponse de Firebase';
   return FirebaseAuthentication;
 }
@@ -34,7 +36,7 @@ async function run<T>(f: () => Promise<T>, ms = 30_000): Promise<Resultat<T>> {
   etape = 'départ';
   try { return { ok: true, valeur: await avecDelai(f, ms) }; } catch (e) {
     const code = (e as { code?: string })?.code;
-    const m = code === 'unsupported' ? { texte: 'Les comptes ne marchent que sur le téléphone. Vous pouvez continuer sans compte.', annule: false } : messageErreur(e);
+    const m = code === 'unsupported' ? { texte: 'Les comptes ne marchent que sur le téléphone. Vous pouvez continuer sans compte.', annule: false } : code === 'iphone' ? { texte: COMPTES_IPHONE, annule: false } : messageErreur(e);
     if (code === 'timeout') m.texte += ` (étape : ${etape})`;
     return { ok: false, message: m.texte, annule: m.annule };
   }

@@ -1,11 +1,13 @@
 import { Capacitor } from '@capacitor/core';
+import { surIphone } from './plateforme';
 import { lireRelease, plusRecente, type MajInfo } from '../domain/update';
 
 const URL_RELEASE = 'https://api.github.com/repos/pauldjeuda/KIV/releases/latest';
 
 /** Numéro de version installé (Android : versionCode). Dans le navigateur : inconnu, donc jamais de mise à jour proposée. */
 async function versionInstallee(): Promise<number> {
-  if (!Capacitor.isNativePlatform()) return NaN;
+  // iPhone : une application ne peut pas s'installer elle-même, donc aucune mise à jour n'est proposée
+  if (!Capacitor.isNativePlatform() || surIphone()) return NaN;
   try { return Number((await (await import('@capacitor/app')).App.getInfo()).build); } catch { return NaN; }
 }
 

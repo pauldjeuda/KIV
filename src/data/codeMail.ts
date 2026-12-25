@@ -1,6 +1,7 @@
 import { Capacitor, CapacitorHttp } from '@capacitor/core';
 import { FirebaseAuthentication } from '@capacitor-firebase/authentication';
 import type { Compte, Resultat } from './auth';
+import { comptesInclus, COMPTES_IPHONE } from './plateforme';
 
 /**
  * Code de connexion reçu par e-mail. Le service est un petit script Google gratuit (docs/CODE-EMAIL.md) ;
@@ -52,6 +53,8 @@ const message = (c?: string) => c === 'config' ? 'L’envoi du code par e-mail n
 
 /** Demande l'envoi d'un code à cette adresse. */
 export async function demanderCode(email: string): Promise<Resultat> {
+  // aucun code n'est envoyé si la connexion ne peut pas aboutir ensuite
+  if (!comptesInclus()) return { ok: false, message: COMPTES_IPHONE, annule: false };
   const e = email.trim().toLowerCase();
   const r = await appeler({ action: 'envoyer', email: e });
   if (!r.ok) return { ok: false, message: message(r.erreur), annule: false };

@@ -11,3 +11,6 @@ android/app/src/main/res/xml/config.xml
 android/local.properties
 android/capacitor-cordova-android-plugins
 *.log
+
+ios/App/App/public
+ios/DerivedData

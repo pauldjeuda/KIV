@@ -1,5 +1,6 @@
 import { Capacitor, CapacitorHttp, registerPlugin } from '@capacitor/core';
 import { Directory, Filesystem } from '@capacitor/filesystem';
+import { surIphone } from './plateforme';
 import { lireSha, memeSha, type MajInfo } from '../domain/update';
 
 type KivaUpdateApi = {
@@ -15,11 +16,11 @@ const FICHIER = 'kiva-update.apk'; // le même nom est imposé côté Android
 export type Etape = 'autorisation' | 'telechargement' | 'verification' | 'installation';
 export type Issue = { ok: true } | { ok: false; etape: Etape | 'reseau'; message: string };
 
-export const installationPossible = () => Capacitor.isNativePlatform();
+export const installationPossible = () => Capacitor.isNativePlatform() && !surIphone();
 export async function autorise(): Promise<boolean> { try { return (await KivaUpdate.peutInstaller()).autorise; } catch { return false; } }
 export const ouvrirReglagesInstallation = () => KivaUpdate.ouvrirReglages().catch(() => undefined);
 /** Supprime un ancien fichier téléchargé (à l'ouverture de l'application). */
-export const nettoyer = () => (Capacitor.isNativePlatform() ? KivaUpdate.nettoyer().catch(() => undefined) : Promise.resolve());
+export const nettoyer = () => (installationPossible() ? KivaUpdate.nettoyer().catch(() => undefined) : Promise.resolve());
 
 async function shaAttendu(info: MajInfo): Promise<string | null> {
   if (info.sha256) return info.sha256;
