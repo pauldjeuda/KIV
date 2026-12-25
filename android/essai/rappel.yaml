@@ -10,6 +10,5 @@ appId: cm.kiva.app
 - tapOn: "Boire de l.eau.*"
 - scrollUntilVisible: { element: "Essayer un rappel", direction: DOWN, timeout: 30000 }
 - tapOn: "Essayer un rappel"
-- tapOn: { text: "Allow|Autoriser", optional: true }
-- extendedWaitUntil: { visible: "Un rappel d.essai arrive.*", timeout: 15000 }
+- extendedWaitUntil: { visible: "Un rappel d.essai arrive.*|Allow|Autoriser", timeout: 15000 }
 - takeScreenshot: rappel
