@@ -1,5 +1,5 @@
 import { IonPage, useIonRouter } from '@ionic/react';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { BEHAVIORS } from '../behaviors';
 import { autoToggle } from '../behaviors/dom';
 
@@ -12,7 +12,8 @@ export default function Screen({ name, topBg, bg, children, sheet, tabs }: { nam
   const live = useRef(ionRouter);
   live.current = ionRouter;
   const [router] = useState(() => ({ push: (...a: Parameters<typeof ionRouter.push>) => live.current.push(...a), goBack: () => live.current.goBack(), canGoBack: () => live.current.canGoBack() }));
-  useEffect(() => {
+  // avant l'affichage : sur un téléphone lent, un appui rapide sur « Enregistrer » quittait sinon l'écran sans rien noter
+  useLayoutEffect(() => {
     const b = name ? BEHAVIORS[name] : undefined;
     if (!ref.current) return;
     // une erreur dans un comportement ne doit jamais laisser un écran blanc : l'écran reste affiché tel quel

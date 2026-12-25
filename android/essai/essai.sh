@@ -5,11 +5,12 @@ adb install -r android/app/build/outputs/apk/direct/release/app-direct-release.a
 adb shell settings put global hide_error_dialogs 1 # une panne du simulateur lui-même ne doit pas cacher Kiva
 adb logcat -c
 code=0
-"$HOME/.maestro/bin/maestro" test ios/essai/parcours.yaml || {
+for tour in 1 2 3; do "$HOME/.maestro/bin/maestro" test ios/essai/parcours.yaml || {
   code=$?; echo "--- ce que montre l'écran"
   adb shell uiautomator dump /sdcard/ecran.xml >/dev/null 2>&1; adb shell cat /sdcard/ecran.xml | grep -oE '(text|content-desc)="[^"]{2,}"' | head -60 || true
   adb logcat -d | grep -iE "Capacitor/Console|SQLite|AndroidRuntime|lowmemory|ANR in" | tail -40 || true
-}
+  break
+}; done
 echo "--- widget et raccourcis"
 adb shell dumpsys appwidget | grep -m1 KivaWidget || code=1
 adb shell dumpsys shortcut cm.kiva.app | grep -E "id=(noter|aide)" || code=1
