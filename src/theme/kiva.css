@@ -18,6 +18,8 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 .kiva-body { flex: 1 1 auto; min-height: 0; position: relative; }
 .kiva-body > div, .kiva-body > .kiva-fill { height: 100%; }
 .kiva-body svg, .kiva-body img { max-width: none; }
+/* Images larges de la maquette (390 px) : sur un écran plus large, elles s'étendent jusqu'au bord en gardant leurs proportions */
+.kiva-body :is(img, svg)[width="390"] { width: max(390px, 100%); height: auto; }
 .kiva-bottom { flex: 0 0 auto; height: env(safe-area-inset-bottom, 0px); }
 .has-tabs .kiva-bottom { display: none; }
 

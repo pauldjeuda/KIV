@@ -6,22 +6,25 @@ appId: cm.kiva.app
 - extendedWaitUntil: { visible: "Passer.*", timeout: 60000 }
 - takeScreenshot: 1-bienvenue
 - tapOn: "Passer.*"
-- extendedWaitUntil: { visible: "Que voulez-vous faire.*", timeout: 15000 }
-- takeScreenshot: 2-objectif
-- tapOn: "Continuer.*"
 - extendedWaitUntil: { visible: "Continuer sans compte.*", timeout: 15000 }
-- takeScreenshot: 3-compte
+- takeScreenshot: 2-compte
 - tapOn: "Continuer sans compte.*"
 - extendedWaitUntil: { visible: "Noter mes règles.*", timeout: 15000 }
-- takeScreenshot: 4-accueil
+- takeScreenshot: 3-accueil
 - tapOn: "Noter mes règles.*"
 - extendedWaitUntil: { visible: "Enregistrer.*", timeout: 15000 }
-- takeScreenshot: 5-regles
+- takeScreenshot: 4-regles
 - tapOn: "Enregistrer.*"
 - waitForAnimationToEnd
-- takeScreenshot: 6-enregistre
+- takeScreenshot: 5-enregistre
 - stopApp
 - launchApp:
     stopApp: true
 - extendedWaitUntil: { visible: "VOTRE DERNIÈRE SAISIE.*", timeout: 60000 }
-- takeScreenshot: 7-apres-reouverture
+- takeScreenshot: 6-apres-reouverture
+- tapOn: "Moi.*"
+- extendedWaitUntil: { visible: "Ma contraception.*", timeout: 15000 }
+- takeScreenshot: 7-moi
+- tapOn: "Calendrier.*"
+- waitForAnimationToEnd
+- takeScreenshot: 8-calendrier
