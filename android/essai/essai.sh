@@ -2,6 +2,7 @@
 # Installe la version « release », suit le même parcours que sur iPhone, puis vérifie que l'application n'est pas tombée.
 set -euo pipefail
 adb install -r android/app/build/outputs/apk/direct/release/app-direct-release.apk
+adb shell settings put global hide_error_dialogs 1 # une panne du simulateur lui-même ne doit pas cacher Kiva
 adb logcat -c
 code=0
 "$HOME/.maestro/bin/maestro" test ios/essai/parcours.yaml || code=$?

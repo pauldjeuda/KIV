@@ -93,6 +93,10 @@ jobs:
           profile: pixel_6
           disable-animations: true
           script: bash android/essai/essai.sh
+      - name: Garder les captures de l'essai Android
+        if: failure() && contains(github.event.head_commit.message, '[android]')
+        uses: actions/upload-artifact@v4
+        with: { name: essai-android, path: ~/.maestro/tests, include-hidden-files: true }
 
       - name: Publier dans les releases
         if: env.PUBLIER == 'true'
