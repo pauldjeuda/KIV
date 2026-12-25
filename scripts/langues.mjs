@@ -5,7 +5,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { build } from 'esbuild';
 
 const racine = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const cell = (s) => `"${String(s).replace(/"/g, '""')}"`;
@@ -39,10 +38,12 @@ export function convertir(csv) {
   return { textes, refus };
 }
 async function phrases() {
+  const { build } = await import('esbuild');
   const r = await build({ entryPoints: [path.join(racine, 'src/i18n/en.ts')], bundle: true, format: 'esm', write: false });
   const m = await import('data:text/javascript;base64,' + Buffer.from(r.outputFiles[0].text).toString('base64'));
   // 1 : urgence et signes d'alerte ; 2 : phrases courtes (boutons, titres) ; 3 : le reste
   const signes = new Set([...fs.readFileSync(path.join(racine, 'src/pages/aide/Signes.tsx'), 'utf8').matchAll(/>([^<>{}]{4,})</g)].map((x) => x[1].trim()));
+  for (const x of fs.readFileSync(path.join(racine, 'src/domain/alertes.ts'), 'utf8').matchAll(/'([^'\n]{4,})'/g)) signes.add(x[1]);
   const rang = (f) => (signes.has(f) || /\b11[378]\b|urgence|maternité maintenant|tout de suite|sans attendre/i.test(f) ? 1 : f.length < 40 ? 2 : 3);
   return [...Object.entries(m.DICT), ...m.MOTIFS].map(([f, e]) => [rang(f), f, e]).sort((a, b) => a[0] - b[0]);
 }

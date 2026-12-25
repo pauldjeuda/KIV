@@ -45,7 +45,7 @@ export default function Centres() {
       {res.slice(0, n).map((c) => (
         <div key={`${c.nom}${c.lat}${c.lon}`} data-centre style={{ background: '#FFFFFF', borderRadius: 24, padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 6 }}>
           <strong translate="no" style={{ fontFamily: "'Baloo 2',sans-serif", fontSize: 17, lineHeight: 1.25, overflowWrap: 'anywhere' }}>{c.nom}</strong>
-          <span style={{ fontSize: 14 }}>{TYPES[c.type]}{c.ville ? ` · ${c.ville}` : ''}{c.region ? ` · ${c.region}` : ''}</span>
+          <span style={{ fontSize: 14 }}>{TYPES[c.type]}{c.ville && ` · vers ${c.ville}`}{c.region && ` · région ${c.region}`}</span>
           {c.km !== null && <span style={{ fontSize: 14, fontWeight: 800 }}>{`À ${texteDistance(c.km)} environ, à vol d’oiseau`}</span>}
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 4 }}>
             {c.tel && <a href={`tel:${c.tel}`} style={{ ...bouton, background: '#FFDAD9', display: 'flex', alignItems: 'center' }}>Appeler</a>}

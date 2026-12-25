@@ -25,7 +25,7 @@ Le nom de fichier renvoie à `design/ecrans/<nom>.html`.
 | Grossesse | /grossesse/suivi, /grossesse/naissance | Suivi, Naissance | pages |
 | Naissance | /naissance/bebe, /naissance/moral, /naissance/signes | PostBebe, Moral, PostSignes | pages |
 | Perte | /perte, /perte/corps, /perte/ressenti | Perte, PerteCorps, PerteSoutien | entrée discrète depuis Suivi |
-| Aide | /aide, /aide/signes, /aide/proche, /aide/soutien | Aide, Signes, Proche, Soutien | accessible partout ; liens `tel:` |
+| Aide | /aide, /aide/centres, /aide/signes, /aide/proche, /aide/soutien | Aide, Centres, Signes, Proche, Soutien | accessible partout ; Centres marche sans réseau ; liens `tel:` |
 | Explorer | /tabs/explorer, .../article, .../nutrition | Explorer, Article, Nutrition | pages |
 | Moi | /tabs/moi, .../rappels, .../confidentialite | Profil, Rappels, Reglages | pages |
 | Moi | feuille / plein écran | Supprimer, Code | confirmation ; verrouillage simulé (code 1234) |

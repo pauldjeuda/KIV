@@ -29,6 +29,9 @@ Je la place dans `src/data/codeMail.ts` (`URL_SERVICE_CODE`), je publie, et le c
 
 Si vous modifiez `Code.gs` plus tard : **Déployer**, **Gérer les déploiements**, crayon, **Nouvelle version**.
 
+## Contre les robots
+Voir `docs/ANTI-ROBOT.md`.
+
 ## Comment ça marche
 1. L'application envoie l'adresse au script, qui crée un code et envoie l'e-mail aux couleurs de Kiva.
 2. Vous saisissez le code. Le script le vérifie (il n'en garde que l'empreinte) et renvoie un « jeton » signé avec votre compte de service.
