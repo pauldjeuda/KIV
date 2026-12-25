@@ -15,7 +15,17 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with: { node-version: 22 }
-      - run: node scripts/centres.mjs
+      - name: Télécharger et trier l'extrait d'OpenStreetMap
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
+          mkdir -p "$RUNNER_TEMP/osm" && cd "$RUNNER_TEMP/osm"
+          curl -fsSL --retry 5 -o cm.pbf https://download.geofabrik.de/africa/cameroon-latest.osm.pbf && ls -lh cm.pbf
+          trier() { osmium tags-filter -O -o t.pbf cm.pbf "${@:2}" && osmium export -O -f geojson -o "$1.geojson" t.pbf; }
+          trier soins nwr/amenity=hospital,clinic,doctors nwr/healthcare=hospital,clinic,centre,center,doctor,midwife,birthing_centre,birthing_center,health_post,dispensary
+          trier villes n/place=city,town
+          trier regions r/admin_level=4
+          ls -lh *.geojson
+      - run: node scripts/centres.mjs "$RUNNER_TEMP/osm"
       - name: Ajouter la liste à la branche
         run: |
           git add src/content/donnees/centres.json

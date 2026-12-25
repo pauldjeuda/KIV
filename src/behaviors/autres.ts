@@ -442,7 +442,7 @@ const Soutien: Behavior = (root) => {
 };
 
 /** [NOUVEAU] « Ma maternité » : nom et téléphone gardés ici, donc visibles sans réseau ; la carte demande une connexion. */
-const Aide: Behavior = (root) => {
+const Aide: Behavior = (root, { router }) => {
   const ref = byText(root, 'a', /^J.ai un symptôme/)[0]; if (!ref) return;
   let c = document.createElement('div');
   const modifier = async () => {
@@ -456,7 +456,7 @@ const Aide: Behavior = (root) => {
   };
   const render = () => {
     const l = getState().lieu;
-    const n = carte({ bg: '#CDD9CE', titre: l ? l.nom : 'Ma maternité', texte: l ? (l.tel || 'Aucun numéro noté') : 'Notez où aller en cas de besoin : ce sera visible même sans réseau.', boutons: [...(l?.tel ? [['Appeler', () => { window.location.href = `tel:${l.tel}`; }] as [string, () => void]] : []), [l ? 'Modifier' : 'Noter', () => { void modifier(); }], ['Chercher sur la carte', () => { void ouvrirLien('https://www.google.com/maps/search/?api=1&query=centre+de+sant%C3%A9+maternit%C3%A9'); }]] });
+    const n = carte({ bg: '#CDD9CE', titre: l ? l.nom : 'Ma maternité', texte: l ? (l.tel || 'Aucun numéro noté') : 'Notez où aller en cas de besoin : ce sera visible même sans réseau.', boutons: [...(l?.tel ? [['Appeler', () => { window.location.href = `tel:${l.tel}`; }] as [string, () => void]] : []), [l ? 'Modifier' : 'Noter', () => { void modifier(); }], ['Chercher un centre de santé', () => router.push('/aide/centres', 'forward')]] });
     if (c.parentElement) c.replaceWith(n); else ref.before(n); c = n as HTMLDivElement;
   };
   render(); const un = subscribe(render);

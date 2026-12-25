@@ -6,10 +6,14 @@ import type { CapacitorConfig } from '@capacitor/cli';
 const firebaseIos = existsSync('ios/App/App/GoogleService-Info.plist');
 const modules = Object.keys(JSON.parse(readFileSync('package.json', 'utf8')).dependencies as Record<string, string>);
 
+// Avec les comptes : seulement le module de Google. Le module de Facebook, inclus d'office sinon, n'a rien à faire dans une application de santé.
+const spm = firebaseIos ? { experimental: { ios: { spm: { swiftToolsVersion: '6.1', packageTraits: { '@capacitor-firebase/authentication': ['Google'] } } } } } : {};
+
 const config: CapacitorConfig = {
   appId: 'cm.kiva.app',
   appName: 'Kiva',
   webDir: 'dist',
+  ...spm,
   android: { backgroundColor: '#FEFAEF', zoomEnabled: true },
   ios: { backgroundColor: '#FEFAEF', zoomEnabled: true, ...(firebaseIos ? {} : { includePlugins: modules.filter((m) => !m.startsWith('@capacitor-firebase/')) }) },
   plugins: {

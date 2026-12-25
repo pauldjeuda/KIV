@@ -5,4 +5,7 @@
     <string name="package_name">cm.kiva.app</string>
     <string name="custom_url_scheme">cm.kiva.app</string>
     <string name="nom_discret">Notes</string>
+    <string name="widget_noter">Noter</string>
+    <string name="raccourci_aide">Aide</string>
+    <string name="nom_widget">Date et note</string>
 </resources>

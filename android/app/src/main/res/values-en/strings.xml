@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="widget_noter">Log</string>
+    <string name="raccourci_aide">Help</string>
+    <string name="nom_widget">Date and note</string>
+</resources>

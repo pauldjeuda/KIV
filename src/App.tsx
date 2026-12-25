@@ -11,6 +11,7 @@ import AppRoutes from './AppRoutes';
 import ToastHost from './components/ToastHost';
 import WaitHost from './components/WaitHost';
 import LockWatcher from './components/LockWatcher';
+import RaccourciWatcher from './components/RaccourciWatcher';
 import ReseauWatcher from './components/ReseauWatcher';
 import EcritureHost from './components/EcritureHost';
 import PromptHost from './components/PromptHost';
@@ -25,6 +26,7 @@ export default function App() {
       <IonReactRouter>
         <AppRoutes />
         <LockWatcher />
+        <RaccourciWatcher />
         <ReseauWatcher />
         <SelecteurLangue />
       </IonReactRouter>

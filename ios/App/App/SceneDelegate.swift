@@ -12,6 +12,17 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         window?.makeKeyAndVisible()
 
         SceneDelegateProxy.shared.scene(scene, willConnectTo: session, options: connectionOptions)
+        if let r = connectionOptions.shortcutItem { ouvrir(r) }
+    }
+
+    /// Appui long sur l'icône (« Noter », « Aide ») : même chemin que le widget. Le code reste demandé.
+    private func ouvrir(_ r: UIApplicationShortcutItem) {
+        guard let url = URL(string: "kiva://ouvrir/" + r.type) else { return }
+        _ = ApplicationDelegateProxy.shared.application(UIApplication.shared, open: url, options: [:])
+    }
+    func windowScene(_ windowScene: UIWindowScene, performActionFor shortcutItem: UIApplicationShortcutItem, completionHandler: @escaping (Bool) -> Void) {
+        ouvrir(shortcutItem)
+        completionHandler(true)
     }
 
     /// Dans la liste des applications récentes, un écran uni cache les données.

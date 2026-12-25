@@ -1,7 +1,8 @@
-import { DICT, MOTIFS } from './en';
+import { DICT as ANGLAIS, MOTIFS as MOTIFS_ANGLAIS } from './en';
+import { LOCALE, type FichierLangue } from './lang';
 
 /**
- * Traduction de l'interface : les écrans sont écrits en français ; en anglais, chaque texte affiché est remplacé
+ * Traduction de l'interface : les écrans sont écrits en français ; dans une autre langue, chaque texte affiché est remplacé
  * par sa traduction (dictionnaire exact, puis modèles avec {} pour les textes qui contiennent un nombre ou un nom).
  * Un texte sans traduction reste en français (jamais de texte vide) et est noté dans `window.__nonTraduits`.
  */
@@ -10,10 +11,18 @@ const JOURS: Record<string, string> = { dimanche: 'Sunday', lundi: 'Monday', mar
 const ABR: Record<string, string> = { janv: 'Jan', févr: 'Feb', avr: 'Apr', juil: 'Jul', sept: 'Sep', oct: 'Oct', nov: 'Nov', déc: 'Dec', lun: 'Mon', mar: 'Tue', mer: 'Wed', jeu: 'Thu', ven: 'Fri', sam: 'Sat', dim: 'Sun' };
 
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const modeles = MOTIFS.map(([fr, en]) => {
-  const parts = fr.split('{}');
-  return { re: new RegExp('^' + parts.map(esc).join('([\\s\\S]*?)') + '$'), en };
-});
+type Modele = { re: RegExp; en: string };
+const modele = ([fr, en]: readonly [string, string]): Modele => ({ re: new RegExp('^' + fr.split('{}').map(esc).join('([\\s\\S]*?)') + '$'), en });
+const VIDE: Record<string, string> = Object.create(null);
+let dict: Record<string, string>, modeles: Modele[], anglais: boolean;
+/** La langue camerounaise passe d'abord ; ce qui lui manque reste dans sa langue de base (anglais ou français). */
+export function preparer(l: FichierLangue | null) {
+  anglais = !l || l.base === 'en';
+  const paires = Object.entries(l?.textes ?? {}).filter(([, v]) => v.trim());
+  dict = Object.assign(Object.create(null), anglais ? ANGLAIS : VIDE, Object.fromEntries(paires.filter(([k]) => !k.includes('{}'))));
+  modeles = [...paires.filter(([k]) => k.includes('{}')).map(modele), ...(anglais ? MOTIFS_ANGLAIS.map(modele) : [])];
+}
+preparer(LOCALE);
 
 /** Dates écrites par l'application (« 5 décembre 2026 », « Mardi 12 », « mai 2026 ») : on remplace les noms de mois et de jours. */
 function dates(s: string): string | null {
@@ -31,7 +40,7 @@ export function traduire(texte: string): string | null {
 }
 
 function coeur(c: string): string | null {
-  const exact = DICT[c];
+  const exact = dict[c];
   if (exact !== undefined) return exact;
   // détail d'une saisie (« Règles : Flux moyen · brun ») : chaque morceau est traduit séparément
   if (c.length < 200 && c.includes(' · ')) {
@@ -52,6 +61,7 @@ function coeur(c: string): string | null {
     const morceaux = c.split(', '); const out = morceaux.map((x) => coeur(x) ?? x);
     if (out.some((x, i) => x !== morceaux[i])) return out.join(', ');
   }
+  if (!anglais) return null; // langue de base française : les dates restent en français
   const d = dates(c);
   if (d) return d;
   const ab = ABR[c.toLowerCase().replace(/\.$/, '')];

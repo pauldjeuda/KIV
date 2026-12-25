@@ -41,6 +41,7 @@ export const ROUTES: Record<string, string> = {
   PerteSoutien: '/perte/ressenti',
   Aide: '/aide',
   Signes: '/aide/signes',
+  Centres: '/aide/centres',
   Proche: '/aide/proche',
   Soutien: '/aide/soutien',
   Explorer: '/tabs/explorer',

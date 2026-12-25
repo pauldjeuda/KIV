@@ -4,6 +4,7 @@ import { estAnglais } from '../i18n/lang';
 
 /** Lecture à voix haute avec la voix du téléphone : rien n'est envoyé, et cela marche sans réseau si la voix est installée. */
 let jeton = 0;
+// aucune voix de téléphone ne parle ces langues : on garde celle de la langue de base
 const lang = () => (estAnglais ? 'en-US' : 'fr-FR');
 const web = () => (typeof window !== 'undefined' && 'speechSynthesis' in window ? window.speechSynthesis : null);
 export const voixPossible = () => Capacitor.isNativePlatform() || !!web();

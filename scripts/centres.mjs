@@ -1,27 +1,20 @@
 // Liste des centres de santé du Cameroun, embarquée dans l'application pour marcher sans réseau.
-// Source : OpenStreetMap (© les contributeurs d'OpenStreetMap, licence ODbL), par l'API publique Overpass.
-// Lancé par GitHub (.github/workflows/centres.yml). Usage : node scripts/centres.mjs
+// Source : OpenStreetMap (© les contributeurs d'OpenStreetMap, licence ODbL), extrait du Cameroun publié par Geofabrik.
+// Lancé par GitHub (.github/workflows/centres.yml), qui prépare les trois fichiers GeoJSON. Usage : node scripts/centres.mjs <dossier>
 import fs from 'fs';
-const SERVEURS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
-const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
-async function demander(q) {
-  for (let essai = 0; essai < 9; essai++) {
-    try {
-      const r = await fetch(SERVEURS[essai % SERVEURS.length], { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'Kiva (github.com/pauldjeuda/KIV)' }, signal: AbortSignal.timeout(240000) });
-      if (r.ok) { const j = await r.json(); if (!j.remark) return j.elements; console.log('remarque', j.remark); } else console.log(r.status, SERVEURS[essai % SERVEURS.length]);
-    } catch (e) { console.log('essai', essai, String(e)); }
-    await attendre(15000 * (essai + 1));
-  }
-  throw new Error('Overpass ne répond pas');
-}
-const T = '[out:json][timeout:200];', CM = 'area["ISO3166-1"="CM"][admin_level=2]->.c;';
-const SOINS = (z) => `(nwr[amenity~"^(hospital|clinic|doctors)$"](area.${z});nwr[healthcare~"^(hospital|clinic|centre|center|doctor|midwife|birthing_centre|birthing_center|health_post|dispensary)$"](area.${z}););`;
-const bruts = await demander(`${T}${CM}${SOINS('c')}out center tags;`);
-const villes = (await demander(`${T}${CM}node[place~"^(city|town)$"](area.c);out;`)).filter((v) => v.tags?.name).map((v) => ({ n: v.tags['name:fr'] ?? v.tags.name, a: v.lat, o: v.lon }));
-const regions = (await demander(`${T}${CM}rel[boundary=administrative][admin_level=4](area.c);out tags;`)).filter((r) => r.tags?.name).map((r) => ({ id: r.id, n: (r.tags['name:fr'] ?? r.tags.name).replace(/^R[ée]gion d[ue]( l[a’'])? ?/i, '') }));
+const dossier = process.argv[2] ?? '.';
+const lire = (f) => JSON.parse(fs.readFileSync(`${dossier}/${f}.geojson`, 'utf8')).features;
+const points = (g) => (g.type === 'Point' ? [g.coordinates] : g.type === 'LineString' ? g.coordinates : g.type === 'Polygon' ? g.coordinates[0] : g.type === 'MultiPolygon' ? g.coordinates[0][0] : []);
+/** Milieu du bâtiment (ou le point lui-même), en [longitude, latitude]. */
+const milieu = (g) => { const p = points(g); if (!p.length) return null; const xs = p.map((x) => x[0]), ys = p.map((x) => x[1]); return [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2]; };
+const dansAnneau = (x, y, a) => { let d = false; for (let i = 0, j = a.length - 1; i < a.length; j = i++) if ((a[i][1] > y) !== (a[j][1] > y) && x < ((a[j][0] - a[i][0]) * (y - a[i][1])) / (a[j][1] - a[i][1]) + a[i][0]) d = !d; return d; };
+const dans = (x, y, g) => (g.type === 'Polygon' ? [g.coordinates] : g.coordinates).some((p) => dansAnneau(x, y, p[0]) && !p.slice(1).some((t) => dansAnneau(x, y, t)));
+
+const bruts = lire('soins');
+const villes = lire('villes').filter((v) => v.properties.name && v.geometry.type === 'Point').map((v) => ({ n: v.properties['name:fr'] ?? v.properties.name, a: v.geometry.coordinates[1], o: v.geometry.coordinates[0] }));
+const regions = lire('regions').filter((r) => r.properties.admin_level === '4' && r.properties.boundary === 'administrative' && r.properties.name && /Polygon/.test(r.geometry.type) && /^CM/.test(r.properties['ISO3166-2'] ?? 'CM'))
+  .map((r) => ({ n: (r.properties['name:fr'] ?? r.properties.name).replace(/^R[ée]gion d(e l[a’']|u|e) ?/i, ''), g: r.geometry }));
 console.log('bruts', bruts.length, 'villes', villes.length, 'régions', regions.map((r) => r.n).join(', '));
-const region = new Map();
-for (const [i, r] of regions.entries()) { for (const e of await demander(`${T}area(${3600000000 + r.id})->.r;${SOINS('r')}out ids;`)) region.set(e.type + e.id, i); await attendre(3000); }
 
 const rad = Math.PI / 180;
 const km = (a, o, a2, o2) => { const x = Math.sin(((a2 - a) * rad) / 2) ** 2 + Math.cos(a * rad) * Math.cos(a2 * rad) * Math.sin(((o2 - o) * rad) / 2) ** 2; return 12742 * Math.asin(Math.sqrt(x)); };
@@ -32,11 +25,11 @@ const type = (t) => (t.amenity === 'hospital' || t.healthcare === 'hospital' ? '
 const tel = (t) => { for (const x of (t.phone ?? t['contact:phone'] ?? t['contact:mobile'] ?? '').split(/[;,/]/)) { const n = x.replace(/\D/g, '').replace(/^(00)?237/, ''); if (/^[62]\d{8}$/.test(n)) return '+237' + n; } return ''; };
 const l = [];
 for (const e of bruts) {
-  const t = e.tags ?? {}, a = e.lat ?? e.center?.lat, o = e.lon ?? e.center?.lon, n = (t['name:fr'] ?? t.name ?? '').replace(/\s+/g, ' ').trim();
+  const t = e.properties, m = milieu(e.geometry), a = m?.[1], o = m?.[0], n = (t['name:fr'] ?? t.name ?? '').replace(/\s+/g, ' ').trim();
   if (n.length < 3 || a === undefined || t.disused || t['disused:amenity'] || t.abandoned || t.veterinary) continue;
   if (l.some((x) => norme(x[0]) === norme(n) && km(x[2], x[3], a, o) < 0.4)) continue;
   const v = villes.map((x) => ({ n: x.n, d: km(x.a, x.o, a, o) })).sort((x, y) => x.d - y.d)[0];
-  l.push([n.slice(0, 80), type({ ...t, name: n }), +a.toFixed(4), +o.toFixed(4), tel(t), t['addr:city'] ?? (v && v.d < 40 ? v.n : ''), region.get(e.type + e.id) ?? -1]);
+  l.push([n.slice(0, 80), type({ ...t, name: n }), +a.toFixed(4), +o.toFixed(4), tel(t), t['addr:city'] ?? (v && v.d < 40 ? v.n : ''), regions.findIndex((r) => dans(o, a, r.g))]);
 }
 l.sort((x, y) => x[6] - y[6] || x[5].localeCompare(y[5]) || x[0].localeCompare(y[0]));
 if (l.length < 300) throw new Error(`Seulement ${l.length} centres : liste refusée, l'ancienne est gardée`);

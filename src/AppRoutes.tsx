@@ -40,7 +40,7 @@ function DemoScreen() {
 // Routes sans logique propre : l'écran de la maquette tel quel.
 const PLAIN = ['Bienvenue', 'Confidentialite', 'Ensemble', 'Objectif', 'Compte', 'Connexion', 'CreerCompte', 'Recuperation', 'PermNotif',
   'Saisie', 'Regles', 'Symptomes', 'Humeur', 'Enregistre', 'Quitter', 'Bebe', 'Semaine', 'Semaines', 'Suivi', 'Naissance',
-  'Contractions', 'Politique', 'PostBebe', 'Carnet', 'Moral', 'PostSignes', 'Perte', 'PerteCorps', 'PerteSoutien', 'Aide', 'Signes', 'Proche', 'Soutien',
+  'Contractions', 'Politique', 'PostBebe', 'Carnet', 'Moral', 'PostSignes', 'Perte', 'PerteCorps', 'PerteSoutien', 'Aide', 'Centres', 'Signes', 'Proche', 'Soutien',
   'Code', 'HorsLigne', 'Erreur', 'MiseAJour'];
 
 // Galerie des écrans : en développement seulement. IonRouterOutlet n'accepte que des <Route> : jamais `false` ni `null` comme enfant

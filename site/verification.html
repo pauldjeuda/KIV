@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Vérification · Kiva</title>
+<style>body{margin:0;background:#FEFAEF;color:#121F49;font:15px/1.5 system-ui,sans-serif;display:flex;justify-content:center;align-items:center;min-height:88px}</style></head>
+<body><div id="c"></div>
+<script>
+// Ouverte dans l'application Kiva seulement (docs/ANTI-ROBOT.md). Elle ne reçoit et ne garde rien : elle transmet le résultat du contrôle.
+var ORIGINES = ['https://localhost', 'capacitor://localhost'];
+function dire(m) { if (window.parent !== window) ORIGINES.forEach(function (o) { window.parent.postMessage(m, o); }); }
+function panne() { dire({ kiva: 'echec' }); }
+function pret() {
+  var cle = new URLSearchParams(location.search).get('k') || '';
+  if (!/^[0-9A-Za-z_-]{10,60}$/.test(cle)) { panne(); return; }
+  turnstile.render('#c', { sitekey: cle, action: 'code', theme: 'light', language: 'auto', size: 'flexible',
+    callback: function (j) { dire({ kiva: 'jeton', jeton: j }); }, 'error-callback': panne });
+}
+</script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=pret" async defer onerror="panne()"></script>
+</body></html>

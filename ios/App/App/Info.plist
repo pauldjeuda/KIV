@@ -65,7 +65,26 @@
 	<key>NSFaceIDUsageDescription</key>
 	<string>Kiva peut utiliser Face ID pour ouvrir l’application à la place de votre code.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Votre position sert seulement à préparer le message que vous envoyez à vos proches en cas de besoin.</string>
+	<string>Votre position sert à trouver les centres de santé proches et à préparer le message que vous envoyez à vos proches. Kiva ne la garde pas.</string>
+	<key>UIApplicationShortcutItems</key>
+	<array>
+		<dict>
+			<key>UIApplicationShortcutItemType</key>
+			<string>saisie</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Noter</string>
+			<key>UIApplicationShortcutItemIconType</key>
+			<string>UIApplicationShortcutIconTypeAdd</string>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemType</key>
+			<string>aide</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Aide</string>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>phone</string>
+		</dict>
+	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
 </dict>

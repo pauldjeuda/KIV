@@ -7,7 +7,9 @@
  * Réglages à créer dans « Paramètres du projet » > « Propriétés du script » :
  *   SA_EMAIL = l'adresse du compte de service Firebase (client_email du fichier JSON)
  *   SA_KEY   = la clé privée du compte de service (private_key du fichier JSON, avec les -----BEGIN/END-----)
+ *   TURNSTILE_SECRET = (facultatif) la clé secrète Cloudflare : sans jeton valable, aucun e-mail ne part (docs/ANTI-ROBOT.md)
  */
+var PAGE_VERIFICATION = 'pauldjeuda.github.io';
 var CODE_LONGUEUR = 6;
 var VALIDITE_S = 600;          // le code vaut 10 minutes
 var ESSAIS_MAX = 5;            // 5 essais, puis le code est annulé
@@ -22,13 +24,24 @@ function doPost(e) {
     var d = JSON.parse(e.postData.contents);
     var email = String(d.email || '').trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || email.length > 120) r = { ok: false, erreur: 'email' };
-    else if (d.action === 'envoyer') r = envoyer_(email);
+    else if (d.action === 'envoyer') r = humain_(d.jeton) ? envoyer_(email) : { ok: false, erreur: 'robot' };
     else if (d.action === 'verifier') r = verifier_(email, String(d.code || ''));
     else r = { ok: false, erreur: 'action' };
   } catch (err) { r = { ok: false, erreur: 'technique' }; }
   return ContentService.createTextOutput(JSON.stringify(r)).setMimeType(ContentService.MimeType.JSON);
 }
 function doGet() { return ContentService.createTextOutput('Kiva : service de code par e-mail actif.'); }
+
+/** Demande à Cloudflare si le jeton est bon. Un jeton ne sert qu'une fois. En cas de doute : non. */
+function humain_(jeton) {
+  var cle = PropertiesService.getScriptProperties().getProperty('TURNSTILE_SECRET');
+  if (!cle) return true; // protection pas encore activée
+  if (typeof jeton !== 'string' || !jeton || jeton.length > 2048) return false;
+  var r = JSON.parse(UrlFetchApp.fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'post', payload: { secret: cle, response: jeton }, muteHttpExceptions: true }).getContentText());
+  return r.success === true && r.action === 'code' && r.hostname === PAGE_VERIFICATION;
+}
+/** À lancer une fois dans l'éditeur (Exécuter) : Google demande alors l'autorisation de joindre Cloudflare. */
+function autoriser() { UrlFetchApp.fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'post', payload: {}, muteHttpExceptions: true }); }
 
 function sha_(s) { return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s, Utilities.Charset.UTF_8).map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join(''); }
 function aleatoire_() { // nombre aléatoire à partir d'un identifiant unique

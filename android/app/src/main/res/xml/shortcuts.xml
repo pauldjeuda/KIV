@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Appui long sur l'icône : des mots neutres, aucune donnée. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="noter" android:enabled="true" android:icon="@drawable/raccourci_noter" android:shortcutShortLabel="@string/widget_noter">
+        <intent android:action="android.intent.action.VIEW" android:data="kiva://ouvrir/saisie" android:targetPackage="cm.kiva.app" android:targetClass="cm.kiva.app.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="aide" android:enabled="true" android:icon="@drawable/raccourci_aide" android:shortcutShortLabel="@string/raccourci_aide">
+        <intent android:action="android.intent.action.VIEW" android:data="kiva://ouvrir/aide" android:targetPackage="cm.kiva.app" android:targetClass="cm.kiva.app.MainActivity" />
+    </shortcut>
+</shortcuts>

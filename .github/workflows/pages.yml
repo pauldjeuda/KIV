@@ -1,0 +1,18 @@
+name: Pages web
+# Met en ligne le dossier « site » (politique, suppression de compte, vérification anti-robot).
+# À activer une fois : Settings > Pages > Source : GitHub Actions. Puis Actions > Pages web > Run workflow.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  pages:
+    runs-on: ubuntu-latest
+    environment: github-pages
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/upload-pages-artifact@v4
+        with: { path: site }
+      - uses: actions/deploy-pages@v4

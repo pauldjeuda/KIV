@@ -1,6 +1,7 @@
 import { Capacitor, CapacitorHttp } from '@capacitor/core';
 import { FirebaseAuthentication } from '@capacitor-firebase/authentication';
 import type { Compte, Resultat } from './auth';
+import { verifierHumain } from './robot';
 import { comptesInclus, COMPTES_IPHONE } from './plateforme';
 
 /**
@@ -25,6 +26,7 @@ const MESSAGES: Record<string, string> = {
   email: 'Cette adresse e-mail ne semble pas correcte.',
   attendre: 'Un code vient d’être envoyé. Patientez une minute avant d’en demander un autre.',
   trop: 'Trop de demandes pour cette adresse. Réessayez dans une heure.',
+  robot: 'La vérification n’a pas abouti. Réessayez, ou utilisez le mot de passe ou Google.',
   quota: 'Le service est très sollicité aujourd’hui. Réessayez demain, ou utilisez le mot de passe ou Google.',
   expire: 'Ce code a expiré. Demandez-en un nouveau.',
   faux: MESSAGE_CODE_FAUX,
@@ -56,7 +58,9 @@ export async function demanderCode(email: string): Promise<Resultat> {
   // aucun code n'est envoyé si la connexion ne peut pas aboutir ensuite
   if (!comptesInclus()) return { ok: false, message: COMPTES_IPHONE, annule: false };
   const e = email.trim().toLowerCase();
-  const r = await appeler({ action: 'envoyer', email: e });
+  const jeton = await verifierHumain();
+  if (jeton === null) return { ok: false, message: MESSAGES.robot, annule: false };
+  const r = await appeler({ action: 'envoyer', email: e, ...(jeton ? { jeton } : {}) });
   if (!r.ok) return { ok: false, message: message(r.erreur), annule: false };
   enAttente = e;
   return { ok: true, valeur: undefined };

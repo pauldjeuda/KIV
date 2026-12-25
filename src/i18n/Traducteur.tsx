@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { estAnglais } from './lang';
+import { LANG, estTraduit } from './lang';
 import { noterNonTraduit, traduire } from './traduire';
 
 /** Texte français d'origine de chaque texte traduit (les comportements des écrans cherchent par texte français). */
@@ -37,11 +37,11 @@ function parcourir(racine: Node) {
   [racine as Element, ...els].forEach((e) => ATTRS.forEach((a) => e.hasAttribute?.(a) && attr(e, a)));
 }
 
-/** Traduit tout ce qui s'affiche (et ce qui s'affichera plus tard) quand la langue est l'anglais. */
+/** Traduit tout ce qui s'affiche (et ce qui s'affichera plus tard) quand la langue n'est pas le français. */
 export default function Traducteur() {
   useEffect(() => {
-    if (!estAnglais) return;
-    document.documentElement.lang = 'en';
+    if (!estTraduit) return;
+    document.documentElement.lang = LANG;
     parcourir(document.body);
     const obs = new MutationObserver((ms) => {
       for (const m of ms) {
