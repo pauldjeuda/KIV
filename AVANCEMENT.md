@@ -332,3 +332,8 @@ Suite du document « Ce qui manque et ce qui peut être amélioré ». Contient 
 - **Centres de santé** (`/aide/centres`) : liste embarquée, tirée d'OpenStreetMap, avec recherche, région et distance. Se rafraîchit avec Actions > « Liste des centres de santé ». Elle est incomplète : l'écran le dit.
 - **Comptes iPhone** : activés, le fichier Firebase est en place (`docs/IPHONE.md`) ; à essayer sur un vrai iPhone.
 - **Robots** : contrôle Cloudflare Turnstile, éteint tant que les clés ne sont pas créées (`docs/ANTI-ROBOT.md`).
+
+## Notifications (branche `corrections/solide`)
+- Rappels calculés sur le téléphone selon la situation, heure au choix, relance si un vaccin ou un rendez-vous n'est pas coché, rappel d'essai. Android n'ouvre plus l'écran « Alarmes et rappels ».
+- « Nouvelles de Kiva » : annonces générales par Firebase, éteintes au départ, Android seulement. Voir `docs/NOTIFICATIONS.md`.
+

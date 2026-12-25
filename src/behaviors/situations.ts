@@ -158,7 +158,7 @@ export async function choisirContraception(): Promise<boolean> {
   setState({ contraception: c, ...(arret ? { cycleDepuis: t } : {}), ...(c && hormonale(c) && getState().mode === 'conception' ? { mode: 'cycle' as const } : {}) });
   const rappelPossible = !!c && (c.methode === 'pilule' || !!c.prochain);
   if (!rappelPossible) { setState({ rappels: { ...getState().rappels, [KEYS.contraception]: false } }); showToast('Contraception enregistrée'); return true; }
-  const oui = await askConfirm({ title: 'Vous le rappeler ?', text: c!.methode === 'pilule' ? 'Une notification discrète, chaque soir à 20 h 30.' : 'Une notification discrète, avant la date et le jour même.', ok: 'Oui, me rappeler' });
+  const oui = await askConfirm({ title: 'Vous le rappeler ?', text: c!.methode === 'pilule' ? 'Une notification discrète, chaque jour vers 20 h 30. L’heure se change dans « Mes rappels ».' : 'Une notification discrète, avant la date et le jour même.', ok: 'Oui, me rappeler' });
   const ok = oui && (await askNotificationPermission());
   if (oui && !ok) showToast('Autorisez les notifications dans les réglages du téléphone'); else showToast('Contraception enregistrée');
   setState({ rappels: { ...getState().rappels, [KEYS.contraception]: ok } });

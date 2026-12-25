@@ -13,7 +13,7 @@ export const FICHE_VIDE: Fiche = { naissance: null, vaccins: {}, mesures: [], vi
 const CLES = Object.keys(FICHE_VIDE) as (keyof Fiche)[];
 export const ficheDe = (s: Fiche): Fiche => Object.fromEntries(CLES.map((k) => [k, s[k]])) as Fiche;
 const remplie = (f: Fiche) => !!f.naissance || !!f.mesures.length || !!f.visites.length || !!f.bebeLog.length || !!Object.keys(f.vaccins).length;
-type Etat = Fiche & { enfants: Enfant[] };
+export type Etat = Fiche & { enfants: Enfant[] };
 
 /** Fiches qu'on peut encore afficher (sans celles dont le suivi est arrêté). */
 export const autresSuivis = (s: Etat) => s.enfants.filter((e) => !e.clos);

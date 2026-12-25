@@ -14,7 +14,7 @@ import { origine } from '../i18n/Traducteur';
 import { goTo } from './go';
 import { lock, Code } from './verrou';
 import { askNotificationPermission, syncNotifications } from '../data/notifs';
-import { flagsOf, KEYS } from '../domain/reminders';
+import { KEYS } from '../domain/reminders';
 import { demanderCode, masquer, verifierCode } from '../data/codeMail';
 import { normalizePhone } from '../domain/sms';
 import { exportData } from '../data/exporter';
@@ -74,7 +74,7 @@ const Profil: Behavior = (root, { router }) => {
     const st = getState();
     const row = (re: RegExp) => byText(root, 'a', re)[0]?.querySelectorAll('span span')[1] as HTMLElement | undefined;
     const proches = row(/^Mes proches/); if (proches) proches.textContent = st.contacts.length ? `${st.contacts.length} personne${st.contacts.length > 1 ? 's' : ''} de confiance` : 'Aucun proche ajouté';
-    const n = Object.values(flagsOf(st.rappels)).filter(Boolean).length;
+    const n = Object.values(KEYS).filter((k) => st.rappels[k]).length;
     const rap = row(/^Mes rappels/); if (rap) rap.textContent = n ? `${n} rappel${n > 1 ? 's' : ''} actif${n > 1 ? 's' : ''}` : 'Aucun rappel actif';
     const h1 = root.querySelector('h1'); if (h1) h1.textContent = st.prenom ? `Bonjour, ${st.prenom}` : 'Bonjour';
   };
@@ -182,8 +182,7 @@ const Rappels: Behavior = (root, { router }) => {
   }, true);
   const save = byText(root, 'a', /^Enregistrer/)[0];
   if (save) offs.push(intercept(save, async () => {
-    const f = flagsOf(getState().rappels);
-    if (f.regles || f.humeur || f.eau || getState().rappels[KEYS.rdv]) {
+    if (Object.entries(getState().rappels).some(([k, v]) => v && k.startsWith('rappel:'))) {
       const ok = await askNotificationPermission();
       if (!ok) { showToast('Autorisez les notifications dans les réglages du téléphone'); return; }
     }

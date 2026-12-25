@@ -19,7 +19,7 @@ export function planReminders(f: Flags, an: Analysis, today: string, hhmmNow: st
   return out;
 }
 
-export const KEYS = { regles: 'rappel:Mes prochaines règles', humeur: 'rappel:Noter mon humeur', eau: 'rappel:Boire de l’eau', rdv: 'rappel:Rendez-vous médicaux', vaccins: 'rappel:Vaccins du bébé', contraception: 'rappel:Ma contraception' } as const;
+export const KEYS = { regles: 'rappel:Mes prochaines règles', humeur: 'rappel:Noter mon humeur', eau: 'rappel:Boire de l’eau', rdv: 'rappel:Rendez-vous médicaux', vaccins: 'rappel:Vaccins du bébé', contraception: 'rappel:Ma contraception', grossesse: 'rappel:Ma grossesse', suites: 'rappel:Mes visites après la naissance', complements: 'rappel:Mes compléments', fertiles: 'rappel:Mes jours fertiles', bilan: 'rappel:Mon point du mois' } as const;
 export const flagsOf = (r: Record<string, boolean>): Flags => ({ regles: !!r[KEYS.regles], humeur: !!r[KEYS.humeur], eau: !!r[KEYS.eau] });
 
 /** Rendez-vous notés dans « Mon suivi » : la veille à 18 h, ou le matin même à 7 h si la veille est passée. Numéros 200 à 219, les 20 prochains. */

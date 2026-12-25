@@ -96,6 +96,11 @@ export type State = {
   onboarded: boolean;
   entries: Entry[];
   rappels: Record<string, boolean>;
+  /** heure choisie (HH:MM) des rappels de chaque jour */
+  heures: Record<string, string>;
+  /** accord pour les annonces générales envoyées par Firebase ; et identifiant encore à effacer chez Google */
+  nouvelles: boolean;
+  nouvellesAEffacer: boolean;
   code: boolean;
   objectif: string;
   /** « Je ne m'en souviens pas » : le calendrier s'ouvre sans règles notées. */
@@ -103,11 +108,11 @@ export type State = {
 };
 
 const KEY = 'kiva.state';
-export const DEFAULTS: State = { mode: 'cycle', lmp: null, semaineVue: null, valise: [], rdv: [], questions: [], naissance: null, bebeLog: [], vaccins: {}, mesures: [], visites: [], moral: [], ressenti: '', enfants: [], enfantId: 0, enfantNom: '', enfantTerme: null, enfantSexe: null, termeSource: null, termeDecalage: 0, bebes: null, grossesses: [], contraception: null, mesuresMere: [], mouvements: [], soinsMere: [], contractions: [], lieu: null, aideProposee: null, etape: null, allaitement: null, natures: {}, finRegles: {}, perte: null, masquerBebe: false, cycleDepuis: null, ouvrirPerte: false, contacts: [], sageFemme: '', prenom: '', intimite: false, empreinte: false, sauvegarde: false, sauvegardeLe: null, compte: null, iconeDiscrete: false, onboarded: false, entries: [], rappels: {}, code: false, objectif: 'cycle', calendrierOuvert: false };
+export const DEFAULTS: State = { mode: 'cycle', lmp: null, semaineVue: null, valise: [], rdv: [], questions: [], naissance: null, bebeLog: [], vaccins: {}, mesures: [], visites: [], moral: [], ressenti: '', enfants: [], enfantId: 0, enfantNom: '', enfantTerme: null, enfantSexe: null, termeSource: null, termeDecalage: 0, bebes: null, grossesses: [], contraception: null, mesuresMere: [], mouvements: [], soinsMere: [], contractions: [], lieu: null, aideProposee: null, etape: null, allaitement: null, natures: {}, finRegles: {}, perte: null, masquerBebe: false, cycleDepuis: null, ouvrirPerte: false, contacts: [], sageFemme: '', prenom: '', intimite: false, empreinte: false, sauvegarde: false, sauvegardeLe: null, compte: null, iconeDiscrete: false, onboarded: false, entries: [], rappels: {}, heures: {}, nouvelles: false, nouvellesAEffacer: false, code: false, objectif: 'cycle', calendrierOuvert: false };
 let state: State = { ...DEFAULTS };
 const listeners = new Set<() => void>();
 
-const SETTINGS_KEYS = ['mode', 'lmp', 'semaineVue', 'valise', 'rdv', 'questions', 'naissance', 'bebeLog', 'vaccins', 'mesures', 'visites', 'moral', 'ressenti', 'enfants', 'enfantId', 'enfantNom', 'enfantTerme', 'termeSource', 'termeDecalage', 'bebes', 'grossesses', 'contraception', 'mesuresMere', 'mouvements', 'soinsMere', 'contractions', 'lieu', 'enfantSexe', 'aideProposee', 'etape', 'allaitement', 'natures', 'finRegles', 'perte', 'masquerBebe', 'cycleDepuis', 'ouvrirPerte', 'contacts', 'sageFemme', 'prenom', 'intimite', 'empreinte', 'sauvegarde', 'sauvegardeLe', 'compte', 'iconeDiscrete', 'onboarded', 'rappels', 'code', 'objectif', 'calendrierOuvert'] as const;
+const SETTINGS_KEYS = ['mode', 'lmp', 'semaineVue', 'valise', 'rdv', 'questions', 'naissance', 'bebeLog', 'vaccins', 'mesures', 'visites', 'moral', 'ressenti', 'enfants', 'enfantId', 'enfantNom', 'enfantTerme', 'termeSource', 'termeDecalage', 'bebes', 'grossesses', 'contraception', 'mesuresMere', 'mouvements', 'soinsMere', 'contractions', 'lieu', 'enfantSexe', 'aideProposee', 'etape', 'allaitement', 'natures', 'finRegles', 'perte', 'masquerBebe', 'cycleDepuis', 'ouvrirPerte', 'contacts', 'sageFemme', 'prenom', 'intimite', 'empreinte', 'sauvegarde', 'sauvegardeLe', 'compte', 'iconeDiscrete', 'onboarded', 'rappels', 'heures', 'nouvelles', 'nouvellesAEffacer', 'code', 'objectif', 'calendrierOuvert'] as const;
 type SettingsKey = (typeof SETTINGS_KEYS)[number];
 
 const reglagesDe = (p: Partial<State>) => Object.fromEntries(SETTINGS_KEYS.filter((k) => k in p && p[k as SettingsKey] !== undefined).map((k) => [k, JSON.stringify(p[k as SettingsKey])]));
@@ -218,6 +223,7 @@ export async function wipeState() {
   await Preferences.clear();
   await removeExportFiles();
   await cancelAllNotifications();
+  await (await import('./nouvelles')).arreterNouvelles();
   await changerIcone(false);
   state = { ...DEFAULTS };
   annulable = null;

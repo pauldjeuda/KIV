@@ -1,0 +1,15 @@
+# « Mes rappels » : interrupteur, permission, rappel d'essai. Ne doit jamais ouvrir l'écran « Alarmes et rappels » d'Android.
+appId: cm.kiva.app
+---
+- launchApp
+- extendedWaitUntil: { visible: "Moi", timeout: 60000 }
+- tapOn: "Moi"
+- scrollUntilVisible: { element: "Mes rappels.*", direction: DOWN, timeout: 30000 }
+- tapOn: "Mes rappels.*"
+- extendedWaitUntil: { visible: "Boire de l.eau.*", timeout: 15000 }
+- tapOn: "Boire de l.eau.*"
+- scrollUntilVisible: { element: "Essayer un rappel", direction: DOWN, timeout: 30000 }
+- tapOn: "Essayer un rappel"
+- tapOn: { text: "Allow|Autoriser", optional: true }
+- extendedWaitUntil: { visible: "Un rappel d.essai arrive.*", timeout: 15000 }
+- takeScreenshot: rappel

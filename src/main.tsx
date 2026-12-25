@@ -4,6 +4,7 @@ import BaseIllisible from './components/BaseIllisible';
 import { getState, loadState, setState, subscribe } from './data/store';
 import { compteActuel } from './data/auth';
 import { nettoyer } from './data/installation';
+import { reprendreNouvelles } from './data/nouvelles';
 import { syncNotifications } from './data/notifs';
 import { startClock } from './data/clock';
 import { masquerEcran } from './data/application';
@@ -17,6 +18,7 @@ function demarrer() {
   let t: number | undefined;
   const later = () => { window.clearTimeout(t); t = window.setTimeout(() => void syncNotifications(), 1500); };
   subscribe(later); later();
+  void reprendreNouvelles();
   subscribe(() => masquerEcran(getState().code)); masquerEcran(getState().code);
   ecouterErreurs();
   // si le compte a été fermé depuis ailleurs, on l'oublie ici (sans réseau, rien ne change)

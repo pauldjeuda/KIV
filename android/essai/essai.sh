@@ -15,6 +15,14 @@ for etat in froid ouvert; do
   "$HOME/.maestro/bin/maestro" test android/essai/widget.yaml || { echo "widget : échec ($etat)"; code=1; }
   adb shell input keyevent BACK; sleep 2
 done
+echo "--- rappels"
+adb shell am force-stop cm.kiva.app
+"$HOME/.maestro/bin/maestro" test android/essai/rappel.yaml || { echo "rappels : échec"; code=1; }
+sleep 4
+adb shell dumpsys notification --noredact | grep -E "pkg=cm.kiva.app|android.text=.*(rappel|Kiva)" | head -5
+adb shell dumpsys notification --noredact | grep -q "Un rappel pour vous" || { echo "rappel d'essai : absent"; code=1; }
+adb shell dumpsys alarm | grep -c "cm.kiva.app" || { echo "aucun rappel programmé"; code=1; }
+adb shell dumpsys activity activities | grep -m1 topResumedActivity
 echo "--- pannes et messages de l'application"
 adb logcat -d | grep -E "FATAL EXCEPTION|cm.kiva.app.*(Exception|Error)|Capacitor/Console.*(E |Error|illisible|impossible)" | head -40 || true
 if adb shell run-as cm.kiva.app ls >/dev/null 2>&1; then echo "L'application est encore ouverte au débogage"; exit 1; fi

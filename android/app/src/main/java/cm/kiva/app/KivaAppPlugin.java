@@ -6,6 +6,7 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import com.google.firebase.messaging.FirebaseMessaging;
 
 /** Édition installée, et écran masqué dans la liste des applications récentes. */
 @CapacitorPlugin(name = "KivaApp")
@@ -15,6 +16,12 @@ public class KivaAppPlugin extends Plugin {
         JSObject r = new JSObject();
         r.put("edition", Edition.NOM);
         call.resolve(r);
+    }
+
+    @PluginMethod
+    public void arreterPush(PluginCall call) {
+        FirebaseMessaging.getInstance().setAutoInitEnabled(false);
+        call.resolve();
     }
 
     @PluginMethod
