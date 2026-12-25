@@ -30,7 +30,7 @@ Il faut le programme développeur d'Apple (99 USD par an). Il donne TestFlight (
 3. **Télécharger GoogleService-Info.plist**, puis « Suivant » jusqu'au bout. Les étapes de code affichées par Firebase sont déjà faites.
 4. Donnez-moi ce fichier. Il va dans `ios/App/App/`. Ce n'est pas un secret, comme `google-services.json`.
 
-Tout le reste est automatique : les modules Firebase s'ajoutent (sans celui de Facebook), le fichier est copié dans l'application et l'adresse de retour de Google est déclarée. La construction a été essayée avec un faux fichier ; **la connexion réelle reste à essayer** avec le vrai.
+Tout le reste est automatique : les modules Firebase s'ajoutent (sans celui de Facebook), le fichier est copié dans l'application et l'adresse de retour de Google est déclarée. La construction et le démarrage ont été essayés dans un simulateur avec un faux fichier ; **la connexion réelle reste à essayer** avec le vrai.
 
 Pour l'App Store : Apple demande en général de proposer aussi une connexion respectueuse de la vie privée, comme « Se connecter avec Apple », quand la connexion Google est offerte. À prévoir au moment de publier (il faut le programme développeur).
 
