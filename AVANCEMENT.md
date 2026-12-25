@@ -289,3 +289,10 @@ Branche créée à partir de `corrections/lots-1-2`. Elle traite les 39 situatio
 - « Bouffées de chaleur » et « Sueurs la nuit » n'ont pas d'illustration.
 - L'intensité des règles déjà enregistrée avant cette version est reprise telle quelle.
 - **À vérifier sur le téléphone** : rappels de contraception et de vaccins (plusieurs enfants), appel au 118, mise à jour par-dessus une version existante.
+
+## Version iPhone
+- Projet iOS (`ios/`), Capacitor 8.7, iOS 16.4 minimum, même identifiant `cm.kiva.app`. GitHub construit l'`.ipa` **non signé** et l'ajoute à la release avec l'APK. Installation et limites : `docs/IPHONE.md`.
+- Essai automatique réussi dans un simulateur (iPhone 17, iOS 26.5) : ouverture, saisie de règles, fermeture, réouverture de la base chiffrée.
+- Absents sur iPhone pour l'instant : comptes et sauvegarde en ligne (fichier Firebase à fournir), mise à jour dans l'application, nom discret.
+- **À vérifier sur un vrai iPhone** : installation signée, Face ID, rappels, position, partage du rapport, appels d'urgence.
+- Les images larges vont jusqu'au bord sur les écrans de plus de 390 px (Android aussi).
