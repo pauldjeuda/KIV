@@ -6,6 +6,7 @@ import { analyse, type Analysis, type Etape } from '../domain/cycle';
 import { hormonale, type Contraception } from '../domain/contraception';
 import { ficheDe, FICHE_VIDE, type Enfant, type Fiche } from '../domain/enfants';
 import { blocage, cycleDepuis, reglesDepuis, type GrossessePassee, type Issue } from '../domain/situation';
+import type { Contexte } from '../domain/recos';
 import { BACKUP_KEYS } from '../domain/backup';
 import { iso, today } from './dates';
 import { pregnancy, type Pregnancy, type SourceTerme } from '../domain/pregnancy';
@@ -54,6 +55,11 @@ export type State = {
   bebes: number | null;
   grossesses: GrossessePassee[];
   contraception: Contraception | null;
+  /** suivi de la mère : poids et tension, mouvements du bébé ressentis */
+  mesuresMere: { id: number; date: string; kg: number | null; sys: number | null; dia: number | null }[];
+  mouvements: { date: string; etat: 'habituel' | 'moins' }[];
+  /** dernier jour où une aide a été proposée après plusieurs jours difficiles */
+  aideProposee: string | null;
   etape: Etape | null;
   allaitement: 'complet' | 'partiel' | 'non' | null;
   /** réponses à « était-ce le début de vos règles ? », par date */
@@ -89,11 +95,11 @@ export type State = {
 };
 
 const KEY = 'kiva.state';
-export const DEFAULTS: State = { mode: 'cycle', lmp: null, semaineVue: null, valise: [], rdv: [], questions: [], naissance: null, bebeLog: [], vaccins: {}, mesures: [], visites: [], moral: [], ressenti: '', enfants: [], enfantId: 0, enfantNom: '', enfantTerme: null, termeSource: null, termeDecalage: 0, bebes: null, grossesses: [], contraception: null, etape: null, allaitement: null, natures: {}, finRegles: {}, perte: null, masquerBebe: false, cycleDepuis: null, ouvrirPerte: false, contacts: [], sageFemme: '', prenom: '', intimite: false, empreinte: false, sauvegarde: false, sauvegardeLe: null, compte: null, iconeDiscrete: false, onboarded: false, entries: [], rappels: {}, code: false, objectif: 'cycle', calendrierOuvert: false };
+export const DEFAULTS: State = { mode: 'cycle', lmp: null, semaineVue: null, valise: [], rdv: [], questions: [], naissance: null, bebeLog: [], vaccins: {}, mesures: [], visites: [], moral: [], ressenti: '', enfants: [], enfantId: 0, enfantNom: '', enfantTerme: null, termeSource: null, termeDecalage: 0, bebes: null, grossesses: [], contraception: null, mesuresMere: [], mouvements: [], aideProposee: null, etape: null, allaitement: null, natures: {}, finRegles: {}, perte: null, masquerBebe: false, cycleDepuis: null, ouvrirPerte: false, contacts: [], sageFemme: '', prenom: '', intimite: false, empreinte: false, sauvegarde: false, sauvegardeLe: null, compte: null, iconeDiscrete: false, onboarded: false, entries: [], rappels: {}, code: false, objectif: 'cycle', calendrierOuvert: false };
 let state: State = { ...DEFAULTS };
 const listeners = new Set<() => void>();
 
-const SETTINGS_KEYS = ['mode', 'lmp', 'semaineVue', 'valise', 'rdv', 'questions', 'naissance', 'bebeLog', 'vaccins', 'mesures', 'visites', 'moral', 'ressenti', 'enfants', 'enfantId', 'enfantNom', 'enfantTerme', 'termeSource', 'termeDecalage', 'bebes', 'grossesses', 'contraception', 'etape', 'allaitement', 'natures', 'finRegles', 'perte', 'masquerBebe', 'cycleDepuis', 'ouvrirPerte', 'contacts', 'sageFemme', 'prenom', 'intimite', 'empreinte', 'sauvegarde', 'sauvegardeLe', 'compte', 'iconeDiscrete', 'onboarded', 'rappels', 'code', 'objectif', 'calendrierOuvert'] as const;
+const SETTINGS_KEYS = ['mode', 'lmp', 'semaineVue', 'valise', 'rdv', 'questions', 'naissance', 'bebeLog', 'vaccins', 'mesures', 'visites', 'moral', 'ressenti', 'enfants', 'enfantId', 'enfantNom', 'enfantTerme', 'termeSource', 'termeDecalage', 'bebes', 'grossesses', 'contraception', 'mesuresMere', 'mouvements', 'aideProposee', 'etape', 'allaitement', 'natures', 'finRegles', 'perte', 'masquerBebe', 'cycleDepuis', 'ouvrirPerte', 'contacts', 'sageFemme', 'prenom', 'intimite', 'empreinte', 'sauvegarde', 'sauvegardeLe', 'compte', 'iconeDiscrete', 'onboarded', 'rappels', 'code', 'objectif', 'calendrierOuvert'] as const;
 type SettingsKey = (typeof SETTINGS_KEYS)[number];
 
 async function persistSettings(p: Partial<State>) {
@@ -255,12 +261,12 @@ export function startPregnancy(lmp: string, source: SourceTerme, decalage = 0) {
 }
 /** Fin de grossesse : elle est rangée dans son dossier, et les anciennes règles ne servent plus aux prévisions. */
 export function endPregnancy(date: string, issue: Issue = 'autre') {
-  const { bebes, rdv, questions, grossesses, termeDecalage } = state;
+  const { bebes, rdv, questions, grossesses, termeDecalage, mesuresMere: mesures } = state;
   // le dossier garde le vrai premier jour des dernières règles, sans les jours ajoutés pour un cycle long
   const lmp = state.lmp && plus(state.lmp, -termeDecalage);
   setState({
     lmp: null, termeSource: null, termeDecalage: 0, bebes: null, semaineVue: null, valise: [], cycleDepuis: date,
-    ...(lmp ? { grossesses: [...grossesses, { lmp, fin: date, issue, bebes, rdv, questions }], rdv: [], questions: [] } : {}),
+    ...(lmp ? { grossesses: [...grossesses, { lmp, fin: date, issue, bebes, rdv, questions, mesures }], rdv: [], questions: [], mesuresMere: [], mouvements: [] } : {}),
   });
 }
 export const SAIGNEMENT_GROSSESSE = 'Saignement pendant la grossesse';
@@ -325,4 +331,12 @@ export const visibleEntries = (s: State = state) => s.entries.filter((e) => e.ki
 /** Premier jour des dernières règles notées, ou null s'il n'y en a aucune. */
 export function lastPeriodStart(s: State = state): string | null {
   return getPeriodes(s).filter((p) => p.nature === 'regles').at(-1)?.start ?? null;
+}
+
+/** Tout ce qui sert à choisir les lectures proposées. */
+export function getContexte(s: State = state): Contexte {
+  const t = iso(today()), a = getAnalysis(s), p = getPregnancy(s);
+  const perte = a.bloque === 'perte' || (!!s.perte && gap(t, s.perte.date) <= 90 && s.mode === 'cycle' && !s.naissance);
+  const situation = s.mode === 'grossesse' || (s.lmp && s.mode !== 'naissance') ? 'grossesse' : s.mode === 'naissance' ? 'enfant' : perte ? 'perte' : s.mode === 'conception' ? 'conception' : 'cycle';
+  return { jour: t, situation, analyse: a, entries: s.entries, semaine: p && !p.overdue ? p.weeks : null, bebes: s.bebes, ageEnfant: s.naissance ? Math.max(0, gap(t, s.naissance)) : null, etape: s.etape, contraception: !!s.contraception, allaitement: s.allaitement, masquerBebe: s.masquerBebe };
 }

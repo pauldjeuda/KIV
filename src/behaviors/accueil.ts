@@ -8,7 +8,9 @@ import { choisirAllaitement, choisirContraception, conseilsConception, fermerGro
 import { askPregnancyDate } from './grossesse';
 import { resetChosenDate } from './saisie';
 import { voirArticle } from './explorer';
-import { all, byText, carte, intercept, type Behavior, txt } from './dom';
+import { lectures, type Lecture } from './lectures';
+import { anneauDe, pos, trace, type Arc } from '../domain/anneau';
+import { all, byText, carte, intercept, setShown, type Behavior, txt } from './dom';
 
 const KIND: Record<string, string> = { regles: 'Règles', saignement: 'Saignement', symptomes: 'Symptômes', humeur: 'Humeur', note: 'Note', test: 'Test d’ovulation', temperature: 'Température' };
 
@@ -43,9 +45,39 @@ const Accueil: Behavior = (root, { router }) => {
   const short: Record<string, string> = { Humeur: '/saisie/humeur', Douleur: '/saisie/symptomes', Sommeil: '/saisie/humeur', Énergie: '/saisie/humeur', Autre: '/saisie' };
   for (const b of all(root, 'button')) if (short[txt(b)]) link(b, short[txt(b)]);
 
-  // les cinq cartes « À lire » ouvrent l'article correspondant
-  const LIRE: [RegExp, string][] = [[/^Mieux dormir/, 'sommeil'], [/^Bien manger/, 'fer'], [/^Respirer/, 'respiration'], [/^Douleurs de règles/, 'regles-douleurs'], [/^Le folong/, 'folong']];
-  for (const a of all(root, 'a')) { const m = LIRE.find(([re]) => re.test(txt(a))); if (m) offs.push(intercept(a, () => voirArticle(router, m[1]))); }
+  // les cinq cartes « À lire » : leur sujet est choisi d'après la situation et les saisies (src/domain/recos.ts)
+  const LIRE = all(root, 'a').filter((a) => a.dataset.lecture || /^(Mieux dormir|Bien manger|Respirer|Douleurs de règles|Le folong)/.test(txt(a)));
+  let choisies: Lecture[] = [];
+  LIRE.forEach((a, i) => { a.dataset.lecture = '1'; offs.push(intercept(a, () => { if (choisies[i]) voirArticle(router, choisies[i].id); })); });
+  const montrerLectures = () => {
+    choisies = lectures(LIRE.length);
+    LIRE.forEach((a, i) => {
+      const l = choisies[i]; setShown(a, !!l); if (!l) return;
+      a.dataset.article = l.id;
+      const [vignette, textes] = a.children as unknown as HTMLElement[];
+      const [titre, sous] = textes.children as unknown as HTMLElement[];
+      titre.textContent = l.article.titre; sous.textContent = l.raison;
+      if (vignette.tagName === 'IMG') { (vignette as HTMLImageElement).src = l.image; vignette.style.objectFit = 'contain'; }
+      else { const im = document.createElement('img'); im.src = l.image; im.alt = ''; im.draggable = false; im.style.cssText = 'display:block;width:72px;height:72px;object-fit:contain'; vignette.replaceChildren(im); }
+    });
+  };
+  const tendances = byText(root, 'h2', /^Tendances$/)[0]; if (tendances) tendances.textContent = 'À lire aussi';
+  const tout = byText(root, 'span', /^Tout voir$/)[0];
+  if (tout) { tout.setAttribute('role', 'link'); tout.tabIndex = 0; tout.style.cssText += ';min-height:44px;display:flex;align-items:center;cursor:pointer'; link(tout, '/tabs/explorer'); }
+
+  // l'anneau suit le cycle : longueur des arcs et place du point calculées dans src/domain/anneau.ts
+  const arcs = anneau ? ([...anneau.querySelectorAll('path')] as SVGPathElement[]) : [], points = anneau ? ([...anneau.querySelectorAll('circle')] as SVGCircleElement[]).slice(-2) : [];
+  const NOMS: Arc['nom'][] = ['regles', 'avant', 'fertile', 'apres'];
+  const dessinerAnneau = () => {
+    const x = anneauDe(getAnalysis(), iso(today()));
+    arcs.forEach((p, i) => {
+      const a = x.arcs.find((y) => y.nom === NOMS[i]);
+      // sans prévision : un anneau clair, le même pour tout le tour
+      p.style.display = a || (!x.arcs.length && i === 3) ? '' : 'none';
+      p.setAttribute('d', trace(a ?? { de: -7.9, a: 367.8 }));
+    });
+    points.forEach((c) => { c.style.display = x.point === null ? 'none' : ''; if (x.point !== null) { const [a, b] = pos(x.point); c.setAttribute('cx', String(a)); c.setAttribute('cy', String(b)); } });
+  };
 
   // choix « Après une perte » à l'introduction : le parcours s'ouvre au premier accueil
   if (getState().ouvrirPerte) { setState({ ouvrirPerte: false }); window.setTimeout(() => router.push('/perte', 'forward'), 300); }
@@ -63,8 +95,9 @@ const Accueil: Behavior = (root, { router }) => {
     const r = resumeCycle(an, t);
     [ringLabel, ringValue, ringNote].forEach((el, i) => set(el, r.anneau[i]));
     // la valeur tient toujours dans l'anneau (140 px) : plus elle est longue, plus elle est petite
-    ringValue?.setAttribute('font-size', String(r.anneau[1].length <= 7 ? 40 : r.anneau[1].length <= 9 ? 32 : 24));
+    ringValue?.setAttribute('font-size', String(r.anneau[1].length <= 7 ? 40 : r.anneau[1].length <= 9 ? 30 : 22));
     anneau?.setAttribute('aria-label', r.anneau.join(' '));
+    dessinerAnneau(); montrerLectures();
     if (jour) { jour.textContent = r.carte[0]; (box.children[1] as HTMLElement).textContent = r.carte[1]; const p = box.children[2] as HTMLElement; p.textContent = r.carte[2]; p.style.whiteSpace = 'pre-line'; }
     // questions et gestes du moment : une carte seulement quand elle sert
     root.querySelectorAll('[data-carte]').forEach((e) => e.remove());

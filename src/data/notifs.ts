@@ -3,13 +3,13 @@ import { LocalNotifications } from '@capacitor/local-notifications';
 import { tr } from '../i18n/tr';
 import { getAnalysis, getState } from './store';
 import { iso, today } from './dates';
-import { flagsOf, planReminders, KEYS } from '../domain/reminders';
+import { flagsOf, ID_RDV, KEYS, MAX_RDV, planReminders, rappelsRdv } from '../domain/reminders';
 import { MAX_ENFANTS, rappelsEnfants } from '../domain/enfants';
 import { rappelsContraception } from '../domain/contraception';
 
 const native = () => Capacitor.isNativePlatform();
 // 1 à 8 : règles, humeur, eau, contraception ; puis 5 numéros par enfant suivi (10 à 14, 20 à 24…)
-const IDS = [1, 2, 3, 4, 5, 6, 7, 8, ...Array.from({ length: MAX_ENFANTS }, (_, i) => [0, 1, 2, 3, 4].map((k) => 10 + 10 * i + k)).flat()].map((id) => ({ id }));
+const IDS = [1, 2, 3, 4, 5, 6, 7, 8, ...Array.from({ length: MAX_ENFANTS }, (_, i) => [0, 1, 2, 3, 4].map((k) => 10 + 10 * i + k)).flat(), ...Array.from({ length: MAX_RDV }, (_, i) => ID_RDV + i)].map((id) => ({ id }));
 
 /** Demande la permission Android (vraie boîte de dialogue). */
 export async function askNotificationPermission(): Promise<boolean> {
@@ -30,6 +30,7 @@ export async function syncNotifications() {
     const plan = planReminders(flagsOf(st.rappels), getAnalysis(st), iso(today()), `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`);
     // [NOUVEAU] rappels de vaccins du bébé (texte discret), si la personne les a demandés dans le carnet
     if (st.rappels[KEYS.vaccins]) for (const v of rappelsEnfants(st, iso(today()))) plan.push({ id: v.id, title: 'Kiva', body: 'Un rendez-vous approche. Ouvrez Kiva quand vous voulez.', at: v.at });
+    if (st.rappels[KEYS.rdv]) for (const r of rappelsRdv([...st.rdv, ...st.visites.filter((v) => v.date > iso(today())).map((v) => ({ date: v.date, fait: false }))], `${iso(today())}T${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`)) plan.push({ ...r, title: 'Kiva', body: 'Un rendez-vous approche. Ouvrez Kiva quand vous voulez.' });
     if (st.rappels[KEYS.contraception]) for (const c of rappelsContraception(st.contraception, iso(today()))) plan.push({ ...c, title: 'Kiva', body: 'Un rappel pour vous. Ouvrez Kiva quand vous voulez.' });
     if (!plan.length || (await LocalNotifications.checkPermissions()).display !== 'granted') return;
     await LocalNotifications.schedule({

@@ -1,7 +1,15 @@
 import { getAnalysis, getPregnancy, getState, lastPeriodStart, setState, startPregnancy, subscribe, weekShown, type Rdv } from '../data/store';
 import { reperesBebe, semaine } from '../content/semaines';
-import dessinT1 from '../assets/Grossesse8-2.svg';
-import dessinT3 from '../assets/Grossesse36-2.svg';
+import mere22 from '../assets/Grossesse22-1.svg?raw';
+import mere36 from '../assets/Grossesse36-1.svg?raw';
+import { avecVentre, dessinBebe, enUrl } from '../illustrations/bebe';
+import { blocLectures } from './lectures';
+import { alerterTension } from './alertes';
+import { lireTension } from '../domain/alertes';
+import { fmtKg, lireNombre } from '../domain/carnet';
+import { MOUVEMENTS_DES } from '../domain/seuils';
+import { KEYS } from '../domain/reminders';
+import { askNotificationPermission, syncNotifications } from '../data/notifs';
 import { decalageCycle, lireSemaines, lmpFromDue, lmpFromEcho, monthYear, validDue, validLmp, type SourceTerme } from '../domain/pregnancy';
 import { plus } from '../domain/periods';
 import { nJours } from '../domain/resume';
@@ -11,7 +19,7 @@ import { babyIsBorn } from './naissance';
 import { showToast } from '../components/toast';
 import { addDays, iso, today, MOIS, parse } from '../data/dates';
 import { fermerGrossesse } from './situations';
-import { all, byText, intercept, setShown, txt, type Behavior, type Router } from './dom';
+import { all, byText, carte, intercept, setShown, txt, type Behavior, type Router } from './dom';
 
 const OFF = (offs: (() => void)[]) => () => offs.forEach((f) => f());
 const TRIM = ['', '1er', '2e', '3e'];
@@ -75,7 +83,7 @@ async function modifierGrossesse(router: Router) {
 }
 
 const SANS_DATE = 'Indiquez vos dates pour voir la semaine en cours.';
-const boutonDates = () => { const b = document.createElement('button'); b.type = 'button'; b.dataset.nv = '1'; b.textContent = 'Indiquer mes dates'; b.style.cssText = 'border:0;background:#EA6122;border-radius:26px;min-height:52px;padding:0 20px;font-family:inherit;font-weight:800;font-size:17px;color:#FFFFFF;flex-shrink:0'; return b; };
+const boutonDates = () => { const b = document.createElement('button'); b.type = 'button'; b.dataset.nv = '1'; b.textContent = 'Indiquer mes dates'; b.style.cssText = 'border:0;background:#EA6122;border-radius:26px;min-height:52px;padding:0 20px;font-family:inherit;font-weight:800;font-size:19px;color:#FFFFFF;flex-shrink:0'; return b; };
 
 const fmtDate = (d: string) => { const x = parse(d); return `${x.getDate()} ${MOIS[x.getMonth()]}`; };
 
@@ -111,11 +119,20 @@ const Grossesse: Behavior = (root, { router }) => {
   const fruit = sizeLine?.previousElementSibling as HTMLElement | SVGElement | null | undefined;
   const FRUIT = /haricot/.test(txt(sizeLine ?? root)) ? 'haricot' : /plantain/.test(txt(sizeLine ?? root)) ? 'plantain' : 'ananas';
   const mouv = cards.find((c) => /^Ses mouvements/.test(txt(c)))?.querySelectorAll('span span')[1] as HTMLElement | undefined;
-  const bebeImg = root.querySelector('[alt^="Illustration du bébé"],[aria-label^="Illustration du bébé"]');
+  const bebeImg = root.querySelector<HTMLElement>('[alt^="Illustration du bébé"],[aria-label^="Illustration du bébé"]');
+  // le bébé et le ventre changent chaque semaine : le dessin de la semaine est posé à la place exacte de celui de la maquette
+  const bebe = document.createElement('img'); bebe.dataset.nv = '1'; bebe.draggable = false;
+  if (bebeImg) { bebe.style.cssText = bebeImg.style.cssText; bebe.style.width = bebe.style.height = '196px'; bebeImg.after(bebe); bebeImg.style.visibility = 'hidden'; bebeImg.setAttribute('aria-hidden', 'true'); }
+  const mere = bebeImg?.parentElement?.querySelector<HTMLImageElement>('img[width="132"]');
+  const mere0 = mere?.getAttribute('src') ?? '';
+  offs.push(() => { bebe.remove(); if (bebeImg) { bebeImg.style.visibility = ''; bebeImg.removeAttribute('aria-hidden'); } if (mere) mere.src = mere0; });
+  const lire = blocLectures(router); cards.at(-1)?.after(lire.el); offs.push(() => lire.el.remove());
 
   const render = () => {
     const st = getState();
     const p = getPregnancy(st);
+    lire.render();
+    bebe.style.display = p && !p.overdue && !st.masquerBebe ? '' : 'none';
     const sizeEl = sizeLine?.parentElement as HTMLElement | undefined;
     // compteur de la valise : toujours le vrai, même sans date ou après le terme
     const v = valCard ? ([...valCard.querySelectorAll('span span')] as HTMLElement[]) : null;
@@ -142,8 +159,10 @@ const Grossesse: Behavior = (root, { router }) => {
     sp.forEach((c, i) => { c.textContent = String(start + i); c.style.cssText = start + i === w ? css.on : css.off; });
     if (sizeEl) setShown(sizeEl, !p.tresTot);
     if (fruit) setShown(fruit as HTMLElement, s.comme.includes(FRUIT));
-    if (mouv) mouv.textContent = w < 18 ? 'Souvent ressentis entre 18 et 22 SA' : 'Vous commencez à les sentir';
-    bebeImg?.setAttribute(bebeImg.tagName === 'IMG' ? 'alt' : 'aria-label', `Illustration du bébé à ${w} semaines`);
+    if (mouv) mouv.textContent = w < 18 ? 'Souvent ressentis entre 18 et 22 SA' : w < MOUVEMENTS_DES ? 'Vous commencez à les sentir' : 'Notez-les chaque jour dans « Mon suivi »';
+    bebe.src = enUrl(dessinBebe(w, st.bebes ?? 1)); bebe.alt = `Illustration du bébé à ${w} semaines`;
+    // au premier trimestre, le ventre ne se voit pas encore : dessin de la maquette
+    if (mere && w >= 14) mere.src = enUrl(avecVentre(w >= 28 ? mere36 : mere22, w, st.bebes ?? 1));
     if (sizeLine) sizeLine.innerHTML = `Environ <b>${s.taille}</b>, comme ${s.comme}<br>Poids : <b>${s.poids}</b>${(st.bebes ?? 1) > 1 ? '<br>Repères pour un seul bébé' : ''}`;
     // carte 1 : prochain rendez-vous noté, sinon suggestion de la semaine (3e trimestre : la valise, avec son vrai compteur)
     const next = st.rdv.filter((r) => !r.fait && r.date >= iso(today())).sort((a, b) => a.date.localeCompare(b.date))[0];
@@ -168,7 +187,7 @@ const BebeContenu: Behavior = (root, { router }) => {
   const lien = byText(root, 'a', /^Cette semaine pour vous/)[0];
   const img = root.querySelector<HTMLImageElement>('img[alt^="Illustration"]');
   const dates = boutonDates(); root.querySelector('h1')!.parentElement!.after(dates);
-  // image selon la période : les dessins existants sont posés dans le cercle de l'illustration principale
+  // image de la semaine, posée exactement sur le cercle de l'illustration principale
   const cadre = document.createElement('div'); cadre.dataset.nv = '1';
   cadre.style.cssText = 'position:absolute;left:50%;top:61px;width:292px;height:292px;margin-left:-146px;display:none';
   const dessin = document.createElement('img'); dessin.alt = ''; dessin.draggable = false; dessin.style.cssText = 'display:block;width:100%;height:100%';
@@ -184,8 +203,7 @@ const BebeContenu: Behavior = (root, { router }) => {
       return;
     }
     const s = semaine(w), r = reperesBebe(w);
-    const src = w <= 13 ? dessinT1 : w >= 28 ? dessinT3 : null;
-    cadre.style.display = src ? 'block' : 'none'; if (src) dessin.src = src;
+    const cache = getState().masquerBebe; cadre.style.display = cache ? 'none' : 'block'; if (img) img.style.visibility = cache ? 'hidden' : ''; if (!cache) dessin.src = enUrl(dessinBebe(w, getState().bebes ?? 1));
     infos.forEach((a) => { const d = a.querySelectorAll('span span')[1] as HTMLElement | undefined; if (d) d.textContent = /visage/.test(txt(a)) ? r.visage[0] : r.ouie[0]; });
     const h1 = root.querySelector('h1'); if (h1) { h1.textContent = `Votre bébé à ${w} SA`; if (h1.nextElementSibling) h1.nextElementSibling.textContent = s.bebe; }
     if (vTaille) vTaille.textContent = s.taille;
@@ -234,7 +252,7 @@ const SemaineContenu: Behavior = (root, { router }) => {
   // toucher une carte : l'article correspondant s'il existe, sinon l'explication complète de la carte
   const ART: Record<string, string> = { 'Jambes lourdes': 'jambes-lourdes', 'Bien manger': 'fer', 'Mieux dormir': 'sommeil', Sommeil: 'sommeil', Boire: 'hydratation', Valise: 'valise', Repos: 'sommeil', 'Premier rendez-vous': 'cpn', Examens: 'cpn',
     'Moustiquaire': 'paludisme-grossesse', 'Prévention du paludisme': 'paludisme-grossesse', 'Fer et acide folique': 'anemie-grossesse', 'Dépistages': 'depistages-grossesse', 'Compter les mouvements': 'mouvements', 'Une alimentation variée': 'manger-enceinte',
-    'Cuissons sûres': 'aliments-eviter', 'Boire de l’eau propre': 'eau-propre', 'Signes du travail': 'plan-naissance', 'Préparer le transport': 'plan-naissance', 'Se préparer à allaiter': 'allaitement-exclusif', 'La valise': 'valise', 'Médicaments et plantes': 'plantes-remedes', 'Nausées': 'nausees', 'Un rendez-vous régulier': 'cpn' };
+    'Cuissons sûres': 'aliments-eviter', 'Boire de l’eau propre': 'eau-propre', 'Signes du travail': 'plan-naissance', 'Préparer le transport': 'plan-naissance', 'Se préparer à allaiter': 'allaitement-exclusif', 'La valise': 'valise', 'Médicaments et plantes': 'plantes-remedes', 'Nausées': 'nausees', 'Nausées fortes': 'nausees', Paludisme: 'paludisme-grossesse', Tension: 'tension-grossesse', Anémie: 'anemie-grossesse', Fer: 'anemie-grossesse', Mouvements: 'mouvements', Allaitement: 'allaitement-exclusif', Transport: 'plan-naissance', Départ: 'plan-naissance', 'Début du travail': 'plan-naissance', 'Lieu d’accouchement': 'plan-naissance', 'Souffle': 'sommeil', 'Un rendez-vous régulier': 'cpn' };
   offs.push(...cards.map((c, i) => intercept(c, () => {
     const [a, b] = [...c.querySelectorAll('span span')].map((x) => txt(x));
     const plus = ((s) => s && [s.corps, s.conseils, s.demander][on][i]?.[2])(contenu());
@@ -256,8 +274,46 @@ const SemainesGrille: Behavior = (root, { router }) => {
   return OFF(offs);
 };
 
+/** Un rendez-vous vient d'être noté : on propose le rappel une seule fois, sans l'imposer. */
+async function proposerRappel() {
+  if (getState().rappels[KEYS.rdv]) { await syncNotifications(); return; }
+  if (KEYS.rdv in getState().rappels) return; // déjà refusé ou éteint : on n'insiste pas
+  const c = await askChoice({ title: 'Vous prévenir la veille ?', text: 'Le message reste discret : il ne dit pas de quel rendez-vous il s’agit.', choices: ['Oui, me prévenir', 'Non merci'] });
+  const oui = c === 'Oui, me prévenir';
+  if (oui && !(await askNotificationPermission())) { showToast('Autorisez les notifications dans les réglages du téléphone'); return; }
+  setState({ rappels: { ...getState().rappels, [KEYS.rdv]: oui } });
+  if (oui) { await syncNotifications(); showToast('Kiva vous préviendra la veille'); }
+}
+const ajouterMesure = (m: { kg?: number; sys?: number; dia?: number }) => setState({ mesuresMere: [...getState().mesuresMere, { id: Date.now(), date: iso(today()), kg: m.kg ?? null, sys: m.sys ?? null, dia: m.dia ?? null }] });
+async function noterPoids() {
+  const v = await askText({ title: 'Votre poids', placeholder: 'En kilos, par exemple 64,5', ok: 'Enregistrer' });
+  if (v === null) return;
+  const kg = lireNombre(v, 30, 250);
+  if (kg === null) { showToast('Entrez un poids entre 30 et 250 kg'); return; }
+  ajouterMesure({ kg });
+}
+async function noterTension(router: Router) {
+  const v = await askText({ title: 'Votre tension', text: 'Les deux chiffres donnés par l’appareil ou par le soignant.', placeholder: 'Par exemple 12/8 ou 120/80', ok: 'Enregistrer' });
+  if (v === null) return;
+  const t = lireTension(v);
+  if (!t) { showToast('Écrivez les deux chiffres, par exemple 12/8'); return; }
+  ajouterMesure({ sys: t[0], dia: t[1] });
+  await alerterTension(t[0], t[1], router);
+}
+async function voirMesures() {
+  const l = [...getState().mesuresMere].sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
+  const c = await askChoice({ title: 'Vos mesures', text: l.slice(0, 20).map((m) => `${fmtDate(m.date)} : ${m.kg !== null ? fmtKg(m.kg) : `${m.sys}/${m.dia}`}`).join('\n'), choices: ['Fermer', 'Supprimer la dernière'] });
+  if (c === 'Supprimer la dernière') { setState({ mesuresMere: getState().mesuresMere.filter((m) => m.id !== l[0].id) }); showToast('Mesure supprimée'); }
+}
+const noterMouvements = (etat: 'habituel' | 'moins') => { const t = iso(today()); setState({ mouvements: [...getState().mouvements.filter((m) => m.date !== t), { date: t, etat }].slice(-120) }); };
+async function alerterMouvements(router: Router) {
+  const c = await askChoice({ title: 'À voir maintenant', text: 'Un bébé qui bouge moins que d’habitude doit être contrôlé sans attendre, de jour comme de nuit. Allez à la maternité maintenant. Si vous ne pouvez pas vous déplacer, appelez le 118.\n\nTexte d’exemple, non validé par un professionnel de santé.', choices: ['Appeler le 118', 'Voir les signes à surveiller', 'J’ai compris'] });
+  if (c === 'Appeler le 118') window.location.href = 'tel:118';
+  if (c === 'Voir les signes à surveiller') router.push('/aide/signes', 'forward');
+}
+
 /** Mon suivi : rendez-vous et questions saisis par vous [NOUVEAU]. */
-const Suivi: Behavior = (root) => {
+const Suivi: Behavior = (root, { router }) => {
   const ul = root.querySelector('ul')!;
   const tpl = ul.children[0].cloneNode(true) as HTMLElement;
   const done = [...ul.children].find((li) => /^Fait|^Faite/.test(txt(li.querySelectorAll('span span')[1] ?? li))) ?? ul.children[0];
@@ -288,6 +344,19 @@ const Suivi: Behavior = (root) => {
     const sub = qCard?.querySelectorAll('span span')[1];
     if (sub) sub.textContent = st.questions.length ? `${st.questions.length} question${st.questions.length > 1 ? 's' : ''} notée${st.questions.length > 1 ? 's' : ''}` : 'Aucune question notée';
   };
+  // [NOUVEAU] la santé de la mère : poids, tension, mouvements du bébé
+  const sante = document.createElement('div'); sante.dataset.nv = '1'; sante.style.cssText = 'display:contents'; ul.parentElement!.insertBefore(sante, ul); offs.push(() => sante.remove());
+  const renderSante = () => {
+    const st = getState(), p = getPregnancy(st), t = iso(today());
+    if (!p) { sante.replaceChildren(); return; }
+    const dernier = <T,>(f: (m: (typeof st.mesuresMere)[number]) => T | null) => [...st.mesuresMere].sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id).filter((m) => f(m) !== null).at(-1);
+    const kg = dernier((m) => m.kg), ta = dernier((m) => m.sys), jour = st.mouvements.find((m) => m.date === t);
+    const lignes = [kg ? `Poids : ${fmtKg(kg.kg!)} le ${fmtDate(kg.date)}` : 'Poids : pas encore noté', ta ? `Tension : ${ta.sys}/${ta.dia} le ${fmtDate(ta.date)}` : 'Tension : pas encore notée'];
+    const cartes = [carte({ bg: '#D6EBFC', titre: 'Votre santé', texte: lignes.join('\n'), boutons: [['Noter mon poids', () => { void noterPoids(); }], ['Noter ma tension', () => { void noterTension(router); }], ...(st.mesuresMere.length ? [['Voir tout', () => { void voirMesures(); }] as [string, () => void]] : [])] })];
+    if (p.weeks >= MOUVEMENTS_DES && !p.overdue && !st.masquerBebe) cartes.push(carte({ bg: '#FFDAD9', titre: 'Bouge-t-il comme d’habitude aujourd’hui ?', texte: jour ? (jour.etat === 'habituel' ? 'Noté aujourd’hui : comme d’habitude.' : 'Noté aujourd’hui : moins que d’habitude. Il faut consulter maintenant.') : undefined, boutons: [['Comme d’habitude', () => noterMouvements('habituel')], ['Moins, ou pas du tout', () => { noterMouvements('moins'); void alerterMouvements(router); }]] }));
+    sante.replaceChildren(...cartes);
+  };
+  renderSante(); offs.push(subscribe(renderSante));
   render(); offs.push(subscribe(render));
   // [NOUVEAU] grossesses précédentes : chacune garde ses dates, ses rendez-vous et ses questions
   const passees = getState().grossesses;
@@ -296,7 +365,7 @@ const Suivi: Behavior = (root) => {
     b.style.cssText = 'border:0;background:#FFFFFF;border-radius:24px;min-height:48px;padding:0 16px;font-family:inherit;font-weight:800;font-size:14px;color:#121F49;align-self:flex-start;flex-shrink:0';
     qCard.after(b); offs.push(() => b.remove());
     const jour = (d: string) => `${fmtDate(d)} ${d.slice(0, 4)}`;
-    offs.push(intercept(b, () => { void askInfo({ title: 'Mes grossesses précédentes', text: getState().grossesses.map((g) => [`Du ${jour(g.lmp)} au ${jour(g.fin)}`, ...g.rdv.map((r) => `${jour(r.date)} : ${r.titre}`), ...g.questions].join('\n')).join('\n\n') }); }));
+    offs.push(intercept(b, () => { void askInfo({ title: 'Mes grossesses précédentes', text: getState().grossesses.map((g) => [`Du ${jour(g.lmp)} au ${jour(g.fin)}`, ...g.rdv.map((r) => `${jour(r.date)} : ${r.titre}`), ...(g.mesures ?? []).map((m) => `${jour(m.date)} : ${m.kg !== null ? fmtKg(m.kg) : `${m.sys}/${m.dia}`}`), ...g.questions].join('\n')).join('\n\n') }); }));
   }
   if (add) offs.push(intercept(add, async () => {
     const titre = await askText({ title: 'Rendez-vous ou examen', placeholder: 'Par exemple : échographie, consultation du 6e mois' });
@@ -305,6 +374,7 @@ const Suivi: Behavior = (root) => {
     if (d === null || d === 'alt') return;
     const r: Rdv = { id: Date.now(), titre, date: d.value, fait: d.value < iso(today()) };
     setState({ rdv: [...getState().rdv, r] });
+    if (!r.fait) await proposerRappel();
   }));
   if (qCard) offs.push(intercept(qCard, async () => {
     const t = await askText({ title: 'Mes questions à poser', placeholder: 'Une question par ligne', initial: getState().questions.join('\n'), ok: 'Enregistrer' });

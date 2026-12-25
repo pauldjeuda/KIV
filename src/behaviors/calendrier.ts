@@ -4,8 +4,11 @@ import { showToast } from '../components/toast';
 import { cap, iso, longDate, MOIS, today } from '../data/dates';
 import { cycleDayOf, dayKind } from '../domain/cycle';
 import { repondreNature } from './situations';
-import { all, byText, intercept, type Behavior } from './dom';
+import { aVenir, reperesVie, semaineDe, type TypeRepere } from '../domain/vie';
+import { jourMois } from '../domain/resume';
+import { all, byText, carte, intercept, setShown, type Behavior } from './dom';
 
+const COULEUR: Record<TypeRepere, string> = { terme: '#FFDAD9', rdv: '#D6EBFC', vaccin: '#FFEBC7', visite: '#D6EBFC', semaine: '#CDD9CE' };
 const KIND_LABEL: Record<string, string> = { regles: 'Règles', symptomes: 'Symptômes', humeur: 'Humeur', note: 'Note', intimite: 'Intimité', test: 'Test d’ovulation', temperature: 'Température' };
 
 const resume = (e: { kind: string; label: string; detail: string }, entre = false) => {
@@ -35,8 +38,13 @@ const Calendrier: Behavior = (root, { router }) => {
   // les saisies d'intimité restent discrètes : ni point sur le jour, ni résumé ; elles se voient seulement dans la liste du jour choisi
   const entriesOn = (key: string) => getState().entries.filter((e) => e.date === key && e.kind !== 'intimite');
   const listOn = (key: string) => visibleEntries().filter((e) => e.date === key);
+  // [NOUVEAU] sous le mois : ce que veulent dire les couleurs et les dates à venir, selon le moment de vie
+  const vie = document.createElement('div'); vie.dataset.nv = '1'; vie.style.cssText = 'display:flex;flex-direction:column;gap:10px;margin-top:10px;flex-shrink:0'; list.after(vie);
+  const legende = byText(root, 'span', /^Règles notées$/)[0]?.parentElement;
+  const legendeVie = document.createElement('div'); legendeVie.dataset.nv = '1'; legendeVie.style.cssText = 'display:none;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:#121F49'; legende?.after(legendeVie);
   const render = () => {
     const st = getState();
+    const reperes = reperesVie(st, iso(today()));
     const an = getAnalysis(st);
     // un saignement entre les règles garde son point, mais n'est pas coloré comme des règles
     const ps = getHistorique(st).periodes;
@@ -58,6 +66,9 @@ const Calendrier: Behavior = (root, { router }) => {
       b.style.cssText = isToday ? css.today : k === 'notees' ? css.fertile : k === 'prevues' ? css.prevues : k === 'ovulation' ? css.ovul : k === 'fertile' ? css.fertile : css.plain;
       if (k === 'notees') { b.style.background = '#EA6122'; b.style.color = '#FFFFFF'; }
       if (key === iso(selected) && !isToday) b.style.outline = '2px solid #121F49';
+      const rep = reperes.get(key);
+      if (rep && !isToday && k !== 'notees') { b.style.background = COULEUR[rep[0].type]; b.style.color = '#121F49'; }
+      if (rep) b.setAttribute('aria-label', `${d} ${MOIS[view.getMonth()]} : ${rep.map((x) => x.texte).join(', ')}`);
       if (entriesOn(key).length) {
         b.style.position = 'relative';
         const dot = document.createElement('span');
@@ -69,8 +80,8 @@ const Calendrier: Behavior = (root, { router }) => {
     }
     // carte du jour choisi
     if (l1 && l2) {
-      const cd = cycleDayOf(an, iso(selected));
-      l1.textContent = `${longDate(selected)}${cd ? ` · Jour ${cd}` : ''}`;
+      const cd = cycleDayOf(an, iso(selected)), sem = semaineDe(st, iso(selected));
+      l1.textContent = `${longDate(selected)}${sem !== null ? ` · ${sem} SA` : cd && !an.bloque ? ` · Jour ${cd}` : ''}`;
       const es = entriesOn(iso(selected));
       list.innerHTML = '';
       for (const e of listOn(iso(selected))) {
@@ -92,15 +103,23 @@ const Calendrier: Behavior = (root, { router }) => {
         });
         list.appendChild(row);
       }
-      l2.textContent = es.length ? es.map((e) => resume(e, e.kind === 'regles' && autres.has(e.date))).join(' · ').slice(0, 90) : 'Aucune saisie ce jour-là';
+      const dit = [...(reperes.get(iso(selected)) ?? []).map((x) => x.texte), ...es.map((e) => resume(e, e.kind === 'regles' && autres.has(e.date)))];
+      l2.textContent = dit.length ? dit.join(' · ').slice(0, 120) : 'Aucune saisie ce jour-là';
     }
+    // la légende de la maquette parle des règles ; pendant une grossesse ou après une naissance, elle explique les autres couleurs
+    const autre = !!st.lmp || (an.bloque === 'naissance' && !!st.naissance && !st.masquerBebe);
+    if (legende) setShown(legende, !autre);
+    legendeVie.style.display = autre ? 'flex' : 'none';
+    legendeVie.replaceChildren(...(st.lmp ? [['semaine', 'Nouvelle semaine'], ['rdv', 'Rendez-vous'], ['terme', 'Terme']] : [['vaccin', 'Vaccins'], ['rdv', 'Rendez-vous et visites']]).map(([k, n]) => { const s = document.createElement('span'); s.style.cssText = 'display:inline-flex;align-items:center;gap:6px'; const r = document.createElement('i'); r.style.cssText = `width:14px;height:14px;border-radius:7px;background:${COULEUR[k as TypeRepere]};border:1px solid rgba(18,31,73,.25)`; s.append(r, n); return s; }));
+    const suite = aVenir(reperes, iso(today()));
+    vie.replaceChildren(...(suite.length ? [carte({ bg: '#D6EBFC', titre: 'À venir', texte: suite.map((x) => `${jourMois(x.date)} : ${x.texte}`).join('\n') })] : []));
   };
   render();
   const offs = [subscribe(render)];
   offs.push(intercept(prev, () => { view = new Date(view.getFullYear(), view.getMonth() - 1, 1); render(); }));
   offs.push(intercept(next, () => { view = new Date(view.getFullYear(), view.getMonth() + 1, 1); render(); }));
   void router;
-  return () => { offs.forEach((f) => f()); list.remove(); };
+  return () => { offs.forEach((f) => f()); list.remove(); vie.remove(); legendeVie.remove(); if (legende) setShown(legende, true); };
 };
 
 export const calendrier: Record<string, Behavior> = { Calendrier };

@@ -1,6 +1,8 @@
-import { getState } from '../data/store';
+import { getContexte, getState, subscribe } from '../data/store';
+import { recommander } from '../domain/recos';
+import { conseilRepas } from '../content/repas';
 import { ARTICLES, CATEGORIES, NUTRITION, chercher, type Article, type Categorie } from '../content/articles';
-import { all, byText, intercept, setShown, txt, type Behavior } from './dom';
+import { all, byText, carte, intercept, setShown, txt, type Behavior } from './dom';
 
 let vu = 'cycle';
 const listeners = new Set<() => void>();
@@ -22,9 +24,11 @@ const Explorer: Behavior = (root, { router }) => {
   list.after(empty);
   let cat: Categorie | null = null;
   const offs: (() => void)[] = [];
+  // les lectures qui conviennent à la situation passent en premier ; une recherche garde aussi cet ordre
+  const parInteret = (l: Article[]) => { const rang = new Map(recommander(getContexte(), 99).map((r, i) => [r.id, i])); return [...l].sort((a, b) => (rang.get(a.id) ?? 999) - (rang.get(b.id) ?? 999)); };
   const open = (a: Article) => { choisir(a.id); router.push('/tabs/explorer/article', 'forward'); };
   const paint = () => {
-    const res = chercher(input.value, cat, getState().masquerBebe);
+    const res = parInteret(chercher(input.value, cat, getState().masquerBebe));
     chips.forEach((c) => { const on = txt(c) === cat; c.style.cssText = chipOff; if (on) { c.style.background = '#121F49'; c.style.color = '#FFFFFF'; } c.setAttribute('aria-pressed', String(on)); });
     empty.style.display = res.length ? 'none' : 'block';
     setShown(feature, res.length > 0);
@@ -41,7 +45,7 @@ const Explorer: Behavior = (root, { router }) => {
   };
   input.addEventListener('input', paint); offs.push(() => input.removeEventListener('input', paint));
   chips.forEach((c) => { if (txt(c) === 'Nutrition') return; offs.push(intercept(c, () => { cat = cat === txt(c) ? null : (txt(c) as Categorie); paint(); })); });
-  paint();
+  paint(); offs.push(subscribe(paint));
   return () => { offs.forEach((f) => f()); list.remove(); empty.remove(); feature.onclick = null; };
 };
 
@@ -88,10 +92,14 @@ const Nutrition: Behavior = (root, { router }) => {
     NUTRITION[keys[i]].forEach((it, j) => { const [t, s] = cards[j].querySelectorAll('span span') as unknown as HTMLElement[]; t.textContent = it.t; s.textContent = it.s; });
   };
   show(0);
+  // [NOUVEAU] un conseil qui dépend du moment de vie, au-dessus de la liste
+  const avis = () => { const c = getContexte(), r = conseilRepas(c); return carte({ bg: '#CDD9CE', sur: r.sur, titre: r.titre, texte: r.texte, boutons: r.article ? [['En savoir plus', () => { choisir(r.article!); router.push('/tabs/explorer/article', 'forward'); }]] : undefined }); };
+  let bloc = avis(); cards[0].before(bloc);
+  const un = subscribe(() => { const n = avis(); bloc.replaceWith(n); bloc = n; });
   const offs = tabs.map((b, i) => intercept(b, () => show(i)));
   const id = () => (tabs.findIndex((b) => b.getAttribute('aria-pressed') === 'true') === 1 ? null : tabs.findIndex((b) => b.getAttribute('aria-pressed') === 'true') === 0 ? 'fer' : 'hydratation');
   offs.push(...cards.map((c) => intercept(c, () => { const t = id(); if (t) { choisir(t); router.push('/tabs/explorer/article', 'forward'); } })));
-  void byText;
+  offs.push(un, () => bloc.remove());
   return () => offs.forEach((f) => f());
 };
 

@@ -28,3 +28,12 @@ export const REGLES_AVANT_GROSSESSE = 8;
 export const NAISSANCE_MIN = 22 * 7;
 export const PREMATURE = 37 * 7;
 export const TERME_DEPASSE = 41;
+/** Douleur notée sur 10 : à partir de 7 pendant une grossesse ou ses suites, de 8 sinon, on conseille un avis. */
+export const DOULEUR_FORTE_SUIVIE = 7;
+export const DOULEUR_FORTE = 8;
+export const FIEVRE = 38;
+/** Tension (mmHg) : 140/90 un avis le jour même ; 160/110 tout de suite. */
+export const TENSION_HAUTE: [number, number] = [140, 90];
+export const TENSION_TRES_HAUTE: [number, number] = [160, 110];
+/** Le suivi des mouvements est proposé à partir de 24 semaines. */
+export const MOUVEMENTS_DES = 24;

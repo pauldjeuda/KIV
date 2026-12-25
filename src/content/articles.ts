@@ -1,5 +1,6 @@
 // Articles embarqués. TEXTES D'EXEMPLE, EN ATTENTE DE RELECTURE MÉDICALE. Aucun diagnostic.
 import { ARTICLES_PLUS } from './articlesPlus';
+import { ARTICLES_VIE } from './articlesVie';
 import { estAnglais } from '../i18n/lang';
 import { tr } from '../i18n/tr';
 export type Categorie = 'Cycle' | 'Grossesse' | 'Nutrition' | 'Bien-être' | 'Bébé' | 'Santé intime';
@@ -26,8 +27,8 @@ const BASE: Article[] = [
   { id: 'hygiene', titre: 'Hygiène intime au quotidien', cat: 'Santé intime', minutes: 3, intro: 'Une toilette simple à l’eau suffit le plus souvent.', sections: [{ h: 'À éviter', p: 'Les produits parfumés ou agressifs peuvent irriter. En cas de démangeaisons, pertes inhabituelles ou douleurs, consultez.' }] },
 ];
 
-/** Les articles de l'application : les premiers, puis ceux de articlesPlus.ts. */
-export const ARTICLES: Article[] = [...BASE, ...ARTICLES_PLUS];
+/** Les articles de l'application : les premiers, puis ceux de articlesPlus.ts et articlesVie.ts. */
+export const ARTICLES: Article[] = [...BASE, ...ARTICLES_PLUS, ...ARTICLES_VIE];
 
 export const NUTRITION: Record<'Fer' | 'Calcium' | 'Hydratation', { t: string; s: string }[]> = {
   Fer: [{ t: 'Feuilles vertes', s: 'Ndolé, folon, zom : bien cuites' }, { t: 'Haricots et arachides', s: 'Fer et protéines' }, { t: 'Poisson bien cuit', s: 'Protéines et bonnes graisses' }, { t: 'Fruits de saison', s: 'Ils aident à absorber le fer' }],

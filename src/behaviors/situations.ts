@@ -9,7 +9,8 @@ import { KEYS } from '../domain/reminders';
 import { gap, type Nature } from '../domain/periods';
 import { enceinte, typeSaignement } from '../domain/situation';
 import { hormonale, METHODES, type Contraception, type Rythme } from '../domain/contraception';
-import { UN_AN } from '../domain/seuils';
+import { FIEVRE, UN_AN } from '../domain/seuils';
+import { alerterTemperature, suivie } from './alertes';
 import type { Etape } from '../domain/cycle';
 import { babyIsBorn } from './naissance';
 import type { Router } from './dom';
@@ -209,13 +210,16 @@ export async function noterTestOvulation(date: string): Promise<boolean> {
   if (!c) return false;
   addEntries([{ date, kind: 'test', label: 'Test d’ovulation', detail: c }]); return true;
 }
-export async function noterTemperature(date: string): Promise<boolean> {
-  const v = await askText({ title: 'Température au réveil', text: 'En degrés, avant de vous lever.', placeholder: 'Par exemple 36,6', ok: 'Enregistrer' });
+export async function noterTemperature(date: string, router: Router): Promise<boolean> {
+  const projet = getState().mode === 'conception';
+  const v = await askText({ title: projet ? 'Température au réveil' : 'Température', text: projet ? 'En degrés, avant de vous lever.' : 'En degrés, prise avec un thermomètre.', placeholder: 'Par exemple 36,6', ok: 'Enregistrer' });
   if (v === null) return false;
   const n = Number(v.replace(',', '.').replace(/[^\d.]/g, ''));
   if (!(n >= 35 && n <= 42)) { showToast('Entrez une température entre 35 et 42 degrés'); return false; }
   addEntries([{ date, kind: 'temperature', label: 'Température', detail: `${n.toFixed(1).replace('.', ',')} °C` }]);
-  if (n >= 38) showToast('C’est de la fièvre : demandez conseil à un professionnel de santé');
+  if (n < FIEVRE) return true;
+  if (suivie()) return !(await alerterTemperature(date, n, router));
+  showToast('C’est de la fièvre : demandez conseil à un professionnel de santé');
   return true;
 }
 export const conseilsConception = () => askInfo({ title: 'Avant une grossesse', text: `Prenez rendez-vous dans un centre de santé avant d’arrêter votre contraception ou dès maintenant : l’acide folique se commence avant la grossesse, et certains médicaments ou vaccins sont à vérifier.\n\nLes jours favorables sont des estimations : ils n’assurent pas une grossesse et ne servent pas de contraception.\n\nSans grossesse après un an d’essais (six mois à partir de 35 ans), demandez un avis, avec votre partenaire.\n\n${EXEMPLE}` });

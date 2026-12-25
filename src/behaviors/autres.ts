@@ -139,12 +139,12 @@ function switches(root: HTMLElement, prefix: string, onChange?: (label: string, 
 const Rappels: Behavior = (root, { router }) => {
   // rien n'est programmé tant que vous n'avez pas choisi : les interrupteurs démarrent éteints
   const offs = switches(root, 'rappel:', (label, on) => {
-    if (on && /^Rendez-vous médicaux/.test(label)) showToast('Pas encore programmé : aucune date de rendez-vous n’est notée dans Kiva');
+    if (on && /^Rendez-vous médicaux/.test(label)) { const t = iso(today()), n = [...getState().rdv.filter((r) => !r.fait), ...getState().visites].filter((r) => r.date >= t).length; showToast(n ? `${n} rendez-vous à venir : Kiva vous préviendra la veille` : 'Notez un rendez-vous dans « Mon suivi » : Kiva vous préviendra la veille'); };
   }, true);
   const save = byText(root, 'a', /^Enregistrer/)[0];
   if (save) offs.push(intercept(save, async () => {
     const f = flagsOf(getState().rappels);
-    if (f.regles || f.humeur || f.eau) {
+    if (f.regles || f.humeur || f.eau || getState().rappels[KEYS.rdv]) {
       const ok = await askNotificationPermission();
       if (!ok) { showToast('Autorisez les notifications dans les réglages du téléphone'); return; }
     }

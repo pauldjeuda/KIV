@@ -27,8 +27,9 @@ function AccueilTab() {
 }
 
 function CalendrierTab() {
-  const { entries, calendrierOuvert } = useKiva();
-  return S(!entries.length && !calendrierOuvert ? 'Vide' : 'Calendrier');
+  const { entries, calendrierOuvert, lmp, naissance } = useKiva();
+  // une grossesse ou un enfant suivi remplit déjà le calendrier : semaines, terme, rendez-vous, vaccins
+  return S(!entries.length && !calendrierOuvert && !lmp && !naissance ? 'Vide' : 'Calendrier');
 }
 
 function DemoScreen() {

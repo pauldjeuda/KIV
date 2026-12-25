@@ -4,13 +4,18 @@ import { controleNaissance, termeSiPremature } from '../domain/pregnancy';
 import { jourMois } from '../domain/resume';
 import { gap } from '../domain/periods';
 import { syncNotifications } from '../data/notifs';
-import { askChoice, askConfirm, askDate, askText } from '../components/prompt';
+import { askChoice, askConfirm, askDate, askInfo, askText } from '../components/prompt';
 import { KEYS } from '../domain/reminders';
 import { showToast } from '../components/toast';
 import { iso, today } from '../data/dates';
-import { ago, dayOfLife, fmtDuration, lastOf, moralAlert, summary, type BabyLog, type LogKind, type Mood } from '../domain/baby';
-import { all, byText, carte, intercept, txt, type Behavior, type Router } from './dom';
+import { ago, dayOfLife, fmtDuration, lastOf, summary, type BabyLog, type LogKind, type Mood } from '../domain/baby';
+import { all, byText, carte, intercept, setShown, txt, type Behavior, type Router } from './dom';
 import { prochain } from '../domain/carnet';
+import { proposerAide } from './alertes';
+import { blocLectures } from './lectures';
+import { tranche } from '../content/ages';
+import { ageDessin, dessinEnfant } from '../illustrations/enfant';
+import { enUrl } from '../illustrations/bebe';
 import { signesDe, type Onglet, type Signe } from '../content/signes';
 
 const OFF = (offs: (() => void)[]) => () => offs.forEach((f) => f());
@@ -93,6 +98,14 @@ const PostAccueil: Behavior = (root, { router }) => {
   const btn = nv('Indiquer la date de naissance'); h1.parentElement!.after(btn);
   const tc = cards(root).find((a) => /^Tétées et couches/.test(txt(a)));
   const offs = [intercept(btn, async () => { const d = await askBirth(); if (d) setState({ naissance: d }); })];
+  // l'image suit l'âge : la mère et son bébé jusqu'à 4 mois (maquette), puis l'enfant qui grandit
+  const img = root.querySelector<HTMLImageElement>('img[alt="Une mère et son bébé"]');
+  const dessinMere = img?.getAttribute('src') ?? '', cssMere = img?.style.cssText ?? '';
+  const ALT = { 'nouveau-ne': 'Une mère et son bébé', bebe: 'Un bébé sur le ventre relève la tête', assis: 'Un bébé assis joue avec une balle', marche: 'Un petit enfant debout ouvre les bras', grand: 'Un enfant debout tient un livre' };
+  const visite = cards(root).find((a) => /^Visite de la première semaine/.test(txt(a)));
+  if (visite) offs.push(intercept(visite, () => router.push('/naissance/carnet', 'forward')));
+  const age = document.createElement('div'); age.dataset.nv = '1'; age.style.cssText = 'display:contents';
+  const lire = blocLectures(router);
   // [NOUVEAU] une fiche par enfant, et le retour des règles
   const enfants = nv('Mes enfants'); btn.after(enfants); offs.push(intercept(enfants, () => { void menuEnfants(router); }), () => { enfants.remove(); btn.remove(); });
   const suites = carte({ bg: '#FFEBC7', titre: 'Allaitement et retour des règles', texte: 'Vos saignements des premières semaines se notent avec le « + ». Ils ne comptent pas comme des règles.', boutons: [['En savoir plus', () => { void import('./situations').then((m) => m.choisirAllaitement()); }]] });
@@ -106,11 +119,25 @@ const PostAccueil: Behavior = (root, { router }) => {
     tc.after(cc); cc.after(suites); offs.push(() => cc.remove());
     offs.push(intercept(cc, () => router.push('/naissance/carnet', 'forward')));
   }
+  const dernier = cards(root).at(-1);
+  if (dernier) { dernier.after(lire.el); tc?.before(age); offs.push(() => { lire.el.remove(); age.remove(); }); }
   const render = () => {
     const st = getState();
+    lire.render();
     const t0 = iso(today()), jours = st.naissance ? dayOfLife(st.naissance, t0) : 0, nom = st.enfantNom || 'votre bébé';
     // au-delà de trois mois, on compte en mois
     h1.textContent = !st.naissance ? 'Votre bébé' : jours <= 90 ? `Jour ${jours} avec ${nom}` : `${Math.floor(jours / 30.44)} mois avec ${nom}`;
+    if (tc) setShown(tc, !st.naissance || jours <= 731); // le journal des tétées n'a plus de sens après deux ans
+    if (visite) setShown(visite, !st.naissance || jours <= 14);
+    const mois = jours / 30.44;
+    if (img) {
+      const d = st.naissance && !st.masquerBebe ? dessinEnfant(mois) : null;
+      img.src = d ? enUrl(d) : dessinMere; img.style.cssText = cssMere;
+      if (d) Object.assign(img.style, { left: '46px', top: '40px', width: '298px', height: '259px' });
+      img.alt = ALT[d ? ageDessin(mois) : 'nouveau-ne'];
+    }
+    const tr = st.naissance ? tranche(jours - 1, st.enfantTerme ? gap(t0, st.enfantTerme) : null, st.allaitement !== 'non') : null;
+    age.replaceChildren(...(tr ? [carte({ bg: '#D6EBFC', sur: tr.titre.toUpperCase(), titre: tr.phrase, texte: 'Chaque enfant avance à son rythme.', boutons: [['Repas', 'repas'], ['Sommeil', 'sommeil'], ['Éveil', 'eveil']].map(([n, k]) => [n, () => { void askInfo({ title: `${n} · ${tr.titre}`, text: `${tr[k as 'repas' | 'sommeil' | 'eveil']}\n\nTexte d’exemple, non validé par un professionnel de santé.` }); }] as [string, () => void]) })] : []));
     const autres = autresSuivis(st).length;
     enfants.textContent = autres ? `Mes enfants (${autres + 1})` : 'Mes enfants';
     premat.style.display = st.enfantTerme ? '' : 'none';
@@ -135,6 +162,9 @@ const dayLabel = (at: string) => { const d = at.slice(0, 10), t = iso(today()); 
 
 /** Tétées, couches, sommeil : ajout horodaté et historique. */
 const PostBebe: Behavior = (root) => {
+  const st0 = getState(), d0 = st0.naissance && !st0.masquerBebe ? dessinEnfant(gap(iso(today()), st0.naissance) / 30.44) : null;
+  const im = root.querySelector<HTMLImageElement>('img[src*="PostBebe-1"], img'); // le bébé de la maquette, remplacé quand l'enfant grandit
+  const src0 = im?.getAttribute('src'); if (im && d0) { im.src = enUrl(d0); im.style.objectFit = 'contain'; }
   const rows = cards(root);
   const tpl = rows[0].cloneNode(true) as HTMLElement;
   const host = rows[0].parentElement!;
@@ -181,7 +211,7 @@ const PostBebe: Behavior = (root) => {
       r.appendChild(del); list.appendChild(r);
     }
   };
-  void host; render(); offs.push(subscribe(render));
+  void host; render(); offs.push(subscribe(render), () => { if (im && src0) { im.src = src0; im.style.objectFit = ''; } });
   return OFF(offs);
 };
 
@@ -210,10 +240,8 @@ const Moral: Behavior = (root, { router }) => {
   if (save) offs.push(intercept(save, async () => {
     if (sel < 0) { showToast('Choisissez comment vous vous sentez'); return; }
     setState({ moral: [...getState().moral, { date: iso(today()), mood: MOODS[sel] }] });
-    if (moralAlert(getState().moral, iso(today()))) {
-      const ok = await askConfirm({ title: 'Plusieurs jours difficiles', text: 'Vous avez noté plusieurs fois de la tristesse ou de l’inquiétude. Vous n’avez pas à rester seule : voulez-vous voir de l’aide ?', ok: 'Voir l’aide' });
-      if (ok) { router.push('/aide/soutien', 'forward'); return; }
-    } else showToast('Merci d’avoir pris ce moment');
+    if (await proposerAide(router)) return;
+    showToast('Merci d’avoir pris ce moment');
     router.goBack();
   }));
   return OFF(offs);
@@ -251,6 +279,15 @@ const Perte: Behavior = (root, { router }) => {
   }) : undefined;
 };
 
+/** « Votre corps » après une perte : le texte suit le temps écoulé. Aucune image de bébé, aucune célébration. */
+const PerteCorps: Behavior = (root) => {
+  const p = root.querySelector('h1')?.nextElementSibling as HTMLElement | null | undefined;
+  const { perte } = getState();
+  if (!p || !perte || perte.imprecise || perte.type === 'enfant') return;
+  const j = gap(iso(today()), perte.date);
+  if (j >= 0) p.textContent = j <= 14 ? 'Les prochains jours.' : j <= 56 ? 'Les prochaines semaines.' : 'Prenez le temps qu’il vous faut.';
+};
+
 /** Ressenti : texte privé, gardé sur le téléphone, modifiable et effaçable. */
 const PerteSoutien: Behavior = (root, { router }) => {
   const ta = root.querySelector('textarea')!;
@@ -282,7 +319,8 @@ const Signes: Behavior = (root) => {
   tabs.forEach((b) => { b.dataset.h = '1'; }); // les onglets sont gérés ici (pas par la bascule automatique)
   const ORDER: Onglet[] = ['enceinte', 'apres', 'autre'];
   const mode = getState().mode;
-  let on = mode === 'naissance' ? 1 : 0;
+  // enceinte, après une naissance, ou autre situation (après une perte, on n'ouvre jamais l'onglet « enceinte »)
+  let on = mode === 'grossesse' || getState().lmp ? 0 : mode === 'naissance' ? 1 : 2;
   let signes: Signe[] = [];
   let labels: HTMLElement[] = [];
   const upd = () => {
@@ -321,4 +359,4 @@ const Signes: Behavior = (root) => {
   return () => { offs.forEach((f) => f()); labels.forEach((l) => l.remove()); banner.remove(); first.style.display = ''; };
 };
 
-export const naissance: Record<string, Behavior> = { PostAccueil, PostBebe, Moral, Perte, PerteSoutien, Signes };
+export const naissance: Record<string, Behavior> = { PostAccueil, PostBebe, Moral, Perte, PerteCorps, PerteSoutien, Signes };

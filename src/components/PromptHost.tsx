@@ -27,7 +27,7 @@ export default function PromptHost() {
         <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
           {!r.info && <button type="button" onClick={() => done(null)} style={{ ...btn, background: '#fff', color: '#121F49' }}>Annuler</button>}
           {r.alt && <button type="button" onClick={() => done('\u0000alt')} style={{ ...btn, background: '#D6EBFC', color: '#121F49' }}>{r.alt}</button>}
-          {!r.choices && <button type="button" disabled={!!r.date && !v} onClick={() => done(r.confirm ? '' : v.trim())} style={{ ...btn, background: '#EA6122', color: '#fff' }}>{r.ok ?? 'Enregistrer'}</button>}
+          {!r.choices && <button type="button" disabled={!!r.date && !v} onClick={() => done(r.confirm ? '' : v.trim())} style={{ ...btn, background: '#EA6122', color: '#fff', fontSize: 19 }}>{r.ok ?? 'Enregistrer'}</button>}
         </div>
       </div>
     </div>,

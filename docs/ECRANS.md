@@ -39,6 +39,11 @@ Les liens `<a href>` de chaque maquette indiquent où mène chaque bouton. Un li
 ## Prévisions et situation
 Toutes les prévisions (accueil, calendrier, rappels, rapport) passent par `getAnalysis()` dans `src/data/store.ts`. Kiva ne prévoit pas de règles pendant une grossesse, après un accouchement ou une perte (jusqu'au retour des règles), ni sous une contraception hormonale sans pause. Les règles de décision sont dans `src/domain/situation.ts`, les seuils dans `src/domain/seuils.ts` (**propositions non validées**), les questions posées dans `src/behaviors/situations.ts`.
 
+## Ce qui change selon les données
+- Accueil : anneau (`domain/anneau.ts`), lectures (`domain/recos.ts`), dessin de la semaine ou de l'âge (`illustrations/`).
+- Calendrier : semaines, terme, rendez-vous et vaccins (`domain/vie.ts`). Il n'est jamais vide avec une grossesse ou un enfant suivi.
+- Après une saisie : alerte si besoin (`domain/alertes.ts`, `behaviors/alertes.ts`), sinon « C'est noté ».
+
 ## Comportement de la navigation
 - Bouton retour Android : ferme d'abord le clavier, la feuille ou l'alerte, puis revient en arrière. Sur un autre onglet, revient à Accueil. Sur Accueil, quitte l'app.
 - Après le premier lancement, « retour » ne ramène jamais à l'introduction.

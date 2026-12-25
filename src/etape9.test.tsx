@@ -12,9 +12,12 @@ describe('plus aucun « Bientôt disponible » dans les écrans réels', () => {
   test('les cartes « À lire » de l’accueil ouvrent un article', async () => {
     window.history.pushState({}, '', '/tabs/accueil');
     const { container } = render(<App />);
-    await waitFor(() => expect(find(container, 'a', /^Respirer/)).toBeTruthy());
-    fireEvent.click(find(container, 'a', /^Respirer/));
-    await waitFor(() => expect(document.body.textContent).toContain('Respirer 5 minutes'));
+    await waitFor(() => expect(container.querySelectorAll('a[data-article]')).toHaveLength(5));
+    const a = container.querySelector<HTMLElement>('a[data-article="cycle"]')!;
+    expect(a.textContent).toContain('Pour bien commencer'); // la raison est toujours dite
+    fireEvent.click(a);
+    await waitFor(() => expect(document.querySelector('.kiva-screen h1, h1')).toBeTruthy());
+    await waitFor(() => expect(window.location.pathname).toBe('/tabs/explorer/article'));
     expect(document.body.textContent).not.toContain('Bientôt disponible');
   });
   test('« Parler à une sage-femme » garde le numéro puis propose appel ou SMS', async () => {

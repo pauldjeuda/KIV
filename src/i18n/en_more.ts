@@ -9,5 +9,7 @@ import { P8 } from './parts/p8';
 import { P9 } from './parts/p9';
 import { P10 } from './parts/p10';
 import { P11 } from './parts/p11';
+import { P12 } from './parts/p12';
 
-export const MORE: Record<string, string> = { ...P1, ...P2, ...P3, ...P4, ...P5, ...P6, ...P7, ...P8, ...P9, ...P10, ...P11 };
+// les traductions déjà relues (p1 à p11) gardent la priorité sur les nouvelles
+export const MORE: Record<string, string> = { ...P12, ...P1, ...P2, ...P3, ...P4, ...P5, ...P6, ...P7, ...P8, ...P9, ...P10, ...P11 };

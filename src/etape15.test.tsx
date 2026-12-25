@@ -186,7 +186,7 @@ describe('lot 2 : rien d’inventé', () => {
   test('image et repères du bébé suivent la semaine', async () => {
     const vu = async (w: number) => { setState({ mode: 'grossesse', lmp: ago(w * 7), semaineVue: null }); const { container } = ouvrir('/grossesse/bebe'); await waitFor(() => expect(container.textContent).toContain(`Votre bébé à ${w} SA`)); const i = container.querySelector<HTMLImageElement>('[data-nv] img')!; const r = [i.parentElement!.style.display, i.getAttribute('src'), container.textContent!]; cleanup(); return r; };
     const [a, b, c] = [await vu(10), await vu(22), await vu(36)];
-    expect(a[0]).toBe('block'); expect(b[0]).toBe('none'); expect(c[0]).toBe('block'); expect(a[1]).not.toBe(c[1]);
+    for (const x of [a, b, c]) expect(x[0]).toBe('block'); expect(new Set([a[1], b[1], c[1]]).size).toBe(3); // un dessin par semaine
     expect(a[2]).not.toContain('Cils et sourcils'); expect(b[2]).toContain('Cils et sourcils'); expect(c[2]).toContain('ouvre et ferme les yeux');
   });
   test('textes corrigés : aucune promesse fausse', async () => {

@@ -296,3 +296,18 @@ Branche créée à partir de `corrections/lots-1-2`. Elle traite les 39 situatio
 - Absents sur iPhone pour l'instant : comptes et sauvegarde en ligne (fichier Firebase à fournir), mise à jour dans l'application, nom discret.
 - **À vérifier sur un vrai iPhone** : installation signée, Face ID, rappels, position, partage du rapport, appels d'urgence.
 - Les images larges vont jusqu'au bord sur les écrans de plus de 390 px (Android aussi).
+
+## L'application suit vos données (branche `corrections/app-vivante`)
+Elle traite les 7 étapes du document « Ce qui réagit vraiment à vos données ».
+- **Dessins** (`src/illustrations/`) : un bébé par semaine de 4 à 42 SA, jumeaux et triplés, ventre qui grandit dès 14 SA, enfant à 4, 7, 12 et 24 mois. Dessins nouveaux dans le style des maquettes, dont les fichiers restent inchangés.
+- **Recommandations** (`src/domain/recos.ts`) : lectures choisies d'après la situation et les saisies des 14 derniers jours, avec la raison écrite. Rien ne quitte le téléphone. Après une perte : jamais de contenu grossesse ou bébé.
+- **Alertes** (`src/domain/alertes.ts`) : maux de tête, forte douleur, fièvre, tension haute, bébé qui bouge moins, plusieurs jours tristes. La saisie est gardée avant la question.
+- **Rappels de rendez-vous** : la veille à 18 h, texte discret.
+- **Anneau** : arcs et point calculés à partir du cycle. **Calendrier** : semaines, terme, rendez-vous, vaccins.
+- **Contenus** : une phrase par semaine, 15 périodes de grossesse, 8 tranches d'âge, 7 articles, conseil de repas selon la situation. Tout est traduit en anglais.
+- **Mon suivi** : poids, tension, mouvements du bébé (dès 24 SA), rangés avec la grossesse à la fin.
+### Données
+- Pas de nouvelle colonne dans la base : les saisies sont déjà toutes en mémoire, et modifier la table chiffrée ferait courir un risque inutile aux données existantes. La lecture de la douleur et du sommeil passe par `signaux()`.
+### Limites
+- **Dessins, seuils et textes de santé NON VALIDÉS** par un professionnel de santé.
+- À vérifier sur le téléphone : rappel de rendez-vous, appel au 118, mise à jour par-dessus la version installée.

@@ -21,3 +21,9 @@ export function planReminders(f: Flags, an: Analysis, today: string, hhmmNow: st
 
 export const KEYS = { regles: 'rappel:Mes prochaines règles', humeur: 'rappel:Noter mon humeur', eau: 'rappel:Boire de l’eau', rdv: 'rappel:Rendez-vous médicaux', vaccins: 'rappel:Vaccins du bébé', contraception: 'rappel:Ma contraception' } as const;
 export const flagsOf = (r: Record<string, boolean>): Flags => ({ regles: !!r[KEYS.regles], humeur: !!r[KEYS.humeur], eau: !!r[KEYS.eau] });
+
+/** Rendez-vous notés dans « Mon suivi » : la veille à 18 h, ou le matin même à 7 h si la veille est passée. Numéros 200 à 219, les 20 prochains. */
+export const ID_RDV = 200, MAX_RDV = 20;
+export function rappelsRdv(rdv: { date: string; fait: boolean }[], maintenant: string): { id: number; at: string }[] {
+  return rdv.filter((r) => !r.fait).map((r) => [`${plus(r.date, -1)}T18:00`, `${r.date}T07:00`].find((at) => at > maintenant)).filter((x): x is string => !!x).sort().slice(0, MAX_RDV).map((at, i) => ({ id: ID_RDV + i, at }));
+}

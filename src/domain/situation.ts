@@ -10,7 +10,7 @@ import { REGLES_AVANT_GROSSESSE, RETOUR_POSSIBLE, SUITES_NAISSANCE, SUITES_PERTE
 
 export type Issue = 'naissance' | 'perte' | 'autre';
 /** Une grossesse terminée : ses dates, ses rendez-vous et ses questions restent dans son dossier. */
-export type GrossessePassee = { lmp: string; fin: string; issue: Issue; bebes: number | null; rdv: { id: number; titre: string; date: string; fait: boolean }[]; questions: string[] };
+export type GrossessePassee = { lmp: string; fin: string; issue: Issue; bebes: number | null; rdv: { id: number; titre: string; date: string; fait: boolean }[]; questions: string[]; mesures?: { date: string; kg: number | null; sys: number | null; dia: number | null }[] };
 
 export type Etat = {
   mode: string; lmp: string | null; naissance: string | null; enfants: Enfant[]; perte: { date: string; type?: 'grossesse' | 'enfant' } | null;

@@ -11,6 +11,19 @@ import { byText, intercept, setShown, txt, type Behavior } from './dom';
 
 const ABR = ['Janv.', 'Févr.', 'Mars', 'Avr.', 'Mai', 'Juin', 'Juil.', 'Août', 'Sept.', 'Oct.', 'Nov.', 'Déc.'];
 
+/** Courbe simple : un point par jour noté, la dernière mesure du jour, sur 40 jours. Rien ne s'affiche avec moins de 3 points. */
+function courbe(zone: HTMLElement, tout: { date: string; v: number }[]) {
+  const t = iso(today()), pts = [...new Map(tout.filter((p) => gap(t, p.date) < 40 && p.v > 30).map((p) => [p.date, p])).values()].sort((a, b) => a.date.localeCompare(b.date));
+  zone.replaceChildren(); if (pts.length < 3) return;
+  const lo = Math.min(36, ...pts.map((p) => p.v)) - 0.1, hi = Math.max(37.2, ...pts.map((p) => p.v)) + 0.1, n = Math.max(1, gap(pts.at(-1)!.date, pts[0].date));
+  const x = (d: string) => 40 + (gap(d, pts[0].date) / n) * 270, y = (v: number) => 12 + ((hi - v) / (hi - lo)) * 96, r = (k: number) => k.toFixed(1), f = (v: number) => v.toFixed(1).replace('.', ',');
+  const h = document.createElement('h2'); h.textContent = 'Températures notées'; h.style.cssText = "margin:6px 0 0;font-family:'Baloo 2',sans-serif;font-weight:800;font-size:18px";
+  const b = document.createElement('div'); b.style.cssText = 'background:#FFFFFF;border-radius:24px;padding:10px';
+  const ech = [Math.ceil(lo * 2) / 2, Math.floor(hi * 2) / 2].filter((v, i, a) => a.indexOf(v) === i);
+  b.innerHTML = `<svg viewBox="0 0 330 134" width="100%" role="img" aria-label="${pts.length} températures notées, de ${f(Math.min(...pts.map((p) => p.v)))} à ${f(Math.max(...pts.map((p) => p.v)))} degrés">${ech.map((v) => `<path d="M40 ${r(y(v))}H312" stroke="#E6DFCF" stroke-width="1"/><text x="4" y="${r(y(v) + 4)}" font-size="12" fill="#365766" font-family="Nunito">${f(v)}</text>`).join('')}<path d="M${pts.map((p) => `${r(x(p.date))} ${r(y(p.v))}`).join('L')}" fill="none" stroke="#365766" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>${pts.map((p) => `<circle cx="${r(x(p.date))}" cy="${r(y(p.v))}" r="4" fill="#EA6122"/>`).join('')}${[pts[0], pts.at(-1)!].map((p, i) => `<text x="${i ? 312 : 40}" y="130" text-anchor="${i ? 'end' : 'start'}" font-size="12" fill="#365766" font-family="Nunito">${p.date.slice(8, 10)}/${p.date.slice(5, 7)}</text>`).join('')}</svg>`;
+  zone.append(h, b);
+}
+
 /** Tendances calculées sur les règles et symptômes notés. Moins de 2 cycles : message « pas assez de cycles ». */
 const Analyses: Behavior = (root) => {
   const sub = byText(root, 'span,p,div', /^Sur vos \d+ derniers cycles\.$/)[0];
@@ -28,8 +41,11 @@ const Analyses: Behavior = (root) => {
   const chipNodes = [...chips.children] as HTMLElement[];
   const chipTpl = chipNodes.map((c) => c.cloneNode(true) as HTMLElement);
 
+  // [NOUVEAU] courbe des températures notées ce dernier mois (projet de bébé, ou fièvre)
+  const zone = document.createElement('div'); zone.dataset.nv = '1'; zone.style.cssText = 'display:flex;flex-direction:column;gap:8px;flex-shrink:0'; chips.after(zone);
   const render = () => {
     const st = getState();
+    courbe(zone, st.entries.filter((e) => e.kind === 'temperature').map((e) => ({ date: e.date, v: Number(e.detail.replace(',', '.').replace(/[^\d.]/g, '')) })));
     const an = getAnalysis(st);
     const ps = getHistorique(st).periodes.filter((p) => p.nature === 'regles');
     // cycles entre deux débuts de règles, jamais à cheval sur une grossesse (écart absent), sans les mois qui semblent oubliés
@@ -89,7 +105,7 @@ const Analyses: Behavior = (root) => {
   }) : undefined;
   render();
   const un = subscribe(render);
-  return () => { un(); off?.(); };
+  return () => { un(); off?.(); zone.remove(); };
 };
 
 export const analyses: Record<string, Behavior> = { Analyses };

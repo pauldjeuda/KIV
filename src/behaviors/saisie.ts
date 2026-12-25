@@ -4,8 +4,11 @@ import { showToast } from '../components/toast';
 import { askChoice, askText } from '../components/prompt';
 import { detailRegles } from '../domain/regles';
 import { typeSaignement } from '../domain/situation';
+import { alerterSymptomes, proposerAide } from './alertes';
+import { lectures } from './lectures';
+import { voirArticle } from './explorer';
 import { enregistrerRegles, noterTemperature, noterTestOvulation, rapportNonProtege } from './situations';
-import { all, byText, intercept, type Behavior, type Router, txt } from './dom';
+import { all, byText, intercept, setShown, type Behavior, type Router, txt } from './dom';
 
 let dirty = false;
 let chosenDate = iso(today());
@@ -120,8 +123,9 @@ const Saisie: Behavior = (root, { router }) => {
       }));
     }
   }
-  // [NOUVEAU] projet bébé : test d'ovulation et température
-  if (getState().mode === 'conception') {
+  // [NOUVEAU] projet bébé : test d'ovulation et température ; enceinte ou après une naissance : température (fièvre)
+  const mode = getState().mode, projet = mode === 'conception';
+  if (projet || mode === 'grossesse' || mode === 'naissance') {
     const note = byText(root, 'a', /^Note$/)[0];
     const tuile = (nom: string, fn: () => Promise<boolean>) => {
       const t = note.cloneNode(true) as HTMLElement;
@@ -132,7 +136,7 @@ const Saisie: Behavior = (root, { router }) => {
       note.parentElement!.appendChild(t); offs.push(() => t.remove());
       offs.push(intercept(t, async () => { if (await fn()) router.push('/saisie/enregistre', 'forward'); }));
     };
-    if (note) { tuile('Test d’ovulation', () => noterTestOvulation(chosenDate)); tuile('Température', () => noterTemperature(chosenDate)); }
+    if (note) { if (projet) tuile('Test d’ovulation', () => noterTestOvulation(chosenDate)); tuile('Température', () => noterTemperature(chosenDate, router)); }
   }
   const go = byText(root, 'a', /^Mes règles ont commencé/)[0];
   if (go) offs.push(intercept(go, () => {
@@ -243,8 +247,8 @@ const Symptomes: Behavior = (root, { router }) => {
     const names = tiles.filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => txt(b));
     if (!names.length) { showToast('Choisissez au moins un symptôme'); return; }
     addEntries([{ date, kind: 'symptomes', label: 'Symptômes', detail: `${names.join(', ')}${douleur && range ? ` · douleur ${range.value}/10` : ''}` }]);
-    resetChosenDate();
-    router.push('/saisie/enregistre', 'forward');
+    dirty = false; resetChosenDate();
+    void alerterSymptomes(date, names, douleur && range ? Number(range.value) : null, router).then((ailleurs) => { if (!ailleurs) router.push('/saisie/enregistre', 'forward'); });
   }));
   return OFF(offs);
 };
@@ -273,8 +277,8 @@ const Humeur: Behavior = (root, { router }) => {
   if (save) offs.push(intercept(save, () => {
     if (m < 0) { showToast('Choisissez votre humeur'); return; }
     addEntries([{ date, kind: 'humeur', label: 'Humeur', detail: `${txt(moods[m])}${touched ? ` · énergie ${e}/5` : ''}${slept ? ` · sommeil ${fmt()}` : ''}` }]);
-    resetChosenDate();
-    router.push('/saisie/enregistre', 'forward');
+    dirty = false; resetChosenDate();
+    void proposerAide(router).then((ailleurs) => { if (!ailleurs) router.push('/saisie/enregistre', 'forward'); });
   }));
   return OFF(offs);
 };
@@ -299,7 +303,20 @@ const Enregistre: Behavior = (root, { router }) => {
   }));
   const undo = byText(root, 'a', /^Annuler la saisie/)[0];
   if (undo) offs.push(intercept(undo, () => { undoLast(); showToast('Saisie annulée'); router.goBack(); }));
-  for (const a of byText(root, 'a', /À lire pour vous/)) offs.push(intercept(a, () => router.push('/tabs/explorer/article', 'forward')));
+  // « À lire pour vous » : la première lecture proposée d'après ce qui vient d'être noté
+  const lire = byText(root, 'span', /^À lire pour vous$/)[0]?.closest('div') as HTMLElement | null | undefined;
+  const l = lectures(1)[0];
+  if (lire) {
+    setShown(lire, !!l);
+    if (l) {
+      const [sur, sous] = lire.querySelectorAll<HTMLElement>('span span');
+      sur.textContent = l.article.titre; sous.textContent = l.raison;
+      lire.setAttribute('role', 'button'); lire.tabIndex = 0; lire.style.cursor = 'pointer';
+      const ouvrir = () => voirArticle(router, l.id);
+      offs.push(intercept(lire, ouvrir));
+      lire.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ouvrir(); } };
+    }
+  }
   return OFF(offs);
 };
 
