@@ -74,6 +74,26 @@ jobs:
           unzip -p "$AAB" base/manifest/AndroidManifest.xml > play.bin
           ! grep -aq REQUEST_INSTALL_PACKAGES play.bin
           ls -lh "$APK" "$AAB"
+      # Essai dans un téléphone simulé : seulement si le message du commit contient [android]
+      - name: Autoriser l'accélération du simulateur
+        if: env.PUBLIER != 'true' && contains(github.event.head_commit.message, '[android]')
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+          curl -fsSL https://get.maestro.mobile.dev | bash > /dev/null
+      - name: Parcours automatique Android
+        if: env.PUBLIER != 'true' && contains(github.event.head_commit.message, '[android]')
+        timeout-minutes: 25
+        uses: reactivecircus/android-emulator-runner@v2
+        env: { MAESTRO_CLI_NO_ANALYTICS: '1', MAESTRO_DRIVER_STARTUP_TIMEOUT: '180000' }
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          script: bash android/essai/essai.sh
+
       - name: Publier dans les releases
         if: env.PUBLIER == 'true'
         env:

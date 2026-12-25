@@ -173,7 +173,7 @@ const Regles: Behavior = (root, { router }) => {
       const d = addDays(weekStart, i), key = iso(d), s2 = sel.has(key);
       b.querySelectorAll('span')[1].textContent = String(d.getDate());
       b.setAttribute('aria-pressed', String(s2)); b.style.background = dayCss[s2 ? 'on' : 'off'][0]; b.style.color = dayCss[s2 ? 'on' : 'off'][1];
-      b.style.opacity = isFuture(d) ? '0.4' : '1';
+      b.style.opacity = isFuture(d) ? '0.4' : '1'; b.setAttribute('aria-disabled', String(isFuture(d)));
     });
     const mid = addDays(weekStart, 3);
     if (mois) mois.textContent = `${cap(MOIS[mid.getMonth()])} ${mid.getFullYear()}`;

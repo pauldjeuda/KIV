@@ -107,7 +107,7 @@ export function blocSante(router: Router): { el: HTMLElement; off: () => void } 
       if (p.weeks >= TPI_DES - 4) cartes.push(cartePrevention(router, st.lmp));
       const jour = st.mouvements.find((m) => m.date === t);
       if (p.weeks >= MOUVEMENTS_DES && !st.masquerBebe) cartes.push(carte({ bg: '#FFDAD9', titre: 'Bouge-t-il comme d’habitude aujourd’hui ?', texte: jour ? (jour.etat === 'habituel' ? 'Noté aujourd’hui : comme d’habitude.' : 'Noté aujourd’hui : moins que d’habitude. Il faut consulter maintenant.') : undefined, boutons: [['Comme d’habitude', () => noterMouvements('habituel')], ['Moins, ou pas du tout', () => { noterMouvements('moins'); void alerterMouvements(router); }]] }));
-      if (p.weeks >= 24) cartes.push(carte({ bg: '#FFFFFF', titre: 'Des contractions ?', texte: 'Chronométrez-les pour savoir si elles se rapprochent.', boutons: [['Ouvrir le chronomètre', () => router.push('/grossesse/contractions', 'forward')]] }));
+      if (p.weeks >= 24) cartes.push(carte({ bg: '#FFEBC7', titre: 'Des contractions ?', texte: 'Chronométrez-les pour savoir si elles se rapprochent.', boutons: [['Ouvrir le chronomètre', () => router.push('/grossesse/contractions', 'forward')]] }));
     }
     el.replaceChildren(...cartes);
   };
