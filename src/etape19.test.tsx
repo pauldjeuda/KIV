@@ -29,6 +29,7 @@ describe('langues camerounaises', () => {
     expect(pcm.relu).toBe(false); preparer(pcm);
     expect(traduire('Noter mes règles')).toBe('Write my period'); expect(traduire('Mon poids')).toBe(DICT['Mon poids'] ?? null);
     expect(traduire('5 décembre 2026')).toBe('5 December 2026');
+    preparer(null); expect(traduire('Hôpital · vers Abong-Mbang · région Est')).toBe('Hospital · near Abong-Mbang · Est region');
   });
   test('chaque phrase du pidgin existe dans l’application, et aucun signe d’alerte n’est traduit sans relecture', () => {
     const signes = readFileSync('src/domain/alertes.ts', 'utf8');

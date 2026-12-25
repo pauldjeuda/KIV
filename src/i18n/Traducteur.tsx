@@ -13,7 +13,7 @@ function texte(n: Text) {
   const v = n.nodeValue ?? '';
   if (!v.trim() || derniere.get(n) === v) return;
   const p = n.parentElement?.tagName;
-  if (p === 'SCRIPT' || p === 'STYLE') return;
+  if (p === 'SCRIPT' || p === 'STYLE' || n.parentElement?.closest('[translate="no"]')) return; // noms propres
   origine.set(n, v);
   const t = traduire(v);
   if (t === null) { noterNonTraduit(v); derniere.delete(n); return; }
