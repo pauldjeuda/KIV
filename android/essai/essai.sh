@@ -4,10 +4,19 @@ set -euo pipefail
 adb install -r android/app/build/outputs/apk/direct/release/app-direct-release.apk
 adb shell settings put global hide_error_dialogs 1 # une panne du simulateur lui-même ne doit pas cacher Kiva
 # le simulateur doit être au repos, sinon une fenêtre « System UI ne répond pas » recouvre Kiva
-sleep 60; for i in 1 2 3; do adb shell uiautomator dump /sdcard/e.xml >/dev/null 2>&1; adb shell cat /sdcard/e.xml | grep -q 'text="Wait"' || break; echo "fenêtre d'erreur du simulateur fermée"; adb shell input keyevent BACK; adb shell am force-stop com.android.systemui; sleep 30; done
+fermer_pannes() { # « Pixel Launcher / System UI isn't responding » : appuie sur « Wait », puis redémarre ce qui bloque
+  for i in 1 2 3 4 5 6; do
+    adb shell uiautomator dump /sdcard/e.xml >/dev/null 2>&1 || true
+    B=$(adb shell cat /sdcard/e.xml 2>/dev/null | grep -oE 'text="Wait"[^>]*bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"' | grep -oE '[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+' | tr -c '0-9\n' ' ' || true)
+    [ -z "$B" ] && return 0
+    set -- $B; echo "fenêtre d'erreur du simulateur fermée"; adb shell input tap $((($1 + $3) / 2)) $((($2 + $4) / 2)); sleep 2
+    adb shell am force-stop com.google.android.apps.nexuslauncher; [ "$i" -gt 3 ] && adb shell am force-stop com.android.systemui; sleep 20
+  done
+}
+sleep 60; fermer_pannes
 adb logcat -c
 code=0
-for tour in $(seq "${TOURS:-3}"); do adb shell am force-stop cm.kiva.app; sleep 5; "$HOME/.maestro/bin/maestro" test ios/essai/parcours.yaml || {
+for tour in $(seq "${TOURS:-3}"); do adb shell am force-stop cm.kiva.app; sleep 5; fermer_pannes; "$HOME/.maestro/bin/maestro" test ios/essai/parcours.yaml || {
   code=$?; echo "--- ce que montre l'écran"
   adb shell uiautomator dump /sdcard/ecran.xml >/dev/null 2>&1; adb shell cat /sdcard/ecran.xml | grep -oE '(text|content-desc)="[^"]{2,}"' | head -60 || true
   adb logcat -d -b all | grep -E "cm\.kiva\.app|DEBUG  :|Fatal signal|tombstone" | grep -vE "ModernMedia|Finsky" | tail -90 || true
