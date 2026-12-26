@@ -1,0 +1,8 @@
+<!-- Le logo Kiva (mêmes tracés que resources/splash.svg). Android n'affiche ici qu'une silhouette, colorée par iconColor. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <group android:scaleX="0.1135" android:scaleY="0.1135" android:translateX="-8.3165" android:translateY="-3.379">
+        <path android:fillColor="#FFFFFFFF" android:pathData="M159,74a19,19 0,1 0,38 0a19,19 0,1 0,-38 0z" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M150,54a11,11 0,1 0,22 0a11,11 0,1 0,-22 0z" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M167,100C174,95 184,95 190,100C200,112 188,130 187,142C190,164 212,186 216,220C192,228 162,228 142,220C148,188 166,166 169,142C167,128 156,112 167,100Z" />
+    </group>
+</vector>

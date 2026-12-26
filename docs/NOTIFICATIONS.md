@@ -25,6 +25,7 @@
 | Humeur, eau | chaque jour |
 
 - Une seule notification datée par jour, 60 en attente au plus, textes sans mot de santé.
+- Logo : la silhouette Kiva sur Android, l'icône de l'application sur iPhone. Avec l'icône discrète « Notes », une simple cloche.
 - Après une perte, tout ce qui concerne la grossesse s'arrête.
 - **Délais d'exemple, à faire valider par une sage-femme ou un médecin.**
 - L'heure est approchée. Une heure exacte demanderait une permission spéciale sur Android.

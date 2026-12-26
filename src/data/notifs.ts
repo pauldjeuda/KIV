@@ -12,6 +12,8 @@ export const CANAL_RAPPELS = 'rappels';
 const canal = async () => { if (!surIphone()) await LocalNotifications.createChannel({ id: CANAL_RAPPELS, name: tr('Rappels'), importance: 4, visibility: 0 }); };
 /** Avec l'icône discrète, le titre non plus ne dit pas « Kiva ». */
 const titre = () => (getState().iconeDiscrete ? tr('Rappel') : 'Kiva');
+/** Le logo Kiva, ou une simple cloche avec l'icône discrète (Android ; l'iPhone montre l'icône de l'application). */
+const icone = () => (getState().iconeDiscrete ? 'ic_rappel' : 'ic_kiva');
 const texte = (t: string) => (getState().iconeDiscrete ? tr(t.replace(' Ouvrez Kiva quand vous voulez.', '')) : tr(t));
 
 /** Demande la permission Android (vraie boîte de dialogue). */
@@ -37,7 +39,7 @@ async function reprogrammer() {
     await LocalNotifications.schedule({
       // heure approximative : une heure exacte demanderait une permission spéciale et ouvrirait les réglages d'Android
       notifications: plan.map((p) => ({
-        id: p.id, title: titre(), body: texte(p.body), channelId: CANAL_RAPPELS, isExactNotification: false,
+        id: p.id, title: titre(), body: texte(p.body), channelId: CANAL_RAPPELS, smallIcon: icone(), isExactNotification: false,
         schedule: p.at ? { at: new Date(p.at), allowWhileIdle: true } : { on: { hour: p.daily!.hour, minute: p.daily!.minute }, allowWhileIdle: true },
       })),
     });
@@ -47,5 +49,5 @@ async function reprogrammer() {
 export async function essayerRappel(): Promise<boolean> {
   if (!(await askNotificationPermission())) return false;
   if (!native()) return true;
-  try { await canal(); await LocalNotifications.schedule({ notifications: [{ id: 999, title: titre(), body: texte('Un rappel pour vous. Ouvrez Kiva quand vous voulez.'), channelId: CANAL_RAPPELS, isExactNotification: false }] }); return true; } catch { return false; }
+  try { await canal(); await LocalNotifications.schedule({ notifications: [{ id: 999, title: titre(), body: texte('Un rappel pour vous. Ouvrez Kiva quand vous voulez.'), channelId: CANAL_RAPPELS, smallIcon: icone(), isExactNotification: false }] }); return true; } catch { return false; }
 }

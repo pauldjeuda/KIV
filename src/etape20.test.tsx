@@ -31,11 +31,11 @@ describe('programmation', () => {
     natif(); setState({ rappels: { [KEYS.rdv]: true, [KEYS.eau]: true }, rdv: [{ id: 1, titre: 'Échographie', date: plus(iso(today()), 9), fait: false }] });
     await Promise.all([syncNotifications(), syncNotifications()]);
     expect(n.prog).toHaveLength(5); expect(n.prog.every((x) => x.isExactNotification === false && x.channelId === 'rappels')).toBe(true); expect(n.canal[0]).toMatchObject({ id: 'rappels', visibility: 0 });
-    expect(JSON.stringify(n.prog)).not.toContain('Échographie');
+    expect(JSON.stringify(n.prog)).not.toContain('Échographie'); expect(n.prog.every((x) => x.smallIcon === 'ic_kiva')).toBe(true);
   });
   test('icône discrète : la notification ne dit plus « Kiva »', async () => {
     natif(); setState({ iconeDiscrete: true, rappels: { [KEYS.rdv]: true }, rdv: [{ id: 1, titre: 'x', date: plus(iso(today()), 9), fait: false }] });
-    await syncNotifications(); expect(n.prog.length).toBeGreaterThan(0); expect(JSON.stringify(n.prog)).not.toContain('Kiva');
+    await syncNotifications(); expect(n.prog.length).toBeGreaterThan(0); expect(JSON.stringify(n.prog)).not.toMatch(/kiva/i); expect(n.prog[0].smallIcon).toBe('ic_rappel');
   });
 });
 

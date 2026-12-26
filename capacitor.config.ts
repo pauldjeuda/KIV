@@ -20,7 +20,7 @@ const config: CapacitorConfig = {
   android: { backgroundColor: '#FEFAEF', zoomEnabled: true },
   ios: { backgroundColor: '#FEFAEF', zoomEnabled: true, includePlugins: modules.filter((m) => m !== PUSH && (firebaseIos || !m.startsWith('@capacitor-firebase/'))) },
   plugins: {
-    LocalNotifications: { smallIcon: 'ic_rappel', iconColor: '#EA6122' },
+    LocalNotifications: { smallIcon: 'ic_kiva', iconColor: '#EA6122' },
     SplashScreen: { launchShowDuration: 0, backgroundColor: '#EA6122' },
     CapacitorSQLite: { androidIsEncryption: true, iosIsEncryption: true, iosKeychainPrefix: 'cm.kiva.app', iosDatabaseLocation: 'Library/CapacitorDatabase' },
     // Connexion native : Google et e-mail seulement. Aucune donnée de santé n'est envoyée.
