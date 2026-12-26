@@ -49,8 +49,10 @@ appId: cm.kiva.app
 - inputText: "${MDP}"
 - takeScreenshot: r6-fenetre-clavier
 - pressKey: Enter
-- extendedWaitUntil: { visible: "Passer.*|Comprenez votre cycle.*", timeout: 60000 }
+# réussite, ou le message d'erreur (gardé en image)
+- extendedWaitUntil: { visible: "Passer.*|Comprenez votre cycle.*|.*(refusé|réseau|incorrect|pas pu|réponse|Réessayez|recommencez|pas encore).*", timeout: 110000 }
 - takeScreenshot: r7-supprime
+- extendedWaitUntil: { visible: "Passer.*|Comprenez votre cycle.*", timeout: 15000 }
 # relancée : rien ne doit revenir (la base, le code et le compte ont vraiment disparu)
 - killApp
 - launchApp

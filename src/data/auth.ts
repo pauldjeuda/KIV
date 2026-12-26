@@ -36,7 +36,7 @@ async function run<T>(f: () => Promise<T>, ms = 30_000): Promise<Resultat<T>> {
   etape = 'départ';
   try { return { ok: true, valeur: await avecDelai(f, ms) }; } catch (e) {
     const code = (e as { code?: string })?.code;
-    const m = code === 'unsupported' ? { texte: 'Les comptes ne marchent que sur le téléphone. Vous pouvez continuer sans compte.', annule: false } : code === 'iphone' ? { texte: COMPTES_IPHONE, annule: false } : code === 'autre-compte' ? { texte: 'Ce n’est pas le compte à supprimer. Rien n’a été effacé : recommencez en choisissant le même compte.', annule: false } : messageErreur(e);
+    const m = code === 'copie' ? { texte: (e as Error).message, annule: false } : code === 'unsupported' ? { texte: 'Les comptes ne marchent que sur le téléphone. Vous pouvez continuer sans compte.', annule: false } : code === 'iphone' ? { texte: COMPTES_IPHONE, annule: false } : code === 'autre-compte' ? { texte: 'Ce n’est pas le compte à supprimer. Rien n’a été effacé : recommencez en choisissant le même compte.', annule: false } : messageErreur(e);
     if (code === 'timeout') m.texte += ` (étape : ${etape})`;
     return { ok: false, message: m.texte, annule: m.annule };
   }
@@ -61,7 +61,7 @@ export const compteActuel = () => run(async () => versCompte((await (plugin()).g
  * Supprime le compte en ligne. `mdp` sert à se réauthentifier pour un compte e-mail ; un compte Google repasse par la fenêtre Google.
  * `uid` : le compte à supprimer. Si un autre compte est choisi dans la fenêtre Google, on s'arrête : il ne doit jamais être supprimé à la place.
  */
-export function supprimerCompteEnLigne(google: boolean, email: string, mdp: string, uid: string, avantSuppression?: (uid: string) => Promise<boolean>, dejaReconnectee = false) {
+export function supprimerCompteEnLigne(google: boolean, email: string, mdp: string, uid: string, avantSuppression?: (uid: string) => Promise<string>, dejaReconnectee = false) {
   let fini = false; // délai dépassé : la suite ne doit plus rien supprimer
   const encore = () => { if (fini) throw Object.assign(new Error('timeout'), { code: 'timeout' }); };
   return run(async () => {
@@ -72,8 +72,10 @@ export function supprimerCompteEnLigne(google: boolean, email: string, mdp: stri
     const u = (await p.getCurrentUser()).user;
     if (!u || u.uid !== uid) { await p.signOut().catch(() => undefined); throw Object.assign(new Error('autre compte'), { code: 'autre-compte' }); }
     // la copie chiffrée en ligne part avant le compte (les règles exigent d'être connectée pour l'effacer)
-    if (avantSuppression && !(await avantSuppression(u.uid))) throw Object.assign(new Error('network'), { code: 'auth/network-request-failed' });
+    // `avantSuppression` renvoie '' si c'est fait, sinon la raison, montrée telle quelle
+    const raison = avantSuppression ? await avantSuppression(u.uid) : '';
+    if (raison) throw Object.assign(new Error(raison), { code: 'copie' });
     encore();
     await p.deleteUser();
-  }, google ? 150_000 : 60_000).finally(() => { fini = true; });
+  }, google ? 180_000 : 90_000).finally(() => { fini = true; });
 }

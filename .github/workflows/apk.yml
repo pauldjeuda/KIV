@@ -185,10 +185,12 @@ jobs:
         run: |
           curl -fsSL https://get.maestro.mobile.dev | bash > /dev/null
           cd captures
+          if [[ "$MESSAGE" != *'[court]'* ]]; then
           "$HOME/.maestro/bin/maestro" --device "$SIM" test ../ios/essai/parcours.yaml < /dev/null 2>&1 | tee -a journal.txt
           test "${PIPESTATUS[0]}" -eq 0
           "$HOME/.maestro/bin/maestro" --device "$SIM" test ../ios/essai/comptes.yaml < /dev/null 2>&1 | tee -a journal.txt
           test "${PIPESTATUS[0]}" -eq 0
+          fi
           if [[ "$MESSAGE" == *'[compte]'* ]]; then
             MDP="Essai-$(openssl rand -hex 8)"; COURRIEL="essai-kiva-${{ github.run_id }}@example.com"; echo "::add-mask::$MDP"
             "$HOME/.maestro/bin/maestro" --device "$SIM" test -e MDP="$MDP" -e COURRIEL="$COURRIEL" ../ios/essai/compte-reel.yaml < /dev/null 2>&1 | sed "s/$MDP/(mot de passe)/g" | tee -a journal.txt
@@ -202,6 +204,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           [ -n "$SIM" ] && xcrun simctl io "$SIM" screenshot captures/9-fin.png || true
+          find "$HOME/.maestro/tests" -name '*.png' -exec cp {} captures/ \; || true
           cd captures && git init -q -b captures-ios && git add -A
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Captures de l'essai iPhone"
           git push -qf "https://x-access-token:$GH_TOKEN@github.com/${{ github.repository }}" captures-ios

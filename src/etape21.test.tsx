@@ -43,7 +43,7 @@ describe('effacer vraiment', () => {
     f.refuse = ['vider', 'fichier']; await expect((await sqliteDb()).wipe()).rejects.toThrow();
   });
   test('un autre compte Google choisi par erreur n’est jamais supprimé', async () => {
-    vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true); vi.spyOn(Capacitor, 'isPluginAvailable').mockReturnValue(true); vi.spyOn(Capacitor, 'getPlatform').mockReturnValue('android'); f.uid = 'autre'; const avant = vi.fn(async () => true);
+    vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true); vi.spyOn(Capacitor, 'isPluginAvailable').mockReturnValue(true); vi.spyOn(Capacitor, 'getPlatform').mockReturnValue('android'); f.uid = 'autre'; const avant = vi.fn(async () => '');
     const r = await supprimerCompteEnLigne(true, 'x@y.cm', '', 'u1', avant); expect(r.ok).toBe(false); expect(avant).not.toHaveBeenCalled(); expect(f.ordre).toEqual(['sortie']);
     f.uid = 'u1'; f.ordre = []; expect((await supprimerCompteEnLigne(true, 'x@y.cm', '', 'u1', avant)).ok).toBe(true); expect(f.ordre).toEqual(['compte supprimé']);
   });

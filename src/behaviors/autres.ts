@@ -346,7 +346,7 @@ const Supprimer: Behavior = (root, { router }) => {
         if (!v.ok) { showToast(v.message); return; }
         reconnectee = true;
       } else if (!c.google) { const v = await askText({ title: 'Votre mot de passe', text: 'Pour supprimer votre compte, confirmez votre mot de passe.', secret: true, placeholder: 'Mot de passe', ok: 'Supprimer' }); if (!v) return; mdp = v; }
-      const r = await supprimerCompteEnLigne(c.google, c.email, mdp, c.uid, async (uid) => { const x = await supprimerCopie(uid); return x.ok || /pas encore créée/.test(x.message) || (/refusé/i.test(x.message) && !c0.sauvegarde && !c0.sauvegardeLe); /* aucune copie n'a jamais été faite : rien à effacer */ }, reconnectee);
+      const r = await supprimerCompteEnLigne(c.google, c.email, mdp, c.uid, async (uid) => { const x = await supprimerCopie(uid); const rien = x.ok || /pas encore créée/.test(x.message) || (/refusé/i.test(x.message) && !c0.sauvegarde && !c0.sauvegardeLe); /* aucune copie n'a jamais été faite : rien à effacer */ return rien ? '' : x.message || 'Pas de réponse'; }, reconnectee);
       if (!r.ok) { if (!r.annule) showToast(r.message); return; }
       setState({ compte: null }); // le compte n'existe plus : si la suite échoue, un nouvel essai n'efface que le téléphone
     }

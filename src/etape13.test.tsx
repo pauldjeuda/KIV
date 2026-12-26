@@ -10,7 +10,7 @@ vi.mock('./data/sauvegarde', () => ({
 vi.mock('./data/auth', () => ({
   connecterGoogle: async () => ({ ok: false, message: '', annule: true }), connecterEmail: async () => ({ ok: false, message: '', annule: true }),
   creerCompteEmail: async () => ({ ok: false, message: '', annule: true }), envoyerReinitialisation: async () => ({ ok: true, valeur: undefined }),
-  supprimerCompteEnLigne: async (_g: boolean, _e: string, _m: string, _uid: string, avant?: (u: string) => Promise<boolean>) => { if (avant) s.appels.push(`avant:${await avant('u1')}`); return { ok: true, valeur: undefined }; },
+  supprimerCompteEnLigne: async (_g: boolean, _e: string, _m: string, _uid: string, avant?: (u: string) => Promise<string>) => { if (avant) s.appels.push(`avant:${!(await avant('u1'))}`); return { ok: true, valeur: undefined }; },
   deconnecter: async () => ({ ok: true, valeur: undefined }), compteActuel: async () => ({ ok: true, valeur: null }),
 }));
 
