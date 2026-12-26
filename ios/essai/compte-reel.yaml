@@ -24,7 +24,7 @@ appId: cm.kiva.app
 - tapOn: "Moi.*"
 - extendedWaitUntil: { visible: ".*${COURRIEL}.*", timeout: 15000 }
 - takeScreenshot: r3-moi
-- scrollUntilVisible: { element: "Se déconnecter.*", direction: DOWN, timeout: 30000 }
+- scrollUntilVisible: { element: "Se déconnecter.*", direction: DOWN, timeout: 30000, centerElement: true }
 - tapOn: "Se déconnecter.*"
 - extendedWaitUntil: { visible: "Me déconnecter", timeout: 15000 }
 - tapOn: "Me déconnecter"
@@ -39,9 +39,9 @@ appId: cm.kiva.app
 - extendedWaitUntil: { visible: "Noter mes règles.*|Bonjour.*", timeout: 60000 }
 - takeScreenshot: r5-reconnectee
 - tapOn: "Moi.*"
-- scrollUntilVisible: { element: "Confidentialité.*", direction: DOWN, timeout: 30000 }
+- scrollUntilVisible: { element: "Confidentialité.*", direction: DOWN, timeout: 30000, centerElement: true }
 - tapOn: "Confidentialité.*"
-- scrollUntilVisible: { element: "Supprimer.*", direction: DOWN, timeout: 30000 }
+- scrollUntilVisible: { element: "Supprimer.*", direction: DOWN, timeout: 30000, centerElement: true }
 - tapOn: "Supprimer.*"
 - extendedWaitUntil: { visible: "Supprimer définitivement", timeout: 15000 }
 - tapOn: "Supprimer définitivement"

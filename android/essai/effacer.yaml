@@ -4,9 +4,9 @@ appId: cm.kiva.app
 - launchApp
 - extendedWaitUntil: { visible: "Moi.*", timeout: 60000 }
 - tapOn: "Moi.*"
-- scrollUntilVisible: { element: "Confidentialité.*", direction: DOWN, timeout: 30000 }
+- scrollUntilVisible: { element: "Confidentialité.*", direction: DOWN, timeout: 30000, centerElement: true }
 - tapOn: "Confidentialité.*"
-- scrollUntilVisible: { element: "Supprimer mes données.*|Supprimer mon compte.*", direction: DOWN, timeout: 30000 }
+- scrollUntilVisible: { element: "Supprimer mes données.*|Supprimer mon compte.*", direction: DOWN, timeout: 30000, centerElement: true }
 - tapOn: "Supprimer mes données.*|Supprimer mon compte.*"
 - extendedWaitUntil: { visible: "Supprimer définitivement", timeout: 15000 }
 - tapOn: "Supprimer définitivement"
