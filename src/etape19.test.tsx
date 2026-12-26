@@ -130,21 +130,29 @@ describe('protection contre les robots', () => {
     expect((await b).ok).toBe(true); expect(appels[0]).toEqual({ action: 'envoyer', email: 'a@b.cm', jeton: 'BON' });
   });
   test('le script Google refuse sans bon jeton quand la clé secrète est là', () => {
-    const essai = (secret: string | null, jeton: unknown, rep: object) => {
+    const essai = (secret: string | null, jeton: unknown, rep: object, avec = true) => {
       let envois = 0; const cache = new Map<string, string>();
       const g: Record<string, unknown> = {
         PropertiesService: { getScriptProperties: () => ({ getProperty: (k: string) => (k === 'TURNSTILE_SECRET' ? secret : cache.get('p:' + k) ?? null), setProperty: (k: string, v: string) => { cache.set('p:' + k, v); } }) },
         UrlFetchApp: { fetch: () => ({ getContentText: () => JSON.stringify(rep) }) }, MailApp: { sendEmail: () => { envois++; }, getRemainingDailyQuota: () => 90 },
         LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
         CacheService: { getScriptCache: () => ({ get: (k: string) => cache.get(k) ?? null, put: (k: string, v: string) => cache.set(k, v), remove: (k: string) => cache.delete(k) }) },
-        Utilities: { formatDate: () => '20261225', getUuid: () => 'u', computeDigest: (_: unknown, s: string) => [...s.padEnd(32, '-')].slice(0, 32).map((x) => x.charCodeAt(0) % 128), DigestAlgorithm: {}, Charset: {} },
+        Utilities: { formatDate: () => '20261225', getUuid: () => 'u', computeDigest: (_: unknown, s: string) => [...s.padEnd(32, '-')].slice(0, 32).map((x) => x.charCodeAt(0) % 128), DigestAlgorithm: {}, Charset: {}, base64Decode: (x: string) => x, newBlob: (x: string) => x },
         ContentService: { createTextOutput: (t: string) => ({ setMimeType: () => t }), MimeType: {} }, corps: { postData: { contents: JSON.stringify({ action: 'envoyer', email: 'a@b.cm', jeton }) } },
       };
-      const r = JSON.parse(runInNewContext(`${readFileSync('docs/apps-script/Code.gs', 'utf8')}\ndoPost(corps)`, g) as string); return [r.ok, r.erreur, envois];
+      const r = JSON.parse(runInNewContext(`${readFileSync('docs/apps-script/Code.gs', 'utf8')}\n${avec ? readFileSync('docs/apps-script/AntiRobot.gs', 'utf8') : ''}\ndoPost(corps)`, g) as string); return [r.ok, r.erreur, envois];
     };
     const bon = { success: true, action: 'code', hostname: 'pauldjeuda.github.io' };
     expect(essai(null, undefined, {})).toEqual([true, undefined, 1]);
+    expect(essai(null, undefined, {}, false)).toEqual([true, undefined, 1]); expect(essai('s', 'j', bon, false)).toEqual([false, 'robot', 0]); // sans AntiRobot.gs
     expect(essai('s', undefined, bon)).toEqual([false, 'robot', 0]); expect(essai('s', 'j', { success: false })).toEqual([false, 'robot', 0]);
     expect(essai('s', 'j', { ...bon, hostname: 'autre.test' })).toEqual([false, 'robot', 0]); expect(essai('s', 'j', bon)).toEqual([true, undefined, 1]);
   });
+});
+test('l’e-mail du code : logo joint, code d’un seul bloc, même texte dans les deux versions', () => {
+  const g: Record<string, unknown> = {}; runInNewContext(`${readFileSync('docs/apps-script/Code.gs', 'utf8')}\nr = { h: html_('190480'), t: texte_('190480'), l: LOGO }`, g);
+  const { h, t, l } = g.r as { h: string; t: string; l: string };
+  expect(h).toContain('cid:logo'); expect(h).toContain('>190480<'); expect(t).toContain('190480'); expect(h).not.toMatch(/https?:/); expect(l).toMatch(/^iVBOR/);
+  for (const x of ['valable 10 minutes', 'Ne le partagez avec personne', 'ignorez simplement ce message', 'Saisissez ce code']) { expect(h).toContain(x); expect(t).toContain(x); }
+  expect(readFileSync('docs/apps-script/Code.gs', 'utf8')).not.toContain('UrlFetchApp'); // pas d'autorisation Google en plus
 });

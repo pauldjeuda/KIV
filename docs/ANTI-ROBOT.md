@@ -7,7 +7,7 @@ Faites les étapes **dans cet ordre**. La 5 vient en dernier : dès qu'elle est 
 1. **Mettre en ligne la page de contrôle.** GitHub, dépôt KIV : **Settings**, **Pages**, **Source : GitHub Actions**. La page `site/verification.html` doit être sur la branche principale ; ensuite **Actions**, **Pages web**, **Run workflow**. Vérifiez que https://pauldjeuda.github.io/KIV/verification.html s'ouvre (page vide : c'est normal). Attention : les pages « confidentialite » et « supprimer-compte » deviennent publiques aussi ; complétez d'abord leur contact.
 2. **Créer le contrôle.** Sur https://dash.cloudflare.com, créez un compte, puis **Turnstile**, **Add widget**. Nom : Kiva. Hostname : `pauldjeuda.github.io`. Mode : **Managed**. Vous obtenez une **clé du site** (publique) et une **clé secrète**.
 3. **Me donner la clé du site** (pas la secrète). Je la place dans `src/data/robot.ts` et je publie une nouvelle version.
-4. **Mettre à jour le script Google** avec `docs/apps-script/Code.gs`. Choisissez la fonction `autoriser` en haut, **Exécuter**, acceptez. Puis **Déployer**, **Gérer les déploiements**, crayon, **Nouvelle version**.
+4. **Mettre à jour le script Google** : dans l'éditeur, **+** à côté de « Fichiers », **Script**, nommez-le `AntiRobot` et collez `docs/apps-script/AntiRobot.gs`. Choisissez la fonction `autoriser` en haut, **Exécuter**, acceptez. Puis **Déployer**, **Gérer les déploiements**, crayon, **Nouvelle version**.
 5. **Allumer la protection.** Paramètres du projet, Propriétés du script : `TURNSTILE_SECRET` = la clé secrète. Pour l'éteindre, supprimez cette ligne.
 
 ## Ce que cela protège

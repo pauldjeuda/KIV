@@ -29,6 +29,21 @@ Je la place dans `src/data/codeMail.ts` (`URL_SERVICE_CODE`), je publie, et le c
 
 Si vous modifiez `Code.gs` plus tard : **Déployer**, **Gérer les déploiements**, crayon, **Nouvelle version**.
 
+## Si l'e-mail arrive dans les spams
+L'e-mail part du compte Google qui possède le script. S'il s'agit d'une adresse personnelle, Gmail voit « Kiva » écrit devant l'adresse et la photo de quelqu'un d'autre : cela ressemble à une imitation. Deux solutions :
+
+**A. Gratuit : un compte Gmail réservé à Kiva**
+1. Créez un compte Gmail au nom de **Kiva**, avec une adresse qui contient « kiva ». Mettez `resources/icon-only.png` comme photo de profil.
+2. Connecté avec ce compte, refaites les étapes 2 et 3 ci-dessus (nouveau script, mêmes `SA_EMAIL` et `SA_KEY`, nouveau déploiement).
+3. Donnez-moi la nouvelle URL : je la mets dans l'application et je publie.
+
+L'adresse et la photo sont alors celles de Kiva. Un compte neuf n'a pas encore de réputation : les premiers e-mails peuvent encore aller dans les spams.
+
+**B. Le plus solide : un nom de domaine à vous**
+Une adresse comme `code@votre-domaine`, avec un service d'envoi et les réglages SPF, DKIM et DMARC. C'est ce que Google recommande aux expéditeurs. Le domaine est payant, à l'année. À faire avant l'ouverture au public.
+
+Dans tous les cas, ouvrir le message et toucher « Non-spam » aide Gmail à apprendre.
+
 ## Contre les robots
 Voir `docs/ANTI-ROBOT.md`.
 
