@@ -346,7 +346,18 @@ const Supprimer: Behavior = (root, { router }) => {
         if (!v.ok) { showToast(v.message); return; }
         reconnectee = true;
       } else if (!c.google) { const v = await askText({ title: 'Votre mot de passe', text: 'Pour supprimer votre compte, confirmez votre mot de passe.', secret: true, placeholder: 'Mot de passe', ok: 'Supprimer' }); if (!v) return; mdp = v; }
-      const r = await supprimerCompteEnLigne(c.google, c.email, mdp, c.uid, async (uid) => { const x = await supprimerCopie(uid); const rien = x.ok || /pas encore créée/.test(x.message) || (/refusé/i.test(x.message) && !c0.sauvegarde && !c0.sauvegardeLe); /* aucune copie n'a jamais été faite : rien à effacer */ return rien ? '' : x.message || 'Pas de réponse'; }, reconnectee);
+      const jamais = !c0.sauvegarde && !c0.sauvegardeLe; // aucune copie en ligne faite depuis ce téléphone
+      let copie = ''; // pourquoi la copie n'a pas pu être effacée
+      let r = await supprimerCompteEnLigne(c.google, c.email, mdp, c.uid, async (uid) => {
+        const x = await supprimerCopie(uid, jamais ? 15_000 : undefined);
+        if (x.ok || /pas encore créée/.test(x.message) || (jamais && /refusé/i.test(x.message))) return '';
+        return (copie = x.message || 'Pas de réponse');
+      }, reconnectee);
+      // la base en ligne ne répond pas : une personne sans sauvegarde doit quand même pouvoir supprimer son compte
+      if (!r.ok && copie && jamais) {
+        if (!(await askConfirm({ title: 'Supprimer quand même ?', text: 'Kiva n’a pas pu vérifier s’il existe une copie en ligne de vos données. Vous n’en avez pas fait depuis ce téléphone. Si vous en aviez fait une avec un autre téléphone, elle resterait en ligne, chiffrée, et vous ne pourriez plus l’effacer.', ok: 'Supprimer' }))) return;
+        r = await supprimerCompteEnLigne(c.google, c.email, mdp, c.uid, undefined, true);
+      }
       if (!r.ok) { if (!r.annule) showToast(r.message); return; }
       setState({ compte: null }); // le compte n'existe plus : si la suite échoue, un nouvel essai n'efface que le téléphone
     }

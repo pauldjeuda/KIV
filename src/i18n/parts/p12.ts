@@ -737,4 +737,6 @@ export const P12: Record<string, string> = {
 "à l’instant":"just now",
 "hier":"yesterday",
 "{} chiffres saisis sur 4":"{} of 4 digits entered",
+"Supprimer quand même ?":"Delete anyway?",
+"Kiva n’a pas pu vérifier s’il existe une copie en ligne de vos données. Vous n’en avez pas fait depuis ce téléphone. Si vous en aviez fait une avec un autre téléphone, elle resterait en ligne, chiffrée, et vous ne pourriez plus l’effacer.":"Kiva could not check whether an online copy of your data exists. You have not made one from this phone. If you made one with another phone, it would stay online, encrypted, and you could no longer delete it.",
 };

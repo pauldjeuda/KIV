@@ -50,9 +50,14 @@ appId: cm.kiva.app
 - takeScreenshot: r6-fenetre-clavier
 - pressKey: Enter
 # réussite, ou le message d'erreur (gardé en image)
-- extendedWaitUntil: { visible: "Passer.*|Comprenez votre cycle.*|.*(refusé|réseau|incorrect|pas pu|réponse|Réessayez|recommencez|pas encore).*", timeout: 110000 }
+- extendedWaitUntil: { visible: "Passer.*|Comprenez votre cycle.*|Supprimer quand même.*|.*(refusé|réseau|incorrect|pas pu|réponse|Réessayez|recommencez|pas encore).*", timeout: 110000 }
 - takeScreenshot: r7-supprime
-- extendedWaitUntil: { visible: "Passer.*|Comprenez votre cycle.*", timeout: 15000 }
+# base en ligne muette et aucune sauvegarde : Kiva demande avant de continuer
+- runFlow:
+    when: { visible: "Supprimer quand même.*" }
+    commands:
+      - tapOn: { text: "Supprimer", index: 0 }
+- extendedWaitUntil: { visible: "Passer.*|Comprenez votre cycle.*", timeout: 60000 }
 # relancée : rien ne doit revenir (la base, le code et le compte ont vraiment disparu)
 - killApp
 - launchApp

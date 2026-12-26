@@ -10,7 +10,7 @@ vi.mock('./data/sauvegarde', () => ({
 vi.mock('./data/auth', () => ({
   connecterGoogle: async () => ({ ok: false, message: '', annule: true }), connecterEmail: async () => ({ ok: false, message: '', annule: true }),
   creerCompteEmail: async () => ({ ok: false, message: '', annule: true }), envoyerReinitialisation: async () => ({ ok: true, valeur: undefined }),
-  supprimerCompteEnLigne: async (_g: boolean, _e: string, _m: string, _uid: string, avant?: (u: string) => Promise<string>) => { if (avant) s.appels.push(`avant:${!(await avant('u1'))}`); return { ok: true, valeur: undefined }; },
+  supprimerCompteEnLigne: async (_g: boolean, _e: string, _m: string, _uid: string, avant?: (u: string) => Promise<string>) => { const raison = avant ? await avant('u1') : ''; s.appels.push(`avant:${avant ? !raison : 'non'}`); return raison ? { ok: false, message: raison, annule: false } : { ok: true, valeur: undefined }; },
   deconnecter: async () => ({ ok: true, valeur: undefined }), compteActuel: async () => ({ ok: true, valeur: null }),
 }));
 
@@ -129,5 +129,18 @@ describe('suppression du compte', () => {
     const { container } = render(<App />);
     fireEvent.click(await vu(container, 'a', /^Supprimer définitivement/));
     await waitFor(() => expect(s.appels).toEqual(['suppr', 'avant:true']) , { timeout: 3000 });
+  });
+});
+
+describe('base en ligne muette', () => {
+  const muette = { ok: false, message: 'Pas de réponse du service de connexion.', annule: false };
+  const supprimer = async () => { window.history.pushState({}, '', '/tabs/moi/supprimer'); const { container } = render(<App />); fireEvent.click(await vu(container, 'a', /^Supprimer définitivement/)); };
+  test('jamais de sauvegarde : Kiva demande, puis supprime le compte', async () => {
+    s.suppr = muette; await supprimer(); await vu(document.body, '[role=dialog]', /Supprimer quand même/); expect(getState().compte).toBeTruthy();
+    await bouton(/^Supprimer$/); await waitFor(() => expect(getState().compte).toBeNull()); expect(s.appels).toEqual(['suppr', 'avant:false', 'avant:non']);
+  });
+  test('avec une sauvegarde : rien n’est supprimé, la raison est affichée', async () => {
+    s.suppr = muette; setState({ sauvegarde: true, sauvegardeLe: '2026-06-01T10:00:00.000Z' }); await supprimer();
+    await waitFor(() => expect(document.body.textContent).toContain('Pas de réponse du service')); expect(getState().compte).toBeTruthy(); expect(s.appels).toEqual(['suppr', 'avant:false']);
   });
 });

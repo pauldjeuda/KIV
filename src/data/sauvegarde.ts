@@ -19,11 +19,11 @@ function fs() { // jamais async ni attendu : voir auth.ts
 }
 const ref = (uid: string) => `users/${uid}/backup/latest`;
 /** Sans réseau, Firestore attend pour toujours et enverrait plus tard : on vérifie d'abord, puis on n'attend jamais plus de 40 secondes. */
-async function run<T>(f: () => Promise<T>): Promise<Resultat<T>> {
+async function run<T>(f: () => Promise<T>, ms = 40_000): Promise<Resultat<T>> {
   let t: ReturnType<typeof setTimeout> | undefined;
   try {
     if (Capacitor.isNativePlatform() && !(await enLigne())) throw Object.assign(new Error('network'), { code: 'network-request-failed' });
-    return { ok: true, valeur: await Promise.race([f(), new Promise<never>((_, non) => { t = setTimeout(() => non(Object.assign(new Error('timeout'), { code: 'timeout' })), 40_000); })]) };
+    return { ok: true, valeur: await Promise.race([f(), new Promise<never>((_, non) => { t = setTimeout(() => non(Object.assign(new Error('timeout'), { code: 'timeout' })), ms); })]) };
   } catch (e) {
     if ((e as { code?: string })?.code === 'unsupported') return { ok: false, message: 'La sauvegarde ne marche que sur le téléphone.', annule: false };
     if ((e as { code?: string })?.code === 'iphone') return { ok: false, message: COMPTES_IPHONE, annule: false };
@@ -53,7 +53,7 @@ export const lire = (mdp: string) => run<Lecture>(async () => {
 });
 
 /** Supprime la copie en ligne. « Déjà absente » n'est pas une erreur. */
-export const supprimerCopie = (uid?: string) => run(async () => {
+export const supprimerCopie = (uid?: string, ms?: number) => run(async () => {
   const id = uid ?? uidOu();
   try { await fs().deleteDocument({ reference: ref(id) }); } catch (e) { if (!/not[-_ ]found/i.test(String((e as Error)?.message ?? e))) throw e; }
-});
+}, ms);
