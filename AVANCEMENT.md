@@ -337,3 +337,9 @@ Suite du document « Ce qui manque et ce qui peut être amélioré ». Contient 
 - Rappels calculés sur le téléphone selon la situation, heure au choix, relance si un vaccin ou un rendez-vous n'est pas coché, rappel d'essai. Android n'ouvre plus l'écran « Alarmes et rappels ».
 - « Nouvelles de Kiva » : annonces générales par Firebase, éteintes au départ, Android seulement. Voir `docs/NOTIFICATIONS.md`.
 
+
+## Grand contrôle avant publication (branche `corrections/solide`)
+- **Corrigé** : « Supprimer définitivement » efface vraiment la base du téléphone ; un autre compte Google n'est jamais supprimé par erreur ; supprimer son compte reste possible si la base en ligne ne répond pas ; les fenêtres ouvertes se ferment au verrouillage ; code par e-mail en anglais ; points du code ; rappels sans autorisation ; objectif modifié sans prévenir ; jour de saisie ; alertes de grossesse dans le bon ordre.
+- **Essayé** : vrai compte e-mail sur iPhone simulé (créer, sortir, revenir, supprimer) ; effacement puis relance sur Android et iPhone simulés.
+- **Non essayé** : la connexion Google jusqu'au bout sur iPhone, et les vrais téléphones.
+- La sauvegarde en ligne ne marche pas tant que la base Firestore et ses règles ne sont pas en place (`docs/FIREBASE.md`).
