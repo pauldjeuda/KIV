@@ -106,3 +106,6 @@ test('« Hier » reste valable pour une deuxième saisie', async () => {
   const { resetChosenDate } = await import('./behaviors/saisie'); resetChosenDate();
   fireEvent.click(find(container, 'a', /^Mes règles ont commencé/)); await waitFor(() => expect(getState().entries[0]?.date).toBe(ago(1)));
 });
+test('un message affiché n’avale pas l’appui sur le bouton qu’il recouvre', async () => {
+  const css = (await import('node:fs')).readFileSync('src/theme/kiva.css', 'utf8'); expect(css).toMatch(/\.kiva-toast \{ (?!pointer-events)/); expect(css).toMatch(/\.kiva-toast button \{ pointer-events: auto/);
+});

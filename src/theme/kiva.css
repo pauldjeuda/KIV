@@ -47,8 +47,9 @@ ion-tab-bar.kiva-tabs.hidden { display: none; }
 
 /* Toast */
 .kiva-toast-host { position: fixed; left: 0; right: 0; z-index: 99999; pointer-events: none; display: flex; justify-content: center; bottom: calc(86px + env(safe-area-inset-bottom, 0px)); padding: 0 18px; }
-.kiva-toast { pointer-events: auto; width: 100%; max-width: 420px; display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 18px; border-radius: 30px; background: #121F49; color: #fff; animation: kiva-up .35s ease-out both; font-weight: 800; min-height: 48px; box-sizing: border-box; }
-.kiva-toast button { border: 0; background: #FEFAEF; color: #121F49; border-radius: 22px; min-height: 48px; padding: 0 16px; font-weight: 800; font-family: inherit; }
+/* un message ne prend jamais l’appui destiné au bouton qu’il recouvre ; seul son propre bouton (« Annuler ») répond */
+.kiva-toast { width: 100%; max-width: 420px; display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 18px; border-radius: 30px; background: #121F49; color: #fff; animation: kiva-up .35s ease-out both; font-weight: 800; min-height: 48px; box-sizing: border-box; }
+.kiva-toast button { pointer-events: auto; border: 0; background: #FEFAEF; color: #121F49; border-radius: 22px; min-height: 48px; padding: 0 16px; font-weight: 800; font-family: inherit; }
 @keyframes kiva-up { from { transform: translateY(30px); opacity: 0; } }
 
 /* Transitions : fondu entre onglets */
