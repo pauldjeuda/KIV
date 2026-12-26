@@ -1,0 +1,53 @@
+# Un vrai compte jetable, du début à la fin : créer, se déconnecter, se reconnecter, supprimer (compte et données).
+# Lancé seulement si le message du commit contient [compte]. Le mot de passe est tiré au hasard à chaque essai.
+appId: cm.kiva.app
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil: { visible: "Passer.*", timeout: 60000 }
+- tapOn: "Passer.*"
+- extendedWaitUntil: { visible: "Continuer sans compte.*", timeout: 15000 }
+- tapOn: "Mot de passe"
+- extendedWaitUntil: { visible: "Contente de vous revoir.*", timeout: 15000 }
+- tapOn: "Créer un compte"
+- extendedWaitUntil: { visible: "Créez votre compte.*", timeout: 15000 }
+- tapOn: "nom@exemple.com"
+- inputText: "${COURRIEL}"
+- pressKey: Enter
+- inputText: "${MDP}"
+- pressKey: Enter
+- inputText: "${MDP}"
+- takeScreenshot: r1-creation
+- pressKey: Enter
+- extendedWaitUntil: { visible: "Noter mes règles.*|Bonjour.*", timeout: 60000 }
+- takeScreenshot: r2-connectee
+- tapOn: "Moi.*"
+- extendedWaitUntil: { visible: ".*${COURRIEL}.*", timeout: 15000 }
+- takeScreenshot: r3-moi
+- scrollUntilVisible: { element: "Se déconnecter.*", direction: DOWN, timeout: 30000 }
+- tapOn: "Se déconnecter.*"
+- extendedWaitUntil: { visible: "Me déconnecter", timeout: 15000 }
+- tapOn: "Me déconnecter"
+- extendedWaitUntil: { visible: "Continuer sans compte.*", timeout: 30000 }
+- tapOn: "Mot de passe"
+- extendedWaitUntil: { visible: "Contente de vous revoir.*", timeout: 15000 }
+- tapOn: "nom@exemple.com|Adresse e-mail.*"
+- inputText: "${COURRIEL}"
+- pressKey: Enter
+- inputText: "${MDP}"
+- pressKey: Enter
+- extendedWaitUntil: { visible: "Noter mes règles.*|Bonjour.*", timeout: 60000 }
+- takeScreenshot: r5-reconnectee
+- tapOn: "Moi.*"
+- scrollUntilVisible: { element: "Confidentialité.*", direction: DOWN, timeout: 30000 }
+- tapOn: "Confidentialité.*"
+- scrollUntilVisible: { element: "Supprimer.*", direction: DOWN, timeout: 30000 }
+- tapOn: "Supprimer.*"
+- extendedWaitUntil: { visible: "Supprimer définitivement", timeout: 15000 }
+- tapOn: "Supprimer définitivement"
+- extendedWaitUntil: { visible: "Votre mot de passe", timeout: 15000 }
+- inputText: "${MDP}"
+- takeScreenshot: r6-fenetre-clavier
+- pressKey: Enter
+- extendedWaitUntil: { visible: "Passer.*|Comprenez votre cycle.*", timeout: 60000 }
+- takeScreenshot: r7-supprime

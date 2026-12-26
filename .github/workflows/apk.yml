@@ -180,8 +180,8 @@ jobs:
           done
       - name: Parcours automatique
         if: startsWith(github.ref, 'refs/heads/ios/') && github.ref != 'refs/heads/ios/publier'
-        timeout-minutes: 12
-        env: { MAESTRO_CLI_NO_ANALYTICS: '1', MAESTRO_DRIVER_STARTUP_TIMEOUT: '240000' }
+        timeout-minutes: 16
+        env: { MAESTRO_CLI_NO_ANALYTICS: '1', MAESTRO_DRIVER_STARTUP_TIMEOUT: '240000', MESSAGE: "${{ github.event.head_commit.message }}" }
         run: |
           curl -fsSL https://get.maestro.mobile.dev | bash > /dev/null
           cd captures
@@ -189,6 +189,11 @@ jobs:
           test "${PIPESTATUS[0]}" -eq 0
           "$HOME/.maestro/bin/maestro" --device "$SIM" test ../ios/essai/comptes.yaml < /dev/null 2>&1 | tee -a journal.txt
           test "${PIPESTATUS[0]}" -eq 0
+          if [[ "$MESSAGE" == *'[compte]'* ]]; then
+            MDP="Essai-$(openssl rand -hex 8)"; COURRIEL="essai-kiva-${{ github.run_id }}@example.com"; echo "::add-mask::$MDP"
+            "$HOME/.maestro/bin/maestro" --device "$SIM" test -e MDP="$MDP" -e COURRIEL="$COURRIEL" ../ios/essai/compte-reel.yaml < /dev/null 2>&1 | sed "s/$MDP/(mot de passe)/g" | tee -a journal.txt
+            test "${PIPESTATUS[0]}" -eq 0
+          fi
       # les captures sont rangées dans la branche « captures-ios », remplacée à chaque essai
       - name: Garder les captures
         if: always() && startsWith(github.ref, 'refs/heads/ios/') && github.ref != 'refs/heads/ios/publier'
