@@ -18,8 +18,10 @@ appId: cm.kiva.app
 - waitForAnimationToEnd
 - takeScreenshot: 5-enregistre
 - stopApp
+# une vraie personne met plus d'une seconde à rouvrir ; sinon Android tue le nouveau démarrage avec l'ancien
+- extendedWaitUntil: { visible: "ecran-qui-n-existe-pas", timeout: 4000, optional: true }
 - launchApp:
-    stopApp: true
+    stopApp: false
 - extendedWaitUntil: { visible: "VOTRE DERNIÈRE SAISIE.*", timeout: 60000 }
 - takeScreenshot: 6-apres-reouverture
 - tapOn: "Moi.*"
