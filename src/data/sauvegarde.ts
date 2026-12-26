@@ -4,6 +4,7 @@ import { comptesInclus, COMPTES_IPHONE } from './plateforme';
 import { messageErreur } from '../domain/auth';
 import { chiffrer, dechiffrer, type Paquet } from '../domain/cryptoBackup';
 import { buildBackup, readBackup, tropGros, type Restauration } from '../domain/backup';
+import { enLigne } from './reseau';
 import { getState } from './store';
 import type { Resultat } from './auth';
 
@@ -17,13 +18,18 @@ function fs() { // jamais async ni attendu : voir auth.ts
   return FirebaseFirestore;
 }
 const ref = (uid: string) => `users/${uid}/backup/latest`;
+/** Sans réseau, Firestore attend pour toujours et enverrait plus tard : on vérifie d'abord, puis on n'attend jamais plus de 40 secondes. */
 async function run<T>(f: () => Promise<T>): Promise<Resultat<T>> {
-  try { return { ok: true, valeur: await f() }; } catch (e) {
+  let t: ReturnType<typeof setTimeout> | undefined;
+  try {
+    if (Capacitor.isNativePlatform() && !(await enLigne())) throw Object.assign(new Error('network'), { code: 'network-request-failed' });
+    return { ok: true, valeur: await Promise.race([f(), new Promise<never>((_, non) => { t = setTimeout(() => non(Object.assign(new Error('timeout'), { code: 'timeout' })), 40_000); })]) };
+  } catch (e) {
     if ((e as { code?: string })?.code === 'unsupported') return { ok: false, message: 'La sauvegarde ne marche que sur le téléphone.', annule: false };
     if ((e as { code?: string })?.code === 'iphone') return { ok: false, message: COMPTES_IPHONE, annule: false };
     if ((e as { code?: string })?.code === 'taille') return { ok: false, message: 'Vos données sont trop volumineuses pour la sauvegarde.', annule: false };
     const m = messageErreur(e); return { ok: false, message: m.texte, annule: m.annule };
-  }
+  } finally { clearTimeout(t); }
 }
 const uidOu = () => { const c = getState().compte; if (!c) throw Object.assign(new Error('Connectez-vous à un compte'), { code: 'auth/no-user' }); return c.uid; };
 

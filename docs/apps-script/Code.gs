@@ -58,16 +58,22 @@ function envoyer_(email) {
     var c = CacheService.getScriptCache(), id = sha_(email);
     if (c.get('att:' + id)) return { ok: false, erreur: 'attendre' };
     var jour = Utilities.formatDate(new Date(), 'UTC', 'yyyyMMdd');
-    if (parseInt(c.get('jour:' + jour) || '0', 10) >= ENVOIS_JOUR_MAX) return { ok: false, erreur: 'quota' };
+    if (envoisDuJour_(jour) >= ENVOIS_JOUR_MAX || MailApp.getRemainingDailyQuota() < 2) return { ok: false, erreur: 'quota' };
     if (compter_(c, 'min:' + Math.floor(Date.now() / 60000), 120) > ENVOIS_MINUTE_MAX) return { ok: false, erreur: 'attendre' };
     if (compter_(c, 'h:' + id, 3600) > ENVOIS_HEURE_MAX) return { ok: false, erreur: 'trop' };
     var code = ('000000' + (aleatoire_() % Math.pow(10, CODE_LONGUEUR))).slice(-CODE_LONGUEUR);
     c.put('code:' + id, JSON.stringify({ h: sha_(code + ':' + id), n: 0 }), VALIDITE_S);
     c.put('att:' + id, '1', ATTENTE_S);
-    compter_(c, 'jour:' + jour, 86400);
+    PropertiesService.getScriptProperties().setProperty('ENVOIS', jour + ':' + (envoisDuJour_(jour) + 1));
     MailApp.sendEmail({ to: email, subject: 'Votre code de connexion', body: texte_(code), htmlBody: html_(code), name: 'Kiva' });
     return { ok: true, attente: ATTENTE_S };
   } finally { verrou.releaseLock(); }
+}
+
+/** Gardé dans les propriétés : le cache de Google oublie après 6 heures. */
+function envoisDuJour_(jour) {
+  var p = String(PropertiesService.getScriptProperties().getProperty('ENVOIS') || '').split(':');
+  return p[0] === jour ? parseInt(p[1], 10) || 0 : 0;
 }
 
 function verifier_(email, code) {

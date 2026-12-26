@@ -30,10 +30,10 @@ export function planifier(s: EtatRappels, an: Analysis, today: string, hhmm: str
 
   for (const p of planReminders({ ...flagsOf(s.rappels), humeur: false }, an, today, hhmm)) if (p.at) dates.push({ at: p.at, body: p.body }); else jours.push(p);
   if (on(KEYS.humeur)) chaque(KEYS.humeur, 'Un petit moment pour vous ce soir ?');
-  if (on(KEYS.contraception)) for (const c of rappelsContraception(s.contraception, today)) if (c.daily) chaque(KEYS.contraception); else dates.push({ at: c.at!, body: VAGUE });
+  if (on(KEYS.contraception) && s.mode !== 'grossesse' && !s.lmp) for (const c of rappelsContraception(s.contraception, today)) if (c.daily) chaque(KEYS.contraception); else dates.push({ at: c.at!, body: VAGUE });
 
   if (on(KEYS.rdv)) {
-    for (const r of rappelsRdv([...s.rdv, ...s.visites.map((v) => ({ date: v.date, fait: false }))], maintenant)) dates.push({ at: r.at, body: RDV });
+    for (const r of rappelsRdv([...s.rdv, ...[s as Fiche, ...autresSuivis(s)].flatMap((f) => f.visites).map((v) => ({ date: v.date, fait: false }))], maintenant)) dates.push({ at: r.at, body: RDV });
     for (const r of s.rdv) if (!r.fait) le(plus(r.date, SUITE_RDV)); // « l'avez-vous fait ? » : une seule fois
   }
   if (on(KEYS.vaccins)) {

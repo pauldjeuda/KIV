@@ -8,7 +8,9 @@ import { all, byText, intercept, txt, type Behavior } from './dom';
 import { goTo } from './go';
 import { demanderEmpreinte } from '../data/biometrie';
 
-export const lock = { mode: 'unlock' as 'unlock' | 'set' | 'change' | 'disable' };
+/** `retour` : écran à rouvrir après le code (la saisie du code reçu par e-mail, sinon perdu). */
+export const lock = { mode: 'unlock' as 'unlock' | 'set' | 'change' | 'disable', retour: null as string | null };
+function ouvrir(router: Parameters<typeof goTo>[0]) { const p = lock.retour; lock.retour = null; if (p) router.push(p, 'root', 'replace'); else goTo(router, '/tabs/accueil'); }
 
 type Step = 'verify' | 'new' | 'confirm';
 const TITLES: Record<Step, string> = { verify: 'Entrez votre code', new: 'Choisissez un code à 4 chiffres', confirm: 'Confirmez votre code' };
@@ -28,14 +30,19 @@ export const Code: Behavior = (root, { router }) => {
   let steps: Step[] = mode === 'unlock' || mode === 'disable' ? ['verify'] : mode === 'set' ? ['new', 'confirm'] : ['verify', 'new', 'confirm'];
   let at = 0, v = '', first = '', busy = false;
   const keys = all(root, 'button');
-  const dots = all(root, 'span[aria-hidden], div[aria-hidden]').filter((d) => d.style.borderRadius && d.style.width === d.style.height && parseInt(d.style.width) <= 20);
+  const rang = root.querySelector<HTMLElement>('[role=img][aria-label*="saisi"],[role=img][data-rang]');
+  rang?.setAttribute('data-rang', '1'); // l'étiquette change ensuite (et peut être traduite)
+  const dots = rang ? ([...rang.children] as HTMLElement[]) : [];
   const title = byText(root, 'h1,h2,p,div,span', /^Entrez votre code$/)[0];
   const forgot = byText(root, 'a', /Code oublié/)[0];
-  const paint = () => dots.forEach((d, i) => { d.style.background = i < v.length ? '#121F49' : '#FFFFFF'; });
+  const paint = () => { dots.forEach((d, i) => { d.style.background = i < v.length ? '#121F49' : '#FFFFFF'; }); rang?.setAttribute('aria-label', `${v.length} chiffres saisis sur 4`); };
   const head = () => { if (title) title.textContent = TITLES[steps[at]]; };
-  if (forgot && mode !== 'unlock') forgot.style.display = 'none';
+  // choix, changement ou retrait : le même lien permet de renoncer
+  const renoncer = forgot && mode !== 'unlock' ? forgot : null;
+  if (renoncer) renoncer.textContent = 'Annuler';
   head(); paint();
   const offs: (() => void)[] = [];
+  if (renoncer) offs.push(intercept(renoncer, () => router.goBack()));
   const reset = () => { v = ''; paint(); };
   const done = async () => {
     const step = steps[at];
@@ -46,14 +53,14 @@ export const Code: Behavior = (root, { router }) => {
         else showToast(r.triesBeforeWait > 0 ? `Code incorrect (${r.triesBeforeWait} essai${r.triesBeforeWait > 1 ? 's' : ''} avant une attente)` : 'Code incorrect');
         reset(); return;
       }
-      if (mode === 'unlock') { goTo(router, '/tabs/accueil'); return; }
+      if (mode === 'unlock') { ouvrir(router); return; }
       if (mode === 'disable') { await removePin(); setState({ code: false, empreinte: false }); showToast('Code retiré'); router.goBack(); return; }
       at++; reset(); head(); return;
     }
     if (step === 'new') { first = v; at++; reset(); head(); return; }
     if (v !== first) { showToast('Les deux codes ne sont pas les mêmes'); at = steps.indexOf('new'); first = ''; reset(); head(); return; }
     await setPin(v); setState({ code: true });
-    if (mode === 'reset') { showToast('Nouveau code enregistré'); goTo(router, '/tabs/accueil'); return; }
+    if (mode === 'reset') { showToast('Nouveau code enregistré'); ouvrir(router); return; }
     await chooseQuestion();
     showToast(mode === 'change' ? 'Code mis à jour' : 'Code activé'); router.goBack();
   };
@@ -75,7 +82,7 @@ export const Code: Behavior = (root, { router }) => {
     const q = await getQuestion();
     if (!q) {
       const ok = await askConfirm({ title: 'Code oublié', text: 'Aucune question secrète n’a été choisie. Pour entrer de nouveau, il faut effacer toutes vos données de ce téléphone. Voulez-vous le faire ?', ok: 'Tout effacer' });
-      if (ok) { await wipeState(); router.push('/splash', 'root', 'replace'); }
+      if (ok) { try { await wipeState(); } catch { showToast('L’effacement n’a pas pu se faire. Réessayez.'); return; } router.push('/splash', 'root', 'replace'); }
       return;
     }
     const a = await askText({ title: q, text: 'Répondez à votre question secrète.', ok: 'Valider' });
@@ -86,7 +93,7 @@ export const Code: Behavior = (root, { router }) => {
   }));
   // [NOUVEAU] empreinte : proposée à l'ouverture ; le code reste toujours possible
   if (mode === 'unlock' && getState().empreinte && forgot?.parentElement) {
-    const essayer = async () => { if (await demanderEmpreinte('Ouvrir Kiva')) goTo(router, '/tabs/accueil'); };
+    const essayer = async () => { if (await demanderEmpreinte('Ouvrir Kiva')) ouvrir(router); };
     const lien = document.createElement('a');
     lien.href = '#'; lien.textContent = 'Utiliser mon empreinte'; lien.setAttribute('data-nv', '1');
     lien.style.cssText = forgot.style.cssText; lien.className = forgot.className;

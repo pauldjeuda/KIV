@@ -36,33 +36,44 @@ async function run<T>(f: () => Promise<T>, ms = 30_000): Promise<Resultat<T>> {
   etape = 'départ';
   try { return { ok: true, valeur: await avecDelai(f, ms) }; } catch (e) {
     const code = (e as { code?: string })?.code;
-    const m = code === 'unsupported' ? { texte: 'Les comptes ne marchent que sur le téléphone. Vous pouvez continuer sans compte.', annule: false } : code === 'iphone' ? { texte: COMPTES_IPHONE, annule: false } : messageErreur(e);
+    const m = code === 'unsupported' ? { texte: 'Les comptes ne marchent que sur le téléphone. Vous pouvez continuer sans compte.', annule: false } : code === 'iphone' ? { texte: COMPTES_IPHONE, annule: false } : code === 'autre-compte' ? { texte: 'Ce n’est pas le compte à supprimer. Rien n’a été effacé : recommencez en choisissant le même compte.', annule: false } : messageErreur(e);
     if (code === 'timeout') m.texte += ` (étape : ${etape})`;
     return { ok: false, message: m.texte, annule: m.annule };
   }
 }
 
 /** Google : d'abord le sélecteur moderne d'Android ; si le téléphone ne sait pas l'afficher, repli sur l'ancien sélecteur de comptes. */
-export const connecterGoogle = () => run(async () => {
+async function fenetreGoogle() {
   const p = plugin();
   try { return versCompte((await p.signInWithGoogle()).user)!; } catch (e) {
     if (surIphone() || messageErreur(e).annule || /network|timeout|unavailable/i.test(String((e as { code?: string })?.code ?? ''))) throw e;
     return versCompte((await p.signInWithGoogle({ useCredentialManager: false })).user)!;
   }
-}, 120_000);
+}
+export const connecterGoogle = () => run(fenetreGoogle, 120_000);
 export const connecterEmail = (email: string, mdp: string) => run(async () => { const p = plugin(); const r = await p.signInWithEmailAndPassword({ email: email.trim(), password: mdp }); return versCompte(r.user)!; });
 export const creerCompteEmail = (email: string, mdp: string) => run(async () => { const p = plugin(); const r = await p.createUserWithEmailAndPassword({ email: email.trim(), password: mdp }); return versCompte(r.user)!; });
 export const envoyerReinitialisation = (email: string) => run(async () => { const p = plugin(); await p.sendPasswordResetEmail({ email: email.trim() }); });
 export const deconnecter = () => run(async () => { const p = plugin(); await p.signOut(); });
 export const compteActuel = () => run(async () => versCompte((await (plugin()).getCurrentUser()).user));
 
-/** Supprime le compte en ligne. `mdp` sert à se réauthentifier pour un compte e-mail ; un compte Google repasse par la fenêtre Google. */
-export const supprimerCompteEnLigne = (google: boolean, email: string, mdp: string, avantSuppression?: (uid: string) => Promise<boolean>, dejaReconnectee = false) => run(async () => {
-  const p = plugin();
-  // compte par code e-mail : la connexion toute fraîche par le code (faite avant) tient lieu de réauthentification
-  if (!dejaReconnectee) { if (google) await p.signInWithGoogle(); else await p.signInWithEmailAndPassword({ email, password: mdp }); }
-  // la copie chiffrée en ligne part avant le compte (les règles exigent d'être connectée pour l'effacer)
-  const u = (await p.getCurrentUser()).user;
-  if (u && avantSuppression) { const r = await avantSuppression(u.uid); if (!r) throw Object.assign(new Error('network'), { code: 'auth/network-request-failed' }); }
-  await p.deleteUser();
-});
+/**
+ * Supprime le compte en ligne. `mdp` sert à se réauthentifier pour un compte e-mail ; un compte Google repasse par la fenêtre Google.
+ * `uid` : le compte à supprimer. Si un autre compte est choisi dans la fenêtre Google, on s'arrête : il ne doit jamais être supprimé à la place.
+ */
+export function supprimerCompteEnLigne(google: boolean, email: string, mdp: string, uid: string, avantSuppression?: (uid: string) => Promise<boolean>, dejaReconnectee = false) {
+  let fini = false; // délai dépassé : la suite ne doit plus rien supprimer
+  const encore = () => { if (fini) throw Object.assign(new Error('timeout'), { code: 'timeout' }); };
+  return run(async () => {
+    const p = plugin();
+    // compte par code e-mail : la connexion toute fraîche par le code (faite avant) tient lieu de réauthentification
+    if (!dejaReconnectee) { if (google) await fenetreGoogle(); else await p.signInWithEmailAndPassword({ email, password: mdp }); }
+    encore();
+    const u = (await p.getCurrentUser()).user;
+    if (!u || u.uid !== uid) { await p.signOut().catch(() => undefined); throw Object.assign(new Error('autre compte'), { code: 'autre-compte' }); }
+    // la copie chiffrée en ligne part avant le compte (les règles exigent d'être connectée pour l'effacer)
+    if (avantSuppression && !(await avantSuppression(u.uid))) throw Object.assign(new Error('network'), { code: 'auth/network-request-failed' });
+    encore();
+    await p.deleteUser();
+  }, google ? 150_000 : 60_000).finally(() => { fini = true; });
+}

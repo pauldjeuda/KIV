@@ -74,7 +74,8 @@ export function cyclesUtiles(tous: number[]): { cycles: number[]; oublis: number
   const c = tous.filter((n) => n > 0 && n <= CYCLE_MAX).slice(-6);
   if (c.length < 2) return { cycles: c, oublis: [] };
   const bas = mediane([...c].sort((a, b) => a - b).slice(0, Math.ceil(c.length / 2)));
-  const oublis = c.filter((n) => n >= bas * 1.8 && n <= bas * 2.2);
+  // 2, 3 ou 4 fois l'habitude : un ou plusieurs mois n'ont sans doute pas été notés
+  const oublis = c.filter((n) => n >= bas * 1.8 && Math.abs(n / bas - Math.round(n / bas)) <= 0.2);
   return { cycles: c.filter((n) => !oublis.includes(n)), oublis };
 }
 

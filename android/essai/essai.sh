@@ -29,6 +29,8 @@ sleep 4
 adb shell dumpsys notification --noredact | grep -E "pkg=cm.kiva.app|android.text=.*(rappel|Kiva)" | head -5
 adb shell dumpsys notification --noredact | grep -q "Un rappel pour vous" || { echo "rappel d'essai : absent"; code=1; }
 adb shell dumpsys alarm | grep -c "cm.kiva.app" || { echo "aucun rappel programmé"; code=1; }
+echo "--- effacement"
+"$HOME/.maestro/bin/maestro" test android/essai/effacer.yaml || { echo "effacement : échec"; code=1; }
 adb shell dumpsys activity activities | grep -m1 topResumedActivity
 echo "--- pannes et messages de l'application"
 adb logcat -d | grep -E "FATAL EXCEPTION|cm.kiva.app.*(Exception|Error)|Capacitor/Console.*(E |Error|illisible|impossible)" | head -40 || true

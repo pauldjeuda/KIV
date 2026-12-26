@@ -2,8 +2,9 @@
 import { getPregnancy, getState, setState } from '../data/store';
 import { iso, today } from '../data/dates';
 import { gap } from '../domain/periods';
-import { DOULEUR_FORTE, SUITES_NAISSANCE } from '../domain/seuils';
-import { alerteSymptomes, alerteTemperature, joursDifficiles, niveauTension, type Alerte } from '../domain/alertes';
+import { derniereFin, enceinte } from '../domain/situation';
+import { DOULEUR_FORTE, DOULEUR_FORTE_SUIVIE, SUITES_NAISSANCE } from '../domain/seuils';
+import { alertesSymptomes, alerteTemperature, joursDifficiles, niveauTension, type Alerte } from '../domain/alertes';
 import { askChoice } from '../components/prompt';
 import type { Router } from './dom';
 
@@ -11,11 +12,13 @@ const EXEMPLE = 'Texte d’exemple, non validé par un professionnel de santé.'
 const APPEL = 'Appeler le 118', SIGNES = 'Voir les signes à surveiller', COMPRIS = 'J’ai compris';
 /** Enceinte, ou dans les 8 semaines qui suivent un accouchement ou une perte. */
 export function suivie(): boolean {
-  const st = getState(), t = iso(today()), recent = (d: string | null | undefined) => !!d && gap(t, d) <= SUITES_NAISSANCE;
-  return !!st.lmp || recent(st.naissance) || (!!st.perte && st.perte.type !== 'enfant' && recent(st.perte.date));
+  const st = getState(), f = derniereFin(st); // compte aussi un enfant dont la fiche n'est pas affichée, ou dont le suivi est arrêté
+  return enceinte(st) || (!!f && gap(iso(today()), f.date) <= SUITES_NAISSANCE);
 }
-const OU = () => (getState().lmp ? 'Allez maintenant à la maternité ou au centre de santé le plus proche.' : 'Allez maintenant au centre de santé ou à l’hôpital le plus proche.');
+const OU = () => (enceinte(getState()) ? 'Allez maintenant à la maternité ou au centre de santé le plus proche.' : 'Allez maintenant au centre de santé ou à l’hôpital le plus proche.');
+let vue = false; // une urgence vient d'être montrée : on n'ajoute plus de questions derrière
 async function urgence(titre: string, texte: string, router: Router) {
+  vue = true;
   const c = await askChoice({ title: titre, text: `${texte} Si vous ne pouvez pas vous déplacer ou si cela s’aggrave, appelez le 118.\n\n${EXEMPLE}`, choices: [APPEL, SIGNES, COMPRIS] });
   if (c === APPEL) window.location.href = 'tel:118';
   if (c === SIGNES) { router.push('/aide/signes', 'forward'); return true; }
@@ -52,14 +55,20 @@ async function repondre(a: Alerte, router: Router): Promise<boolean> {
     return false;
   }
   if (a === 'jour') { await askChoice({ title: 'À montrer aujourd’hui', text: `Ce signe peut venir d’une infection, qui se soigne bien quand elle est prise tôt. Consultez un professionnel de santé aujourd’hui. Avec de la fièvre ou une forte douleur, n’attendez pas.\n\n${EXEMPLE}`, choices: [COMPRIS] }); return false; }
+  if (a === 'vertiges') { await askChoice({ title: 'Avec ces vertiges', text: `Allongez-vous sur le côté et buvez de l’eau. Si vous vous évanouissez, si vous saignez, si votre cœur bat très vite ou si cela revient, faites-vous examiner aujourd’hui.\n\n${EXEMPLE}`, choices: [COMPRIS] }); return false; }
   if (a === 'ventre') return urgence('Cette douleur doit être vue', `Une forte douleur au ventre pendant une grossesse ou dans les semaines qui suivent demande un avis tout de suite. ${OU()}`, router);
   if (a === 'fievre') return urgence('De la fièvre', `Pendant une grossesse et dans les semaines qui suivent, la fièvre doit être vue tout de suite : elle peut venir du paludisme ou d’une infection. ${OU()}`, router);
-  if (a === 'douleur') await askChoice({ title: 'Une douleur forte', text: `Vous avez noté une douleur de ${DOULEUR_FORTE} sur 10 ou plus. Si elle est nouvelle, si elle vous empêche de vivre votre journée ou si elle ne passe pas, consultez un professionnel de santé aujourd’hui. Une douleur brutale et très forte est une urgence : appelez le 118.\n\n${EXEMPLE}`, choices: [COMPRIS] });
+  if (a === 'douleur') await askChoice({ title: 'Une douleur forte', text: `Vous avez noté une douleur de ${suivie() ? DOULEUR_FORTE_SUIVIE : DOULEUR_FORTE} sur 10 ou plus. Si elle est nouvelle, si elle vous empêche de vivre votre journée ou si elle ne passe pas, consultez un professionnel de santé aujourd’hui. Une douleur brutale et très forte est une urgence : appelez le 118.\n\n${EXEMPLE}`, choices: [COMPRIS] });
   return false;
 }
 /** Une saisie ancienne ne déclenche rien : l'alerte ne vaut que pour aujourd'hui ou hier. */
 const recente = (date: string) => gap(iso(today()), date) <= 1;
-export const alerterSymptomes = async (date: string, noms: string[], douleur: number | null, router: Router) => (recente(date) ? repondre(alerteSymptomes(noms, douleur, suivie(), !!getState().lmp, getPregnancy()?.weeks ?? null), router) : false);
+export async function alerterSymptomes(date: string, noms: string[], douleur: number | null, router: Router): Promise<boolean> {
+  if (!recente(date)) return false;
+  vue = false;
+  for (const a of alertesSymptomes(noms, douleur, suivie(), enceinte(getState()), getPregnancy()?.weeks ?? null)) { if (await repondre(a, router)) return true; if (vue) break; }
+  return false;
+}
 export const alerterTemperature = async (date: string, n: number, router: Router) => (recente(date) ? repondre(alerteTemperature(n, suivie()), router) : false);
 export async function alerterTension(sys: number, dia: number, router: Router): Promise<boolean> {
   const n = niveauTension(sys, dia);

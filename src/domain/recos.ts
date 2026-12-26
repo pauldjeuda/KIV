@@ -87,7 +87,7 @@ export function recommander(c: Contexte, combien = 5): Reco[] {
   const d = gap(c.jour, '2026-01-01');
   for (let i = 0; i < general.length; i++) ajoute('À découvrir', general[(((d + i) % general.length) + general.length) % general.length]);
   const vus = new Set<string>();
-  return out.filter((r) => !(c.masquerBebe && BEBE.has(r.id)) && !vus.has(r.id) && vus.add(r.id)).slice(0, combien);
+  return out.filter((r) => !((c.masquerBebe || perte) && BEBE.has(r.id)) && !vus.has(r.id) && vus.add(r.id)).slice(0, combien);
 }
 /** Articles jamais proposés quand la personne a choisi de ne plus voir le contenu sur le bébé. */
 export const BEBE = new Set(['debut-grossesse', 'suivi-grossesse', 'valise', 'allaitement', 'bebe-signes', 'jambes-lourdes', 'cpn', 'paludisme-grossesse', 'nausees', 'anemie-grossesse', 'tension-grossesse', 'plan-naissance', 'mouvements', 'depistages-grossesse', 'manger-enceinte', 'aliments-eviter', 'cordon', 'kangourou', 'vaccins-bebe', 'allaitement-exclusif', 'fievre-bebe', 'apres-accouchement', 'jumeaux', 'diversification', 'eveil', 'sommeil-enfant', 'repas-enfant']);

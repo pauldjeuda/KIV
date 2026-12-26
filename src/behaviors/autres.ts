@@ -8,7 +8,7 @@ import { effacerPannes, texteSignalement } from '../data/erreurs';
 import { readExport } from '../domain/backup';
 import { jourMois } from '../domain/resume';
 import { tr } from '../i18n/tr';
-import { all, byText, carte, intercept, txt, type Behavior } from './dom';
+import { all, byText, carte, choice, intercept, txt, type Behavior } from './dom';
 import { LANG } from '../i18n/lang';
 import { origine } from '../i18n/Traducteur';
 import { goTo } from './go';
@@ -161,7 +161,7 @@ async function partagerResume() {
 }
 
 /** Interrupteurs : mémorisés avec le téléphone. */
-function switches(root: HTMLElement, prefix: string, onChange?: (label: string, on: boolean) => void, offByDefault = false) {
+function switches(root: HTMLElement, prefix: string, onChange?: (label: string, on: boolean, eteindre: () => void) => void, offByDefault = false) {
   const offs: (() => void)[] = [];
   for (const lab of all(root, 'label')) {
     const input = lab.querySelector<HTMLInputElement>('input[type=checkbox]');
@@ -169,7 +169,7 @@ function switches(root: HTMLElement, prefix: string, onChange?: (label: string, 
     const key = prefix + txt(lab.querySelector('span span') ?? lab).slice(0, 40);
     const saved = getState().rappels[key];
     if (saved !== undefined) input.checked = saved; else if (offByDefault) input.checked = false;
-    const h = () => { const on = input.checked; setState({ rappels: { ...getState().rappels, [key]: on } }); onChange?.(txt(lab), on); };
+    const h = () => { const on = input.checked; setState({ rappels: { ...getState().rappels, [key]: on } }); onChange?.(txt(lab), on, () => { input.checked = false; setState({ rappels: { ...getState().rappels, [key]: false } }); }); };
     input.addEventListener('change', h); offs.push(() => input.removeEventListener('change', h));
   }
   return offs;
@@ -177,7 +177,9 @@ function switches(root: HTMLElement, prefix: string, onChange?: (label: string, 
 
 const Rappels: Behavior = (root, { router }) => {
   // rien n'est programmé tant que vous n'avez pas choisi : les interrupteurs démarrent éteints
-  const offs = switches(root, 'rappel:', (label, on) => {
+  const offs = switches(root, 'rappel:', (label, on, eteindre) => {
+    // l'autorisation est demandée dès le premier rappel allumé : sans elle, rien n'arriverait et rien ne le dirait
+    if (on) void askNotificationPermission().then((ok) => { if (ok) void syncNotifications(); else { eteindre(); showToast('Autorisez les notifications dans les réglages du téléphone'); } });
     if (on && /^Rendez-vous médicaux/.test(label)) { const t = iso(today()), n = [...getState().rdv.filter((r) => !r.fait), ...getState().visites].filter((r) => r.date >= t).length; showToast(n ? `${n} rendez-vous à venir : Kiva vous préviendra la veille` : 'Notez un rendez-vous dans « Mon suivi » : Kiva vous préviendra la veille'); };
   }, true);
   const save = byText(root, 'a', /^Enregistrer/)[0];
@@ -329,7 +331,7 @@ const Supprimer: Behavior = (root, { router }) => {
   if (keep) offs.push(intercept(keep, () => router.goBack()));
   const del = byText(root, 'a', /^Supprimer définitivement/)[0];
   if (del) offs.push(intercept(del, async () => {
-    const c = getState().compte;
+    const c0 = getState(), c = c0.compte;
     // avec un compte : réauthentification, suppression du compte en ligne, puis effacement local. Rien n'est effacé si le compte n'a pas pu être supprimé.
     if (c) {
       let mdp = '';
@@ -344,10 +346,12 @@ const Supprimer: Behavior = (root, { router }) => {
         if (!v.ok) { showToast(v.message); return; }
         reconnectee = true;
       } else if (!c.google) { const v = await askText({ title: 'Votre mot de passe', text: 'Pour supprimer votre compte, confirmez votre mot de passe.', secret: true, placeholder: 'Mot de passe', ok: 'Supprimer' }); if (!v) return; mdp = v; }
-      const r = await supprimerCompteEnLigne(c.google, c.email, mdp, async (uid) => { const x = await supprimerCopie(uid); return x.ok || /pas encore créée/.test(x.message); }, reconnectee);
+      const r = await supprimerCompteEnLigne(c.google, c.email, mdp, c.uid, async (uid) => { const x = await supprimerCopie(uid); return x.ok || /pas encore créée/.test(x.message) || (/refusé/i.test(x.message) && !c0.sauvegarde && !c0.sauvegardeLe); /* aucune copie n'a jamais été faite : rien à effacer */ }, reconnectee);
       if (!r.ok) { if (!r.annule) showToast(r.message); return; }
+      setState({ compte: null }); // le compte n'existe plus : si la suite échoue, un nouvel essai n'efface que le téléphone
     }
-    await wipeState(); router.push('/splash', 'root', 'replace'); window.setTimeout(() => showToast('Toutes vos données ont été effacées'), 400);
+    try { await wipeState(); } catch { showToast('L’effacement n’a pas pu se faire. Réessayez.'); return; }
+    router.push('/splash', 'root', 'replace'); window.setTimeout(() => showToast('Toutes vos données ont été effacées'), 400);
   }));
   return OFF(offs);
 };
@@ -394,7 +398,13 @@ const Objectif2: Behavior = (root, ctx) => {
   // depuis Moi, « Continuer » enregistre le choix et revient au profil
   const go = byText(root, 'a', /^Continuer/)[0];
   if (!go || !getState().onboarded) return;
+  const btns = all(root, 'button[aria-pressed]');
+  // l'objectif en cours est coché : sinon « Continuer » le changeait sans prévenir
+  const st = getState(), dernier = /perte/.test(st.objectif ?? '') && st.mode === 'cycle' ? 4 : Math.max(0, (['cycle', 'conception', 'grossesse', 'naissance'] as Mode[]).indexOf(st.mode));
+  let choisi = dernier, touche = false;
+  const offChoix = choice(btns, dernier, (i) => { choisi = i; touche = true; });
   const off = intercept(go, async () => {
+    if (choisi === dernier && !(touche && choisi === 4)) { ctx.router.goBack(); return; }
     const sel = all(root, 'button[aria-pressed=true]')[0];
     const label = sel ? txt(sel) : '';
     const mode: Mode = /grossesse/.test(label) ? 'grossesse' : /accouchement/.test(label) ? 'naissance' : /bébé/.test(label) ? 'conception' : 'cycle';
@@ -415,7 +425,7 @@ const Objectif2: Behavior = (root, ctx) => {
     setState({ mode, objectif: label });
     showToast('Objectif mis à jour'); ctx.router.goBack();
   });
-  return off;
+  return () => { off(); offChoix(); };
 };
 
 

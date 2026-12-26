@@ -51,3 +51,8 @@ appId: cm.kiva.app
 - pressKey: Enter
 - extendedWaitUntil: { visible: "Passer.*|Comprenez votre cycle.*", timeout: 60000 }
 - takeScreenshot: r7-supprime
+# relancée : rien ne doit revenir (la base, le code et le compte ont vraiment disparu)
+- killApp
+- launchApp
+- extendedWaitUntil: { visible: "Passer.*|Comprenez votre cycle.*", timeout: 60000 }
+- takeScreenshot: r8-relancee

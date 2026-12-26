@@ -1,3 +1,4 @@
+import { txt } from '../../behaviors/dom'; // le texte français d'origine, même quand l'écran est traduit
 import { useEffect, useRef, useState } from 'react';
 import { useIonRouter } from '@ionic/react';
 import Otp from './Otp';
@@ -59,7 +60,7 @@ export default function CodeSmsPage() {
     const group = root.querySelector<HTMLElement>('[role=group]');
     const focus = () => { if (st.current.bad) { setDigits(''); setBad(false); } input.current?.focus(); };
     group?.addEventListener('click', focus);
-    const valider = [...root.querySelectorAll<HTMLElement>('a')].find((a) => /^Valider/.test(a.textContent ?? ''));
+    const valider = [...root.querySelectorAll<HTMLElement>('a')].find((a) => /^Valider/.test(txt(a)));
     const h = async (e: Event) => {
       e.preventDefault(); e.stopPropagation();
       const d = st.current.digits;
@@ -78,7 +79,7 @@ export default function CodeSmsPage() {
       else showToast(r.message);
     };
     valider?.addEventListener('click', h, true);
-    const resend = [...root.querySelectorAll<HTMLElement>('a')].find((a) => /Je n.ai rien reçu/.test(a.textContent ?? ''));
+    const resend = [...root.querySelectorAll<HTMLElement>('a')].find((a) => /Je n.ai rien reçu/.test(txt(a)));
     const r = async (e: Event) => {
       e.preventDefault(); e.stopPropagation();
       if (!emailEnAttente()) { showToast('Entrez d’abord votre adresse e-mail'); router.push('/compte', 'back', 'replace'); return; }

@@ -133,8 +133,8 @@ describe('protection contre les robots', () => {
     const essai = (secret: string | null, jeton: unknown, rep: object) => {
       let envois = 0; const cache = new Map<string, string>();
       const g: Record<string, unknown> = {
-        PropertiesService: { getScriptProperties: () => ({ getProperty: (k: string) => (k === 'TURNSTILE_SECRET' ? secret : null) }) },
-        UrlFetchApp: { fetch: () => ({ getContentText: () => JSON.stringify(rep) }) }, MailApp: { sendEmail: () => { envois++; } },
+        PropertiesService: { getScriptProperties: () => ({ getProperty: (k: string) => (k === 'TURNSTILE_SECRET' ? secret : cache.get('p:' + k) ?? null), setProperty: (k: string, v: string) => { cache.set('p:' + k, v); } }) },
+        UrlFetchApp: { fetch: () => ({ getContentText: () => JSON.stringify(rep) }) }, MailApp: { sendEmail: () => { envois++; }, getRemainingDailyQuota: () => 90 },
         LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
         CacheService: { getScriptCache: () => ({ get: (k: string) => cache.get(k) ?? null, put: (k: string, v: string) => cache.set(k, v), remove: (k: string) => cache.delete(k) }) },
         Utilities: { formatDate: () => '20261225', getUuid: () => 'u', computeDigest: (_: unknown, s: string) => [...s.padEnd(32, '-')].slice(0, 32).map((x) => x.charCodeAt(0) % 128), DigestAlgorithm: {}, Charset: {} },

@@ -3,7 +3,7 @@ import { addDays, iso, mondayOf, MOIS, today, cap, parse, diffDays } from '../da
 import { showToast } from '../components/toast';
 import { askChoice, askText } from '../components/prompt';
 import { detailRegles } from '../domain/regles';
-import { typeSaignement } from '../domain/situation';
+import { enceinte, typeSaignement } from '../domain/situation';
 import { alerterSymptomes, proposerAide, suivie } from './alertes';
 import { SIGNES_ENCEINTE, SIGNES_SUITES } from '../domain/alertes';
 import { lectures } from './lectures';
@@ -16,7 +16,7 @@ let chosenDate = iso(today());
 /** Remet « aujourd'hui » comme date de saisie (à appeler avant d'ouvrir un écran de saisie hors du menu Saisie). */
 export const resetChosenDate = () => { chosenDate = iso(today()); };
 /** « Enregistrer » ne compte qu'une fois : un double appui ne crée pas deux saisies. */
-function uneFois() { let pris = false; return { libre: () => { if (pris) return false; pris = true; window.setTimeout(() => { pris = false; }, 1200); return true; } }; }
+export function uneFois() { let pris = false; return { libre: () => { if (pris) return false; pris = true; window.setTimeout(() => { pris = false; }, 1200); return true; } }; }
 const OFF = (offs: (() => void)[]) => () => offs.forEach((f) => f());
 
 /** Retour / Fermer : si des changements sont en cours, l'alerte « Quitter sans enregistrer ? » s'ouvre. */
@@ -69,14 +69,17 @@ function multiTiles(buttons: HTMLElement[], onChange: () => void) {
 
 const Saisie: Behavior = (root, { router }) => {
   dirty = false; chosenDate = iso(today());
-  const offs: (() => void)[] = [];
+  let jour = chosenDate; // le jour coché sur CET écran : un enregistrement remet la date à aujourd'hui, pas la case cochée
+  const offs: (() => void)[] = [resetChosenDate];
+  const reprendre = () => { chosenDate = jour; };
+  root.addEventListener('click', reprendre, true); offs.push(() => root.removeEventListener('click', reprendre, true));
   for (const a of all(root, 'a[aria-label=Fermer]')) offs.push(intercept(a, () => router.goBack()));
   const chips = all(root, 'button[aria-pressed]');
   const chipApi: { paint?: (i: number) => void } = {};
   const labelOf = chips[2].lastChild;
   offs.push(...checkChips(chips, (i) => {
     if (i === 2) { pickDate(); return false; }
-    chosenDate = iso(addDays(today(), i === 1 ? -1 : 0));
+    jour = chosenDate = iso(addDays(today(), i === 1 ? -1 : 0));
     if (labelOf) labelOf.textContent = 'Autre date';
   }, chipApi));
   // « Autre date » : sélecteur de date du téléphone, jours à venir exclus
@@ -89,7 +92,7 @@ const Saisie: Behavior = (root, { router }) => {
   const onPick = () => {
     if (!input.value) return;
     if (input.value > iso(today())) { showToast('Vous ne pouvez pas choisir un jour à venir'); return; }
-    chosenDate = input.value;
+    jour = chosenDate = input.value;
     chipApi.paint?.(2);
     if (labelOf) labelOf.textContent = `${parse(input.value).getDate()} ${MOIS[parse(input.value).getMonth()]}`;
   };
@@ -128,7 +131,7 @@ const Saisie: Behavior = (root, { router }) => {
   }
   // [NOUVEAU] projet bébé : test d'ovulation et température ; enceinte ou après une naissance : température (fièvre)
   const mode = getState().mode, projet = mode === 'conception';
-  if (projet || mode === 'grossesse' || mode === 'naissance') {
+  if (projet || mode === 'grossesse' || mode === 'naissance' || suivie()) {
     const note = byText(root, 'a', /^Note$/)[0];
     const tuile = (nom: string, fn: () => Promise<boolean>) => {
       const t = note.cloneNode(true) as HTMLElement;
@@ -231,7 +234,7 @@ const Symptomes: Behavior = (root, { router }) => {
   closers(root, router, offs);
   const tiles = all(root, 'button');
   // [NOUVEAU] signes propres à la grossesse, à ses suites, ou aux cycles qui changent avec l'âge ; sans dessin (aucune illustration n'existe pour eux)
-  const plus = [...(getState().lmp ? SIGNES_ENCEINTE : suivie() ? SIGNES_SUITES : []), ...(getState().etape === 'transition' ? ['Bouffées de chaleur', 'Sueurs la nuit'] : [])];
+  const plus = [...(enceinte(getState()) ? SIGNES_ENCEINTE : suivie() ? SIGNES_SUITES : []), ...(getState().etape === 'transition' ? ['Bouffées de chaleur', 'Sueurs la nuit'] : [])];
   if (tiles.length) for (const nom of plus) {
     const t = tiles[tiles.length - 1].cloneNode(true) as HTMLElement;
     t.dataset.nv = '1'; t.setAttribute('aria-pressed', 'false'); t.replaceChildren(nom);

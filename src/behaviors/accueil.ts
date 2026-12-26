@@ -116,7 +116,7 @@ const Accueil: Behavior = (root, { router }) => {
       if (j < 0) cartes.push(carte({ bg: '#FFDAD9', titre: inj ? 'La date de votre injection est passée' : 'La date de remplacement est passée', texte: `Prévue le ${jourMois(c.prochain)}. Contactez votre centre de santé, et utilisez un préservatif en attendant son avis.`, boutons: [['Mettre à jour', () => { void choisirContraception(); }]] }));
       else if (j <= preavis(c.methode) + 4) cartes.push(carte({ titre: inj ? 'Votre prochaine injection' : `${nomMethode(c.methode)} : remplacement`, texte: `Prévu le ${jourMois(c.prochain)}.`, boutons: [['Mettre à jour', () => { void choisirContraception(); }]] }));
     }
-    if (an.bloque === 'naissance') cartes.push(carte({ titre: 'Allaitement et retour des règles', texte: `Les saignements des ${SUITES_NAISSANCE / 7} premières semaines ne comptent pas comme des règles.`, boutons: [['En savoir plus', () => { void choisirAllaitement(); }]] }));
+    if (an.bloque === 'naissance' && st.naissance && !st.masquerBebe) cartes.push(carte({ titre: 'Allaitement et retour des règles', texte: `Les saignements des ${SUITES_NAISSANCE / 7} premières semaines ne comptent pas comme des règles.`, boutons: [['En savoir plus', () => { void choisirAllaitement(); }]] }));
     if (st.mode === 'conception' && !an.bloque) {
       const f = an.fertile && an.fertile[1] >= t && an.etat !== 'retard' && an.etat !== 'absence' ? an.fertile : null;
       cartes.push(carte({

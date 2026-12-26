@@ -19,13 +19,15 @@ export function verifierHumain(): Promise<string | null> {
     cadre.title = 'Vérification'; cadre.src = `${robot.page}?k=${encodeURIComponent(robot.cle)}`;
     cadre.style.cssText = 'border:0;width:100%;height:90px';
     fond.querySelector('button')!.before(cadre);
-    const finir = (v: string | null) => { window.removeEventListener('message', lire); window.clearTimeout(t); fond.remove(); fin(v); };
+    const finir = (v: string | null) => { window.removeEventListener('message', lire); window.removeEventListener('kiva:lock', stop); window.removeEventListener('kiva:back', retour); window.clearTimeout(t); fond.remove(); fin(v); };
     const lire = (e: MessageEvent) => {
       if (e.origin !== origine || e.source !== cadre.contentWindow || typeof e.data?.kiva !== 'string') return;
       finir(e.data.kiva === 'jeton' && typeof e.data.jeton === 'string' && e.data.jeton.length <= 2048 ? e.data.jeton : null);
     };
     const t = window.setTimeout(() => finir(null), robot.delai);
-    window.addEventListener('message', lire);
+    const stop = () => finir(null);
+    const retour = (e: Event) => { e.preventDefault(); finir(null); };
+    window.addEventListener('message', lire); window.addEventListener('kiva:lock', stop); window.addEventListener('kiva:back', retour);
     fond.querySelector('button')!.addEventListener('click', () => finir(null));
     document.body.append(fond);
   });

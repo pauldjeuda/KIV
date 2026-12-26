@@ -1,3 +1,4 @@
+import { uneFois } from './saisie';
 import { endPregnancy, getState, setFiches, setState, subscribe } from '../data/store';
 import { afficher, ageCorrige, autresSuivis, clore, nomEnfant, nouveauxEnfants } from '../domain/enfants';
 import { controleNaissance, termeSiPremature } from '../domain/pregnancy';
@@ -242,9 +243,10 @@ const Moral: Behavior = (root, { router }) => {
   };
   paint();
   const offs = btns.map((b, i) => intercept(b, () => { sel = i; paint(); }));
-  const save = byText(root, 'a', /^Enregistrer/)[0];
+  const verrou = uneFois(), save = byText(root, 'a', /^Enregistrer/)[0];
   if (save) offs.push(intercept(save, async () => {
     if (sel < 0) { showToast('Choisissez comment vous vous sentez'); return; }
+    if (!verrou.libre()) return;
     setState({ moral: [...getState().moral, { date: iso(today()), mood: MOODS[sel] }] });
     if (await proposerAide(router)) return;
     showToast('Merci d’avoir pris ce moment');

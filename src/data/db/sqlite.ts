@@ -76,9 +76,12 @@ export async function sqliteDb(): Promise<KivaDb> {
       ], true);
     },
     async wipe() {
-      await db.close();
+      // 1. tout vider, puis 2. supprimer le fichier. AVANT closeConnection : une fois la connexion oubliée, le module refuse de supprimer la base.
+      let vide = true, erreur: unknown;
+      await db.executeSet([{ statement: 'DELETE FROM entries WHERE id IS NOT NULL;', values: [] }, { statement: 'DELETE FROM settings WHERE key IS NOT NULL;', values: [] }], true).catch((e) => { vide = false; erreur = e; });
+      await CapacitorSQLite.deleteDatabase({ database: NAME, readonly: false }).catch((e) => { console.error('Fichier de la base non supprimé', e); if (!vide) throw erreur; });
+      // si les deux échouent, l'erreur remonte : on n'annonce jamais un effacement qui n'a pas eu lieu
       await sqlite.closeConnection(NAME, false).catch(() => undefined);
-      await CapacitorSQLite.deleteDatabase({ database: NAME, readonly: false }).catch(() => undefined);
     },
   };
 }

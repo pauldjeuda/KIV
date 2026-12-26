@@ -1,0 +1,18 @@
+# « Supprimer définitivement », puis l'application est relancée : rien ne doit revenir. Part d'une application déjà remplie (rappel.yaml).
+appId: cm.kiva.app
+---
+- launchApp
+- extendedWaitUntil: { visible: "Moi.*", timeout: 60000 }
+- tapOn: "Moi.*"
+- scrollUntilVisible: { element: "Confidentialité.*", direction: DOWN, timeout: 30000 }
+- tapOn: "Confidentialité.*"
+- scrollUntilVisible: { element: "Supprimer mes données.*|Supprimer mon compte.*", direction: DOWN, timeout: 30000 }
+- tapOn: "Supprimer mes données.*|Supprimer mon compte.*"
+- extendedWaitUntil: { visible: "Supprimer définitivement", timeout: 15000 }
+- tapOn: "Supprimer définitivement"
+- extendedWaitUntil: { visible: "Passer.*|Comprenez votre cycle.*", timeout: 60000 }
+- stopApp
+- waitForAnimationToEnd: { timeout: 6000 }
+- launchApp
+- extendedWaitUntil: { visible: "Passer.*|Comprenez votre cycle.*", timeout: 60000 }
+- assertNotVisible: "Bonjour.*"

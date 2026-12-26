@@ -11,7 +11,7 @@ export type Enfant = Fiche & { clos?: 'deces' | 'autre' };
 
 export const FICHE_VIDE: Fiche = { naissance: null, vaccins: {}, mesures: [], visites: [], bebeLog: [], enfantNom: '', enfantTerme: null, enfantId: 0, enfantSexe: null };
 const CLES = Object.keys(FICHE_VIDE) as (keyof Fiche)[];
-export const ficheDe = (s: Fiche): Fiche => Object.fromEntries(CLES.map((k) => [k, s[k]])) as Fiche;
+export const ficheDe = (s: Fiche): Fiche => Object.fromEntries(CLES.map((k) => [k, s[k] ?? FICHE_VIDE[k]])) as Fiche;
 const remplie = (f: Fiche) => !!f.naissance || !!f.mesures.length || !!f.visites.length || !!f.bebeLog.length || !!Object.keys(f.vaccins).length;
 export type Etat = Fiche & { enfants: Enfant[] };
 

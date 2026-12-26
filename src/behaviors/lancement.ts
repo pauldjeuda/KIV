@@ -2,7 +2,7 @@ import { askNotificationPermission, syncNotifications } from '../data/notifs';
 import { KEYS } from '../domain/reminders';
 import { setState, getState, type Mode } from '../data/store';
 import { showToast } from '../components/toast';
-import { all, byText, choice, intercept, type Behavior } from './dom';
+import { all, byText, choice, intercept, txt, type Behavior } from './dom';
 import { goTo } from './go';
 import { withWait } from '../components/wait';
 import { demanderCode } from '../data/codeMail';
@@ -115,7 +115,7 @@ const Recuperation: Behavior = (root, { router }) => {
 
 const PermNotif: Behavior = (root, { router }) => {
   const offs = all(root, 'a').map((a) => intercept(a, async () => {
-    if (/^Oui/.test(a.textContent ?? '')) {
+    if (/^Oui/.test(txt(a))) {
       // vraie demande de permission Android ; le rappel des règles n'est choisi que si elle est accordée
       if (await askNotificationPermission()) { setState({ rappels: { ...getState().rappels, [KEYS.regles]: true } }); void syncNotifications(); }
     }

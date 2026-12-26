@@ -12,6 +12,7 @@ import { iso, today } from './dates';
 import { pregnancy, type Pregnancy, type SourceTerme } from '../domain/pregnancy';
 import type { BabyLog, MoodLog } from '../domain/baby';
 import type { Mesure, Visite } from '../domain/carnet';
+import { effacerPannes } from './erreurs';
 import { removeExportFiles } from './exporter';
 import { cancelAllNotifications } from './notifs';
 import { abandonner, bloquerEcritures, ecrire, ecrituresBloquees, toutEcrit } from './ecritures';
@@ -180,6 +181,8 @@ export async function restoreData(entries: Entry[], reglages: Record<string, unk
   // une sauvegarde plus ancienne ne contient pas tout : ce qui manque revient à zéro, sans rester mélangé aux données de ce téléphone
   const manquants = Object.fromEntries(BACKUP_KEYS.filter((k) => !(k in reglages)).map((k) => [k, DEFAULTS[k]]));
   const p = { ...manquants, ...reglages, onboarded: true } as Partial<State>;
+  // un export fait sans le suivi de l'intimité ne contient pas ces saisies : on garde celles du téléphone au lieu de les perdre
+  if (!entries.some((e) => e.kind === 'intimite')) { const pris = new Set(entries.map((e) => e.id)); entries = [...entries, ...state.entries.filter((e) => e.kind === 'intimite' && !pris.has(e.id))]; }
   const st: Record<string, string> = {};
   for (const k of SETTINGS_KEYS) if (k in p && p[k] !== undefined) st[k] = JSON.stringify(p[k]);
   try { await (await openDb()).replaceAll(entries, st); } catch (e) { console.error('Restauration impossible', e); return false; }
@@ -224,6 +227,8 @@ export async function wipeState() {
   await removeExportFiles();
   await cancelAllNotifications();
   await (await import('./nouvelles')).arreterNouvelles();
+  if (state.compte) await (await import('./auth')).deconnecter();
+  effacerPannes();
   await changerIcone(false);
   state = { ...DEFAULTS };
   annulable = null;
@@ -278,9 +283,11 @@ export function endPregnancy(date: string, issue: Issue = 'autre') {
   const { bebes, rdv, questions, grossesses, termeDecalage, mesuresMere: mesures, soinsMere: soins } = state;
   // le dossier garde le vrai premier jour des dernières règles, sans les jours ajoutés pour un cycle long
   const lmp = state.lmp && plus(state.lmp, -termeDecalage);
+  const suivie = !!state.lmp || state.mode === 'grossesse'; // même sans date connue, plus aucun rendez-vous de grossesse après
   setState({
     lmp: null, termeSource: null, termeDecalage: 0, bebes: null, semaineVue: null, valise: [], cycleDepuis: date,
-    ...(lmp ? { grossesses: [...grossesses, { lmp, fin: date, issue, bebes, rdv, questions, mesures, soins }], rdv: [], questions: [], mesuresMere: [], mouvements: [], soinsMere: [], contractions: [] } : {}),
+    ...(lmp ? { grossesses: [...grossesses, { lmp, fin: date, issue, bebes, rdv, questions, mesures, soins }] } : {}),
+    ...(suivie ? { rdv: [], questions: [], mesuresMere: [], mouvements: [], soinsMere: [], contractions: [] } : {}),
   });
 }
 export const SAIGNEMENT_GROSSESSE = 'Saignement pendant la grossesse';
