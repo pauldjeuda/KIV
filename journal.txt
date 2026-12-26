@@ -1,0 +1,62 @@
+cm.kiva.app: 31078
+31078	0	UIKitApplication:cm.kiva.app[08bb][rb-legacy]
+cm.kiva.app: 32758
+32758	0	UIKitApplication:cm.kiva.app[0017][rb-legacy]
+Running on iPhone 17 - iOS 26.5 - 2842ADE0-EA39-4B18-B79F-3874B9EB5ECE
+ > Flow compte-reel
+Launch app "cm.kiva.app" with clear state... COMPLETED
+Assert that "Passer.*" is visible... COMPLETED
+Tap on "Passer.*"... COMPLETED
+Assert that "Continuer sans compte.*" is visible... COMPLETED
+Tap on "Mot de passe"... COMPLETED
+Assert that "Contente de vous revoir.*" is visible... COMPLETED
+Tap on "Créer un compte"... COMPLETED
+Assert that "Créez votre compte.*" is visible... COMPLETED
+Tap on "nom@exemple.com"... COMPLETED
+Input text ${COURRIEL}... COMPLETED
+Press Enter key... COMPLETED
+Input text ${MDP}... COMPLETED
+Press Enter key... COMPLETED
+Input text ${MDP}... COMPLETED
+Take screenshot r1-creation... COMPLETED
+Press Enter key... COMPLETED
+Assert that "Noter mes règles.*|Bonjour.*" is visible... COMPLETED
+Take screenshot r2-connectee... COMPLETED
+Tap on "Moi.*"... COMPLETED
+Assert that ".*${COURRIEL}.*" is visible... COMPLETED
+Take screenshot r3-moi... COMPLETED
+Scrolling DOWN until "Se déconnecter.*" is visible with speed 40, visibility percentage 100%, timeout 30000 ms, with centering enabled... COMPLETED
+Tap on "Se déconnecter.*"... COMPLETED
+Assert that "Me déconnecter" is visible... COMPLETED
+Tap on "Me déconnecter"... COMPLETED
+Assert that "Continuer sans compte.*" is visible... COMPLETED
+Tap on "Mot de passe"... COMPLETED
+Assert that "Contente de vous revoir.*" is visible... COMPLETED
+Tap on "nom@exemple.com|Adresse e-mail.*"... COMPLETED
+Input text ${COURRIEL}... COMPLETED
+Press Enter key... COMPLETED
+Input text ${MDP}... COMPLETED
+Press Enter key... COMPLETED
+Assert that "Noter mes règles.*|Bonjour.*" is visible... COMPLETED
+Take screenshot r5-reconnectee... COMPLETED
+Tap on "Moi.*"... COMPLETED
+Scrolling DOWN until "Confidentialité.*" is visible with speed 40, visibility percentage 100%, timeout 30000 ms, with centering enabled... COMPLETED
+Tap on "Confidentialité.*"... COMPLETED
+Scrolling DOWN until "Supprimer.*" is visible with speed 40, visibility percentage 100%, timeout 30000 ms, with centering enabled... COMPLETED
+Tap on "Supprimer.*"... COMPLETED
+Assert that "Supprimer définitivement" is visible... COMPLETED
+Tap on "Supprimer définitivement"... COMPLETED
+Assert that "Votre mot de passe" is visible... COMPLETED
+Input text ${MDP}... COMPLETED
+Take screenshot r6-fenetre-clavier... COMPLETED
+Press Enter key... COMPLETED
+Assert that "Passer.*|Comprenez votre cycle.*|Supprimer quand même.*|.*(refusé|réseau|incorrect|pas pu|réponse|Réessayez|recommencez|pas encore).*" is visible... COMPLETED
+Take screenshot r7-supprime... COMPLETED
+Run flow when "Supprimer quand même.*" is visible...
+  Tap on "Supprimer", Index: 0... COMPLETED
+Run flow when "Supprimer quand même.*" is visible... COMPLETED
+Assert that "Passer.*|Comprenez votre cycle.*" is visible... COMPLETED
+Kill cm.kiva.app... COMPLETED
+Launch app "cm.kiva.app"... COMPLETED
+Assert that "Passer.*|Comprenez votre cycle.*" is visible... COMPLETED
+Take screenshot r8-relancee... COMPLETED
