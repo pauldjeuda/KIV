@@ -739,4 +739,6 @@ export const P12: Record<string, string> = {
 "{} chiffres saisis sur 4":"{} of 4 digits entered",
 "Supprimer quand même ?":"Delete anyway?",
 "Kiva n’a pas pu vérifier s’il existe une copie en ligne de vos données. Vous n’en avez pas fait depuis ce téléphone. Si vous en aviez fait une avec un autre téléphone, elle resterait en ligne, chiffrée, et vous ne pourriez plus l’effacer.":"Kiva could not check whether an online copy of your data exists. You have not made one from this phone. If you made one with another phone, it would stay online, encrypted, and you could no longer delete it.",
+"Envoyé à {}. Regardez aussi dans vos spams.":"Sent to {}. Check your spam folder too.",
+"Envoyé à votre adresse e-mail. Regardez aussi dans vos spams.":"Sent to your e-mail address. Check your spam folder too.",
 };

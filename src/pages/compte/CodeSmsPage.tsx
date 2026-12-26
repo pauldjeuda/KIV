@@ -43,7 +43,7 @@ export default function CodeSmsPage() {
       b.style.borderColor = bad ? '#A32D1D' : i === Math.min(digits.length, CODE_LONGUEUR - 1) ? '#121F49' : '#E5DDD0';
     });
     const sub = root.querySelector('h1')?.nextElementSibling as HTMLElement | null;
-    if (sub) sub.textContent = emailEnAttente() ? `Envoyé à ${masquer(emailEnAttente())}.` : 'Envoyé à votre adresse e-mail.';
+    if (sub) sub.textContent = emailEnAttente() ? `Envoyé à ${masquer(emailEnAttente())}. Regardez aussi dans vos spams.` : 'Envoyé à votre adresse e-mail. Regardez aussi dans vos spams.';
     const p = boxes[0]?.parentElement?.nextElementSibling as HTMLElement | null; // texte sous les cases
     if (p) {
       if (!p.dataset.orig) p.dataset.orig = p.innerHTML;

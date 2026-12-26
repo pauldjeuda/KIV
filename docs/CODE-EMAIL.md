@@ -30,7 +30,8 @@ Je la place dans `src/data/codeMail.ts` (`URL_SERVICE_CODE`), je publie, et le c
 Si vous modifiez `Code.gs` plus tard : **Déployer**, **Gérer les déploiements**, crayon, **Nouvelle version**.
 
 ## Si l'e-mail arrive dans les spams
-L'e-mail part du compte Google qui possède le script. S'il s'agit d'une adresse personnelle, Gmail voit « Kiva » écrit devant l'adresse et la photo de quelqu'un d'autre : cela ressemble à une imitation. Deux solutions :
+L'e-mail part du compte Google qui possède le script. S'il s'agit d'une adresse personnelle, Gmail voit « Kiva » écrit devant l'adresse et la photo de quelqu'un d'autre : cela ressemble à une imitation. 
+Essai du 26 décembre 2026 : depuis l'adresse actuelle, même un message ordinaire, sans code ni logo, arrive en spam. C'est donc l'expéditeur qu'il faut changer, pas l'e-mail. Deux solutions :
 
 **A. Gratuit : un compte Gmail réservé à Kiva**
 1. Créez un compte Gmail au nom de **Kiva**, avec une adresse qui contient « kiva ». Mettez `resources/icon-only.png` comme photo de profil.
