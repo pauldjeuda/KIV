@@ -3,6 +3,8 @@
 set -euo pipefail
 adb install -r android/app/build/outputs/apk/direct/release/app-direct-release.apk
 adb shell settings put global hide_error_dialogs 1 # une panne du simulateur lui-même ne doit pas cacher Kiva
+# le simulateur doit être au repos, sinon une fenêtre « System UI ne répond pas » recouvre Kiva
+sleep 60; for i in 1 2 3; do adb shell uiautomator dump /sdcard/e.xml >/dev/null 2>&1; adb shell cat /sdcard/e.xml | grep -q 'text="Wait"' || break; echo "fenêtre d'erreur du simulateur fermée"; adb shell input keyevent BACK; adb shell am force-stop com.android.systemui; sleep 30; done
 adb logcat -c
 code=0
 for tour in $(seq "${TOURS:-3}"); do adb shell am force-stop cm.kiva.app; sleep 5; "$HOME/.maestro/bin/maestro" test ios/essai/parcours.yaml || {
